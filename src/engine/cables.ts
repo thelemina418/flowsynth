@@ -42,11 +42,16 @@ interface CableKind {
   // The share of the source's output each leg delivers, like a Patch's
   // (charge to an oscillator or a striking Arm, damage at 1:1 to a wall).
   share: number;
+  // What a leg into a wall deals per unit it carries (Patch and Mult 1:1,
+  // the Inverter ×5), and whether a leg charges what it ends on.
+  damage: number;
+  charges: boolean;
 }
 
 const CABLE_KINDS: Record<CableType, CableKind> = {
-  patch: { name: "Patch", legs: 1, share: 1 },
-  mult: { name: "Mult", legs: 2, share: 0.6 },
+  patch: { name: "Patch", legs: 1, share: 1, damage: 1, charges: true },
+  mult: { name: "Mult", legs: 2, share: 0.6, damage: 1, charges: true },
+  inverter: { name: "Inverter", legs: 1, share: 1, damage: 5, charges: false },
 };
 
 export function cableName(type: CableType): string {
@@ -64,6 +69,16 @@ export function legCount(type: CableType): 1 | 2 {
 
 export function legShare(type: CableType): number {
   return CABLE_KINDS[type].share;
+}
+
+// What a leg of `type` into a wall deals per unit of its share, and
+// whether it charges the oscillator or striking Arm it ends on.
+export function legDamage(type: CableType): number {
+  return CABLE_KINDS[type].damage;
+}
+
+export function legCharges(type: CableType): boolean {
+  return CABLE_KINDS[type].charges;
 }
 
 // The cells a cable's legs end on, in leg order.
@@ -99,8 +114,9 @@ function routeRefusal(board: Board, source: Cell, target: Cell): string | null {
 }
 
 // Why the legs, taken together, aren't a shape the type runs.
-function shapeRefusal(cable: Cable): string | null {
+function shapeRefusal(board: Board, cable: Cable): string | null {
   if (cable.type === "mult" && sameCell(cable.target, cable.second)) return "A Mult's legs can't end on one cell.";
+  if (cable.type === "inverter" && cellKind(board, cable.target) !== "wall") return "An Inverter ends on a wall.";
   return null;
 }
 
@@ -142,7 +158,7 @@ function newLegsRefusal(game: CableRoom, type: CableType, source: Cell, targets:
 }
 
 export function newCableRefusal(game: CableRoom, cable: Cable): string | null {
-  return newLegsRefusal(game, cable.type, cable.source, legsOf(cable)) ?? shapeRefusal(cable);
+  return newLegsRefusal(game, cable.type, cable.source, legsOf(cable)) ?? shapeRefusal(game.board, cable);
 }
 
 // The board with its derived cable allowance and cable types (issue #38).
@@ -193,7 +209,7 @@ export function cableRefusal(state: GameState, action: CableAction): string | nu
       const cable = reaimed(board, action);
       if (typeof cable === "string") return cable;
       const others = board.cables.filter((other) => !sameCell(other.source, action.source));
-      return routeRefusal(board, cable.source, action.target) ?? shapeRefusal(cable) ?? crossingRefusal(cable.source, legsOf(cable), others);
+      return routeRefusal(board, cable.source, action.target) ?? shapeRefusal(board, cable) ?? crossingRefusal(cable.source, legsOf(cable), others);
     }
     case "unplugCable":
       return cableFrom(board, action.source) ? null : "No cable runs from that cell.";
