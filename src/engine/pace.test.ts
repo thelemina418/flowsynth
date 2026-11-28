@@ -21,6 +21,7 @@ describe("the pace report", () => {
       "class-open:engineer", "class-open:roadie", "class-open:mixer",
       "class-level-5:producer",
       "first-prestige",
+      "arc:demo",
       "gate:obsidian", "gate:corundum", "gate:master",
     ]));
     for (const m of report.milestones) {
