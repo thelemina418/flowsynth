@@ -69,7 +69,7 @@ describe("class levels", () => {
   it("the Mult arrives alongside Producer Lv 6's Modulator, moving no grant", () => {
     // Lv 5 at 8 h, Lv 6 at 12 h, Lv 7 at 17 h.
     const hours = [8, 11.99, 12, 17];
-    expect(hours.map((h) => grantsOf(credited({ producer: h })).arrivedCables)).toEqual([["patch"], ["patch"], ["patch", "mult"], ["patch", "mult"]]);
+    expect(hours.map((h) => grantsOf(credited({ producer: h })).arrivedCables)).toEqual([["patch"], ["patch"], ["patch", "mult"], ["patch", "mult", "inverter"]]);
     expect(hours.map((h) => grantsOf(credited({ producer: h })).allowance.modulator)).toEqual([3, 3, 4, 4]);
     expect(hours.map((h) => grantsOf(credited({ producer: h })).cableAllowance)).toEqual([3, 3, 3, 4]);
   });
