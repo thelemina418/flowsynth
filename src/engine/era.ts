@@ -40,13 +40,17 @@ export function prestigeGainOf(state: GameState): Num {
 // bank the Arete the era's ν is worth at this moment, count the prestige,
 // and zero ν, the era's ν and every channel and bus level. The board,
 // cables, classes, records, the banked breather, the Encyclopedia and the
-// console's disclosure all stay. The caller (apply) recomputes the rates.
+// console's disclosure all stay. The one exception is the arc: the first
+// prestige moves the board from Sketch into Demo (spec chunk 07, issue
+// #67), lighting ring 3; a later one leaves it alone. The caller (apply)
+// recomputes the rates once, which covers ring 3's new pressure.
 export function prestige(state: GameState): ActionResult {
   if (state.game.mode !== "upgrade") return { ok: false, reason: "Prestige waits until no session or breather is running." };
   if (!prestigeAvailable(state)) return { ok: false, reason: "The era's ν hasn't reached 1e6." };
   const game = state.game;
   game.arete = requireNotNaN(add(game.arete, prestigeGainOf(state)), "Arete");
   game.prestiges++;
+  if (game.board.arc === "sketch") game.board.arc = "demo";
   game.nous = D(0);
   game.eraNous = D(0);
   game.console.channels = {};

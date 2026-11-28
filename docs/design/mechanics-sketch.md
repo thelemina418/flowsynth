@@ -55,19 +55,6 @@ Roadie opens on first contact with Flint, when a conquest makes an open cell bor
 
 An Arm must sit on a cell that borders a wall. If it doesn't, it does nothing and its Hex detail says `No wall in reach`.
 
-## Effects (Mixer)
-
-Demo's first class (spec 07). Mixer opens when a conquest makes the marked Schist an open cell, and a save with it already open loads with Mixer open. Effects make neither ν nor charge, work on any open cell (no wall needed), and count as a module for any-module patterns (Square). An Effect placed while Mixer isn't open is dropped on load.
-
-| Type | Arrives | Effect |
-|---|---|---|
-| Reverb | Mixer Lv 0 | No facing. Lifts every oscillator, modulator and striking Arm among its 6 neighbours (its **field**) by `1 + 0.2 × channel(reverb) × bus(effect)`, ×1.2 at level 0 |
-
-- **Ladder (improvised):** Lv 0 the Reverb and 1 Effect allowance, Lv 1 +1 Effect, Lv 2 the Delay, Lv 3 +1, Lv 4 the Filter, then +1 Effect each. Until the Delay and Filter land, Lv 2 and Lv 4 grant nothing.
-- The lift multiplies an oscillator's ν (its `reverb` leg, flow and breather), a modulator's output before its deliveries (so reach, Patches and wall damage all see it), and a striking Arm's damage. A guarding Arm, a wall, an empty cell and another Effect are never lifted.
-- A module in two fields takes the strongest lift, never a product (as the Guard Plate's shielding).
-- The rates compute fields first, then modulators × lift, then Arms, then oscillators.
-
 ## Walls
 
 | Wall | Band | HP | Regen /s | Pressure on bordering modules |
@@ -107,7 +94,7 @@ Demo's first class (spec 07). Mixer opens when a conquest makes the marked Schis
   - **Bus Taper** (`bus growth −0.03`): the same for the bus faders.
   - **Drive** (`oscillator ν ×1.5`): each level multiplies all oscillator ν, flow and breather, by ×1.5. Uncapped.
   - Each costs `level + 1` Arete. Click buys +1; shift-click buys the most affordable. A capped fader reads `max` in place of its cost.
-- It resets ν and fader levels only (ADR-0093).
+- It resets ν and fader levels only (ADR-0093). The first prestige also moves the arc from Sketch into Demo (see Demo).
 
 ## Sessions and breathers
 
@@ -116,3 +103,24 @@ Demo's first class (spec 07). Mixer opens when a conquest makes the marked Schis
 - Away time is reconciled by the existing trust accounting and honesty report (ADR-0019).
 - A session with at least 10 credited minutes banks a breather. At most one is held, and a newer one replaces it. Starting a flow session does not consume it.
 - Breather length is credited time ÷ 5, from a 5-minute minimum to a 15-minute maximum. During it the board runs ×2 and breather oscillators wake. Walls take double damage, and their regen doesn't double. It pays out only if completed, and its result appears the next time the app is opened.
+
+## Demo
+
+Chunk 07 (`docs/spec/07-demo.md`, issue #66). What ships, and what was improvised within the framework.
+
+- **Demo begins at the first prestige.** The prestige sets the arc from Sketch to Demo; a later prestige leaves it alone. The max radius becomes 3, so ring 3's Gneiss and Obsidian walls stand on the map with their kind, HP and modifiers, and press on the ring-2 cells bordering them. Rings 4–5 stay dark. The prestige's one recompute covers the new pressure. The arc is the one exception to "a prestige leaves the board as it was": placements, facings, cables, open cells and wall HP stay.
+- A save with a prestige whose arc still reads Sketch (a chunk-06 save) loads in Demo.
+- **The Demo Goal**: `Prestige` when available, then `Conquer Gneiss` (any Gneiss cell open), then `Conquer Obsidian` (any Obsidian cell open), then blank. The Sketch list is unchanged.
+
+### Effects (Mixer)
+
+Mixer opens when a conquest makes the marked Schist an open cell, which can be in Sketch, a few hours before Demo itself. A save with it already open loads with Mixer open. Effects make neither ν nor charge, work on any open cell (no wall needed), and count as a module for any-module patterns (Square). An Effect placed while Mixer isn't open is dropped on load.
+
+| Type | Arrives | Effect |
+|---|---|---|
+| Reverb | Mixer Lv 0 | No facing. Lifts every oscillator, modulator and striking Arm among its 6 neighbours (its **field**) by `1 + 0.2 × channel(reverb) × bus(effect)`, ×1.2 at level 0 |
+
+- **Ladder (improvised):** Lv 0 the Reverb and 1 Effect allowance, Lv 1 +1 Effect, Lv 2 the Delay, Lv 3 +1, Lv 4 the Filter, then +1 Effect each. Until the Delay and Filter land, Lv 2 and Lv 4 grant nothing.
+- The lift multiplies an oscillator's ν (its `reverb` leg, flow and breather), a modulator's output before its deliveries (so reach, Patches and wall damage all see it), and a striking Arm's damage. A guarding Arm, a wall, an empty cell and another Effect are never lifted.
+- A module in two fields takes the strongest lift, never a product (as the Guard Plate's shielding).
+- The rates compute fields first, then modulators × lift, then Arms, then oscillators.

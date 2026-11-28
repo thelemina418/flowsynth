@@ -290,6 +290,8 @@ describe("recomputing the board's rates", () => {
     applyIn(s, { type: "prestige" });
     expect(counted).toHaveBeenCalledTimes(1);
     expect(s.game.prestiges).toBe(1);
+    // The first prestige's arc change (issue #67) rides on that one recompute.
+    expect(s.game.board.arc).toBe("demo");
   });
 
   it("recomputes once on load, from the layout, and never writes the rates to the save", () => {
