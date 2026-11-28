@@ -232,13 +232,13 @@ export function takeBreatherInFull(turn: PaceTurn): void {
 // is chunk 05's, once damage leads to a milestone.
 // With `keep`, a candidate whose resulting state it rejects is dropped:
 // the fight layout uses it so the ν/s pass never slows the wall's fall.
-// The runner's optional plays (chunk 07 review), off by default.
+// The runner's optional plays (chunk 07 review).
 export interface RunnerOptions {
   // Swap a cross-category oscillator onto a full board with its pattern
-  // closed in the same step. Off by default: with it, the run stacks a
-  // Formant's channel, a Guard Plate's, a Filter's and a Reverb's on one
-  // cell, the fader economy runs away (docs/build-log.md, chunk 07 review)
-  // and auto-buy's one-level-at-a-time runs make a 250-hour run take hours.
+  // closed in the same step. On by default since the stacking cap
+  // (docs/build-log.md, Chunk 07, Stacking cap): before it, the swap found
+  // a Formant stacking a Guard Plate's, a Filter's and a Reverb's channel
+  // and the fader economy ran away. `false` turns it off.
   crossCategorySwaps?: boolean;
 }
 
@@ -255,7 +255,7 @@ export function placeAllowanceGreedily(turn: PaceTurn, keep?: (state: GameState)
   // A cross-category oscillator closed in one step (chunk 07 review): on
   // a full board one placed alone resonates with nothing, so the greedy
   // pass never puts it down for the closing step to finish.
-  if (options.crossCategorySwaps) while (applyBest(turn, crossCategoryCandidates(turn.state), false, keep));
+  if (options.crossCategorySwaps !== false) while (applyBest(turn, crossCategoryCandidates(turn.state), false, keep));
 }
 
 // Each arrived cross-category oscillator on each owned cell (lifting an

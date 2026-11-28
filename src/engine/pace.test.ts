@@ -4,7 +4,7 @@ import { buyCheapestFader, creditedHoursOf, DEFAULT_TENDING, followGoal, goalWal
 import { D, gt } from "./num";
 import { wallAt } from "./map";
 import { PRESTIGE_AT } from "./era";
-import { createInitialState } from "./state";
+import { cloneState, createInitialState } from "./state";
 import { advance } from "./advance";
 import { apply } from "./apply";
 import type { GameState } from "./types";
@@ -658,7 +658,7 @@ describe("closing the cross-category patterns", () => {
     expect(formants.some((o) => o.instances.length > 0)).toBe(true);
   });
 
-  it("with cross-category swaps on, swaps a Formant onto a full board, closing its pattern in the same step (chunk 07 review)", () => {
+  it("by default, swaps a Formant onto a full board, closing its pattern in the same step (chunk 07 review; on since the stacking cap)", () => {
     // Engineer Lv 5: the Formant and a fifth Oscillator allowance, all five
     // already placed when it arrives, so a Formant placed alone would have
     // to wait for a free cell.
@@ -675,7 +675,10 @@ describe("closing the cross-category patterns", () => {
       { type: "placeModule", module: "flywheel", cell: { q: 0, r: -1 } },
       { type: "placeModule", module: "reverb", cell: { q: -1, r: 1 } },
     ] as const) expect(turn.apply(action).ok).toBe(true);
-    placeAllowanceGreedily(turn, undefined, { crossCategorySwaps: true });
+    const off = turnOn(cloneState(turn.state));
+    placeAllowanceGreedily(off, undefined, { crossCategorySwaps: false });
+    expect(off.state.game.rates.oscillators.filter((o) => o.module === "formant")).toEqual([]);
+    placeAllowanceGreedily(turn);
     const formants = turn.state.game.rates.oscillators.filter((o) => o.module === "formant");
     expect(formants.some((o) => o.instances.length > 0)).toBe(true);
   });

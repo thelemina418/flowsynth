@@ -157,12 +157,13 @@ export const ENTRIES: readonly AuthoredEntry[] = [
   {
     id: "effects",
     title: "Effects",
-    // One line per Effect type, each arriving with its Mixer level (issues #68–#70).
+    // One line per Effect type, each arriving with its Mixer level (issues
+    // #68–#70), and the stacking cap: lifts never multiply.
     lines: [
       "Mixer's craft · opened by conquering the marked Schist",
       "Effects make no ν and no charge · any open cell",
       "Reverb · ×1.2 on each oscillator, modulator and striking Arm beside it",
-      "Two fields on one module · the strongest counts",
+      "Lifts never stack · a module takes its strongest",
       { text: "Delay · copies the modulator behind it 2 cells ahead", when: arrived("delay") },
       { text: "Filter · the wall it faces presses on nothing", when: arrived("filter") },
     ],

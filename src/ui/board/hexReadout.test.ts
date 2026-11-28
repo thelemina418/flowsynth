@@ -353,17 +353,34 @@ describe("the Hex detail of a Reverb and what it lifts (issue #68)", () => {
     expect(read(reverbed(), { q: 1, r: -1 })).toEqual([{ text: "Reverb · ×1.2 · 2 in field", effect: true }]);
   });
 
-  it("an oscillator in its field shows a ×1.2 reverb leg", () => {
+  it("an oscillator in its field shows a ×1.2 Reverb lift leg", () => {
     // 1 × 1.2 × (1 − 0.29) = 0.852.
     expect(texts(reverbed(), { q: 0, r: 0 })).toEqual([
       "Sine · Oscillator",
       "Not resonating · needs Triangles on opposite sides",
-      "1.0 ν/s base · ×1.2 reverb · −29% pressure",
+      "1.0 ν/s base · ×1.2 Reverb lift · −29% pressure",
       "0.85 ν/s",
     ]);
   });
 
-  it("an oscillator outside it shows no reverb leg", () => {
+  it("an oscillator offered several lifts names the strongest, and that it is the strongest of them (the stacking cap)", () => {
+    let s = reverbed();
+    openRoadie(s);
+    s.records.classCredit.roadie = 1.5 * 3600;
+    s.game.console.channels.guardPlate = 3;
+    const result = apply(s, { type: "placeModule", module: "guardPlate", cell: { q: -1, r: 1 } });
+    expect(result.ok, result.reason).toBe(true);
+    s = result.state;
+    // The Plate's ×1.331 beats the field's ×1.2; shielded, no pressure.
+    expect(texts(s, { q: 0, r: 0 })).toEqual([
+      "Sine · Oscillator",
+      "Not resonating · needs Triangles on opposite sides",
+      "1.0 ν/s base · ×1.33 Guard Plate lift (strongest of 2)",
+      "1.33 ν/s",
+    ]);
+  });
+
+  it("an oscillator outside it shows no lift leg", () => {
     expect(texts(reverbed(), { q: 0, r: 1 })).toEqual([
       "Triangle · Oscillator",
       "Resonating ×1 · closes Sine–Triangle",

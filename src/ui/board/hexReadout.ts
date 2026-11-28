@@ -203,8 +203,13 @@ function oscillatorLines(o: OscillatorRate): DetailLine[] {
   if (gt(o.chargeReceived, 0)) legs.push(`×${fmtRate(o.charge)} charge`);
   // What the console raises it by, while that isn't ×1 (issue #58).
   if (!eq(o.faders, 1)) legs.push(`×${fmtRate(o.faders)} faders`);
-  // The strongest Reverb field it stands in, while there is one (#68).
-  if (!eq(o.reverb, 1)) legs.push(`×${fmtRate(o.reverb)} reverb`);
+  // Its strongest lift, named by the module that gives it, while it isn't
+  // ×1; when several are offered it says the winner is the strongest, as
+  // lifts never multiply (the stacking cap).
+  if (o.liftFrom !== null && !eq(o.lift, 1)) {
+    const of = o.liftsOffered > 1 ? ` (strongest of ${o.liftsOffered})` : "";
+    legs.push(`×${fmtRate(o.lift)} ${moduleName(o.liftFrom)} lift${of}`);
+  }
   if (gt(o.pressure, 0)) legs.push(`−${fmtPercent(o.pressure)}% pressure`);
   if (legs.length > 1) lines.push({ text: legs.join(" · ") });
   lines.push({ text: `${fmtRate(o.rate)} ν/s` });

@@ -315,6 +315,12 @@ export interface ResonanceInstance {
 // the type's channel multiplier (issue #58) × the Oscillators bus (#60) ×
 // a shielding Guard Plate's channel (#59) × Drive (#63); pressure is the
 // bordering walls' sum, capped at 60% (issue #52).
+// One lift another module's channel offers a cell (GLOSSARY: Lift).
+export interface Lift {
+  from: ModuleType;
+  by: Num;
+}
+
 export interface OscillatorRate {
   cell: Cell;
   module: OscillatorType;
@@ -327,9 +333,16 @@ export interface OscillatorRate {
   chargeReceived: Num;
   // The charge factor, 1 + ln(1 + chargeReceived) (issue #32).
   charge: Num;
+  // Its own channel × its category's bus × Drive.
   faders: Num;
-  // The strongest Reverb field it stands in (issue #68), 1 outside any.
-  reverb: Num;
+  // Its strongest lift (GLOSSARY: Lift; the stacking cap), 1 with none:
+  // a Reverb's field, a shielding Guard Plate's channel or a relieving
+  // Filter's, never a product. `liftFrom` names the module type that
+  // gives it, and `liftsOffered` counts every lift offered, the winner's
+  // included.
+  lift: Num;
+  liftFrom: ModuleType | null;
+  liftsOffered: number;
   pressure: Num;
   rate: Num;
   // The same product with the breather base (issue #41): Release's 6 in
