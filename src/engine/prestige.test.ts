@@ -46,7 +46,10 @@ describe("a prestige", () => {
     expect(goalOf(s)).toBe("Prestige");
     const result = applyIn(s, { type: "prestige" });
     expect(result.ok).toBe(true);
-    expect(s.game.board).toEqual(before.game.board);
+    // The arc is the one named exception (spec chunk 07, issue #67): the
+    // first prestige moves Sketch into Demo.
+    expect({ ...s.game.board, arc: before.game.board.arc }).toEqual(before.game.board);
+    expect(s.game.board.arc).toBe("demo");
     expect(s.records).toEqual(before.records);
     expect(s.game.openClasses).toEqual(before.game.openClasses);
     expect(s.game.breather).toEqual(before.game.breather);
@@ -76,14 +79,10 @@ describe("a prestige", () => {
     expect(s.game.eraNous.toNumber()).toBeCloseTo(bare, 9);
   });
 
-  it("names the next Sketch entry or nothing as the Goal, never Prestige", () => {
+  it("names the next Demo entry as the Goal, never Prestige (issue #67)", () => {
     const s = readyToPrestige();
     applyIn(s, { type: "prestige" });
-    expect(goalOf(s)).toBeNull();
-    const early = fresh();
-    early.game.eraNous = D(2e6);
-    applyIn(early, { type: "prestige" });
-    expect(goalOf(early)).toBe("Conquer Shale");
+    expect(goalOf(s)).toBe("Conquer Gneiss");
   });
 
   it("banks again on a second era, adding to the Arete held", () => {
