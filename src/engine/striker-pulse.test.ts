@@ -238,3 +238,20 @@ describe("the Pulse", () => {
     expect(wallDamage(s, BASALT_W)).toBeCloseTo(5.33610, 9);
   });
 });
+
+// A striking Arm turns exactly when it strikes the wall it faces (review
+// of chunk 07): the Blade, Striker and Maul turn; the Pulse, striking
+// every bordering wall, doesn't.
+describe("a striking Arm turns when it strikes its faced wall", () => {
+  it("the Blade, Striker and Maul take a turn; the Pulse refuses one", () => {
+    const s = armed();
+    s.records.classCredit.roadie = 12 * HOUR;
+    const turns = (module: ModuleType) => {
+      place(s, module, O);
+      const turned = applyIn(s, { type: "rotateModule", cell: O, turn: "clockwise" }).ok;
+      must(s, { type: "removeModule", cell: O });
+      return turned;
+    };
+    expect(["blade", "striker", "maul", "pulse"].map((m) => turns(m as ModuleType))).toEqual([true, true, true, false]);
+  });
+});

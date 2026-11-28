@@ -88,7 +88,7 @@ describe("a Filter facing a wall", () => {
   it("the filtered wall reads its pressure as cancelled, on no module", () => {
     mount(filtered(1));
     click(cell("-1,0"));
-    expect(lines()).toContain("Pressure 16% · cancelled by Filter");
+    expect(lines()).toContain("Pressure 16% · filtered");
     click(cell("0,-1"));
     expect(lines()).toContain("Pressure 8% on 1 module");
   });

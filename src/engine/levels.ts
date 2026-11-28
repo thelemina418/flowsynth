@@ -73,12 +73,13 @@ interface Ladder {
 // The grant ladders, as data (mechanics-sketch.md, Classes).
 const LADDERS: Record<HabitClass, Ladder> = {
   // Lv 1 +1, Lv 2 Square, Lv 3 +1, Lv 4 Saw, Lv 5 +1, Lv 6 Release, then
-  // +1 Oscillator each. Formant arrives with Lv 7's Oscillator, Noise with
-  // Lv 8's (issue #75).
+  // +1 Oscillator each. Formant arrives with Lv 5's Oscillator, Noise with
+  // Lv 6's Release (issue #75; Lv 7 and 8 until the chunk 07 review moved
+  // them so they land before the Obsidian falls).
   engineer: {
     levels: [OSCILLATOR, { kind: "type", module: "square" }, OSCILLATOR, { kind: "type", module: "saw" }, OSCILLATOR, { kind: "type", module: "release" }],
     after: () => OSCILLATOR,
-    alongside: { 7: [{ kind: "type", module: "formant" }], 8: [{ kind: "type", module: "noise" }] },
+    alongside: { 5: [{ kind: "type", module: "formant" }], 6: [{ kind: "type", module: "noise" }] },
   },
   // The non-milestone levels alternate +1 Modulator and +1 cable, starting
   // with a Modulator; the milestone (Lv 3, the Pulsewell) is skipped in
@@ -88,9 +89,10 @@ const LADDERS: Record<HabitClass, Ladder> = {
     // Lv 6 is the 5th non-milestone level (index 4): even indices are
     // Modulators.
     after: (level) => ((level - 2) % 2 === 0 ? MODULATOR : CABLE),
-    // The Mult arrives with Lv 6's Modulator (issue #71), the Inverter
-    // with Lv 7's cable (issue #72).
-    alongside: { 6: [{ kind: "cableType", cable: "mult" }], 7: [{ kind: "cableType", cable: "inverter" }] },
+    // The Inverter arrives with Lv 5's cable (issue #72; Lv 7's until the
+    // chunk 07 review moved it inside Demo), the Mult with Lv 6's Modulator
+    // (issue #71).
+    alongside: { 5: [{ kind: "cableType", cable: "inverter" }], 6: [{ kind: "cableType", cable: "mult" }] },
   },
   // Lv 0 the Blade and 1 Arm, Lv 1 +1 Arm, Lv 2 the Guard Plate (issue
   // #54), then +1 Arm each (issue #53). The Striker arrives with Lv 3's
@@ -171,4 +173,28 @@ export function grantsOf(state: GameState): Grants {
     }
   }
   return grants;
+}
+
+// Where a type or cable type arrives on the ladders: the class, the level
+// whose grants bring it (0 when the class brings it on opening) and that
+// level's threshold in hours on the class. Null for an opening type.
+export interface Arrival {
+  habitClass: HabitClass;
+  level: number;
+  hours: number;
+}
+
+export function arrivalOf(type: ModuleType | CableType): Arrival | null {
+  const brings = (grant: Grant) => (grant.kind === "type" && grant.module === type) || (grant.kind === "cableType" && grant.cable === type);
+  for (const habitClass of CLASS_ORDER) {
+    const ladder = LADDERS[habitClass];
+    if ((ladder.start ?? []).some(brings)) return { habitClass, level: 0, hours: 0 };
+    // Types arrive only in the authored levels and alongside; `after`
+    // grants allowance.
+    const last = Math.max(ladder.levels.length, ...Object.keys(ladder.alongside ?? {}).map(Number));
+    for (let level = 1; level <= last; level++) {
+      if (grantsAt(habitClass, level).some(brings)) return { habitClass, level, hours: thresholdHours(level) };
+    }
+  }
+  return null;
 }

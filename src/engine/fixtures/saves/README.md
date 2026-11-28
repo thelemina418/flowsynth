@@ -291,3 +291,58 @@ it("writes the chunk-05 v16 fixture", () => {
   writeFileSync(process.env.FIXTURE_OUT! + ".reread", serialize(deserialize(text).state!, now) + "\n");
 });
 ```
+
+## `v16-chunk06.json`
+
+A genuine chunk-06 v16 save, written before Mixer, the Demo arc and Auto
+existed, which `src/engine/save-demo.test.ts` loads to check chunk 07 reads
+it with only the named differences: Mixer opened (the marked Schist is
+conquered), the arc at Demo (it holds a prestige), Auto off. Mixer open
+also reveals the Effects entry on load.
+
+**Provenance.** Written by chunk 06's own engine, pace runner and save code
+at commit `a770bbf` (the merge of `integration/spec-06-console`,
+`SAVE_VERSION` 16), through `apply` and `advance` only, not hand-made: the
+pace runner's own play, captured at the first visit after a prestige with
+the marked Schist conquered. The script below ran as a one-off vitest file
+in an export of that commit (`git archive a770bbf`, `FIXTURE_OUT=<out.json>
+npm test -- <file>`); that build read the save back and re-serialized it
+byte for byte (`<out.json>.reread` was identical). Its output is committed
+byte for byte and frozen.
+
+**Text.** The pace runner's habit names (`Engineer practice`, …) only.
+
+**What it holds.** Three classed habits (Engineer, Producer, Roadie), one
+prestige and its Arete, the marked Schist conquered, three Sines, a
+Triangle, two Flywheels (one patched), a Guard Plate and a Channel Taper
+level.
+
+```ts
+import { writeFileSync } from "node:fs";
+import { it } from "vitest";
+import { isOpen } from "./board";
+import { SCHIST_CELL } from "./map";
+import { DEFAULT_TENDING, runPace, type PaceTurn } from "./pace";
+import { deserialize, serialize } from "./save";
+
+it("writes the chunk-06 v16 fixture", () => {
+  let text: string | null = null;
+  let at = 0;
+  runPace({
+    creditedHours: 12,
+    tending: {
+      prestigeWhenWorthwhile: (turn: PaceTurn) => {
+        DEFAULT_TENDING.prestigeWhenWorthwhile(turn);
+        const s = turn.state;
+        if (text === null && s.game.prestiges >= 1 && isOpen(s.game.board, SCHIST_CELL)) {
+          text = serialize(s, turn.now);
+          at = turn.now;
+        }
+      },
+    },
+  });
+  if (text === null) throw new Error("no prestige with the Schist conquered by 12 h");
+  writeFileSync(process.env.FIXTURE_OUT!, text + "\n");
+  writeFileSync(process.env.FIXTURE_OUT! + ".reread", serialize(deserialize(text).state!, at) + "\n");
+}, 600_000);
+```

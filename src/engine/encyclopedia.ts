@@ -86,13 +86,13 @@ export const ENTRIES: readonly AuthoredEntry[] = [
   {
     id: "formant",
     title: "Formant",
-    lines: ["Base · 3 ν/s", "Pattern · an Effect on one neighbour, and a cable ending on it", "Patch or Mult leg · reach doesn't count", "R · 2.5", "Engineer Lv 7"],
+    lines: ["Base · 3 ν/s", "Pattern · an Effect on one neighbour, and a cable ending on it", "Patch or Mult leg · reach doesn't count", "R · 2.5", "Engineer Lv 5"],
     revealed: arrived("formant"),
   },
   {
     id: "noise",
     title: "Noise",
-    lines: ["Base · 4 ν/s", "Pattern · an Arm and a modulator on two neighbours that border each other", "R · 3", "Engineer Lv 8"],
+    lines: ["Base · 4 ν/s", "Pattern · an Arm and a modulator on two neighbours that border each other", "R · 3", "Engineer Lv 6"],
     revealed: arrived("noise"),
   },
   {
@@ -157,11 +157,11 @@ export const ENTRIES: readonly AuthoredEntry[] = [
   {
     id: "effects",
     title: "Effects",
-    // One line per Effect type (issue #68): the Filter (#70) and Delay add theirs.
+    // One line per Effect type, each arriving with its Mixer level (issues #68–#70).
     lines: [
       "Mixer's craft · opened by conquering the marked Schist",
       "Effects make no ν and no charge · any open cell",
-      "Reverb · ×1.2 on every module beside it",
+      "Reverb · ×1.2 on each oscillator, modulator and striking Arm beside it",
       "Two fields on one module · the strongest counts",
       { text: "Delay · copies the modulator behind it 2 cells ahead", when: arrived("delay") },
       { text: "Filter · the wall it faces presses on nothing", when: arrived("filter") },
@@ -201,7 +201,7 @@ export const ENTRIES: readonly AuthoredEntry[] = [
       "Resets ν and faders",
       "Board, cables, class levels and allowance stay",
       // The console's Auto toggle (issue #76), granted by Demo.
-      "Console · Auto, from the first prestige · buys the cheapest channel or bus fader each time a session or breather ends",
+      "Console · Auto, from the first prestige · each return to upgrade mode buys channel and bus faders, cheapest first",
     ],
     // The first time Prestige is the Goal (issue #61).
     revealed: prestigeIsGoal,
