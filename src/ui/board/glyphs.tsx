@@ -18,6 +18,11 @@ const PATHS: Record<ModuleType, string> = {
   // A plate's outline: a flat top over a shield's point, with a rib down
   // its middle (issue #54).
   guardPlate: "M -6 -4 L 6 -4 L 6 0 L 0 4 L -6 0 Z M 0 -4 L 0 4",
+  // A striker's hammer: a shaft ending in a square head (issue #73).
+  striker: "M -9 0 L 3 0 M 3 -4 L 9 -4 L 9 4 L 3 4 Z",
+  // A burst: a centre bar with a chevron out to each side, for the Arm
+  // that strikes every wall around it (issue #73).
+  pulse: "M 0 -4 L 0 4 M -4 -4 L -9 0 L -4 4 M 4 -4 L 9 0 L 4 4",
 };
 
 // The glyph inside the board's SVG, at a cell's centre.

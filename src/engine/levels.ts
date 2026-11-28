@@ -89,8 +89,14 @@ const LADDERS: Record<HabitClass, Ladder> = {
     alongside: { 6: [{ kind: "cableType", cable: "mult" }] },
   },
   // Lv 0 the Blade and 1 Arm, Lv 1 +1 Arm, Lv 2 the Guard Plate (issue
-  // #54), then +1 Arm each (issue #53).
-  roadie: { start: [{ kind: "type", module: "blade" }, ARM], levels: [ARM, { kind: "type", module: "guardPlate" }], after: () => ARM },
+  // #54), then +1 Arm each (issue #53). The Striker arrives with Lv 3's
+  // Arm and the Pulse with Lv 4's (issue #73).
+  roadie: {
+    start: [{ kind: "type", module: "blade" }, ARM],
+    levels: [ARM, { kind: "type", module: "guardPlate" }],
+    after: () => ARM,
+    alongside: { 3: [{ kind: "type", module: "striker" }], 4: [{ kind: "type", module: "pulse" }] },
+  },
   // Declared for Demo (Mixer): its types don't exist yet, and a closed
   // class grants nothing, so the ladder is empty until that chunk fills it.
   mixer: { levels: [], after: () => null },

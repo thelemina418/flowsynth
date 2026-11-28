@@ -3,7 +3,7 @@ import { prestigeIsGoal } from "./goal";
 import { grantsOf } from "./levels";
 import { modifierName } from "./map";
 import { gt } from "./num";
-import type { CableType, EncyclopediaState, EntryId, GameState, OscillatorType } from "./types";
+import type { CableType, EncyclopediaState, EntryId, GameState, ModuleType } from "./types";
 
 export type { EntryId };
 
@@ -37,7 +37,7 @@ export function lineText(line: Line): string {
   return typeof line === "string" ? line : line.text;
 }
 
-const arrived = (module: OscillatorType) => (s: GameState) => grantsOf(s).arrived.includes(module);
+const arrived = (module: ModuleType) => (s: GameState) => grantsOf(s).arrived.includes(module);
 const cableArrived = (cable: CableType) => (s: GameState) => grantsOf(s).arrivedCables.includes(cable);
 
 export const ENTRIES: readonly AuthoredEntry[] = [
@@ -127,7 +127,16 @@ export const ENTRIES: readonly AuthoredEntry[] = [
   {
     id: "arms",
     title: "Arms",
-    lines: ["Roadie's craft · opened by reaching Flint", "Arms work only beside a wall", "Blade · 10 × charge received as damage", "Turn a Blade to choose its wall", "Guard Plate · cancels pressure on its neighbours"],
+    lines: [
+      "Roadie's craft · opened by reaching Flint",
+      "Arms work only beside a wall",
+      "Blade · 10 × charge received as damage",
+      "Turn a Blade to choose its wall",
+      "Guard Plate · cancels pressure on its neighbours",
+      // Each arrives with its Roadie level (issue #73).
+      { text: "Striker · 6 × charge as damage · bordering modulators feed it", when: arrived("striker") },
+      { text: "Pulse · 3 × charge received to every bordering wall", when: arrived("pulse") },
+    ],
     revealed: (s) => s.game.openClasses.includes("roadie"),
   },
   {

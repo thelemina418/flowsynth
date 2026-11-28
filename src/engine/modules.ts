@@ -45,6 +45,19 @@ export interface Output {
   max?: number;
 }
 
+// A striking Arm's capability (issues #53, #73): its damage per charge/s,
+// the walls it strikes (`faced`: the one cell its facing points at, if a
+// wall; `bordering`: every wall among its neighbours, each for the full
+// damage), and whether every modulator bordering it also feeds it its
+// full output (`adjacent`), with no reach or cable, leaving those
+// modulators' own deliveries alone. A new striking Arm is a catalogue row
+// with this: the rates and the Hex detail read it, never the type.
+export interface Strike {
+  perCharge: number;
+  walls: "faced" | "bordering";
+  feed?: "adjacent";
+}
+
 interface ModuleSpec {
   category: ModuleCategory;
   name: string;
@@ -59,9 +72,8 @@ interface ModuleSpec {
   // A modulator's output and reach (issue #32).
   output?: Output;
   reach?: Reach;
-  // An Arm's damage to the wall it faces per charge/s received (issue
-  // #53).
-  damagePerCharge?: number;
+  // A striking Arm's capability (issues #53, #73): see Strike.
+  strike?: Strike;
   // An Arm that cancels pressure on its neighbours while it borders a
   // wall (issue #54).
   guards?: true;
@@ -119,10 +131,17 @@ const MODULES: Record<ModuleType, ModuleSpec> = {
   },
   // Arms (issue #53) make neither ν nor charge. The Blade turns the charge
   // it receives into 10× damage on the wall it faces.
-  blade: { category: "arm", name: "Blade", base: 0, pattern: null, faces: true, damagePerCharge: 10, channelBase: 500 },
+  blade: { category: "arm", name: "Blade", base: 0, pattern: null, faces: true, strike: { perCharge: 10, walls: "faced" }, channelBase: 500 },
   // The Guard Plate (issue #54) has no facing. Bordering a wall, it
   // cancels pressure on its neighbours; charge delivered to it is wasted.
   guardPlate: { category: "arm", name: "Guard Plate", base: 0, pattern: null, guards: true, channelBase: 3000 },
+  // The Striker (Roadie Lv 3, issue #73) strikes the wall it faces for 6 ×
+  // its charge: what it receives plus the full output of every modulator
+  // bordering it. Channel base improvised.
+  striker: { category: "arm", name: "Striker", base: 0, pattern: null, faces: true, strike: { perCharge: 6, walls: "faced", feed: "adjacent" }, channelBase: 8000 },
+  // The Pulse (Roadie Lv 4, issue #73) has no facing: 3 × charge received
+  // to every wall it borders, each. Channel base improvised.
+  pulse: { category: "arm", name: "Pulse", base: 0, pattern: null, strike: { perCharge: 3, walls: "bordering" }, channelBase: 20000 },
 };
 
 export const MODULE_TYPES = Object.keys(MODULES) as readonly ModuleType[];
@@ -148,9 +167,9 @@ export function isArm(module: ModuleType): module is ArmType {
 }
 
 // Whether a delivery onto a cell holding this charges it: an oscillator
-// (its charge factor) and the Blade (its damage, issue #53).
-export function takesCharge(holds: ReachHolds): holds is OscillatorType | "blade" {
-  return holds !== "empty" && holds !== "wall" && holds !== "dark" && (isOscillator(holds) || MODULES[holds].damagePerCharge !== undefined);
+// (its charge factor) and a striking Arm (its damage, issues #53, #73).
+export function takesCharge(holds: ReachHolds): holds is ModuleType {
+  return holds !== "empty" && holds !== "wall" && holds !== "dark" && (isOscillator(holds) || MODULES[holds].strike !== undefined);
 }
 
 // Whether this type cancels pressure on its neighbours while it borders a
@@ -166,9 +185,11 @@ export function armRole(module: ArmType): "strike" | "guard" {
   return guardsPressure(module) ? "guard" : "strike";
 }
 
-// An Arm's damage per charge/s received, 0 for every other type.
-export function damagePerCharge(module: ModuleType): number {
-  return MODULES[module].damagePerCharge ?? 0;
+// A striking Arm's capability. Every Arm that doesn't guard has one.
+export function strikeOf(module: ArmType): Strike {
+  const strike = MODULES[module].strike;
+  if (!strike) throw new Error(`${module} doesn't strike`);
+  return strike;
 }
 
 // A type's channel fader base cost, or null while it has no channel fader.
