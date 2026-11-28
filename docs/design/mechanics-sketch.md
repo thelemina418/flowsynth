@@ -110,3 +110,12 @@ Chunk 07 (`docs/spec/07-demo.md`, issue #66). What ships, and what was improvise
 - **Demo begins at the first prestige.** The prestige sets the arc from Sketch to Demo; a later prestige leaves it alone. The max radius becomes 3, so ring 3's Gneiss and Obsidian walls stand on the map with their kind, HP and modifiers, and press on the ring-2 cells bordering them. Rings 4–5 stay dark. The prestige's one recompute covers the new pressure. The arc is the one exception to "a prestige leaves the board as it was": placements, facings, cables, open cells and wall HP stay.
 - A save with a prestige whose arc still reads Sketch (a chunk-06 save) loads in Demo.
 - **The Demo Goal**: `Prestige` when available, then `Conquer Gneiss` (any Gneiss cell open), then `Conquer Obsidian` (any Obsidian cell open), then blank. The Sketch list is unchanged.
+
+### Cables (Producer)
+
+| Type | Arrives | Carries | Rules |
+|---|---|---|---|
+| Mult | Alongside Producer Lv 6's Modulator | 0.6 × the modulator's output on each of two legs, delivered like a Patch (charge to an oscillator or a striking Arm, damage at 1:1 to a wall) | One cable allowance. Each leg obeys the cable rules (length 3, no crossing another cable, no dark cell, no `Only Arm damage` wall). The two legs share a jack and never count as crossing each other. Both legs on one cell is refused. Replaces the modulator's reach, like a Patch |
+
+- Either leg is re-aimed on its own (its own plug); unplugging removes both.
+- **Grants alongside a level.** A class level can bring a type or a cable type *alongside* its own grant (+1 allowance, or a type). New arrivals never take a level's place, so the ladder doesn't shift and a save at a high level never loses allowance it has placed. The Mult is the first; later Demo types use the same form.

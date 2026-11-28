@@ -1,6 +1,7 @@
 import type { Signal } from "@preact/signals";
 import type { ComponentChildren } from "preact";
 import { useEffect } from "preact/hooks";
+import type { Leg } from "../../engine/cables";
 import type { Cell } from "../../engine/hex";
 import type { Board as BoardState, BoardRates, CableType, ModuleCategory, ModuleType } from "../../engine/types";
 import type { Num } from "../../engine/num";
@@ -75,8 +76,8 @@ export function Stage({ nous, board, rates, flowing, arrived, arrivedCables, unp
   };
 
   // A placed cable's plug picks the cable, and reads its modulator.
-  const onPlug = (source: Cell) => {
-    placing.clickPlug(source);
+  const onPlug = (source: Cell, leg: Leg) => {
+    placing.clickPlug(source, leg);
     inspected.value = { q: source.q, r: source.r };
   };
 
