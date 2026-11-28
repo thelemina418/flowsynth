@@ -1,18 +1,19 @@
 import { advance } from "./advance";
 import { apply, type Action, type ApplyResult } from "./apply";
 import { createInitialState } from "./state";
-import { cableName, legCount, legsOf } from "./cables";
+import { cableName, legCharges, legCount, legsOf } from "./cables";
 import { cellKind, isOpen, wallHp } from "./board";
 import { addCell, cellKey, DIRECTIONS, distance, FACING_NAMES, lifetimeCells, neighbours, sameCell, type Cell } from "./hex";
 import { prestigeAvailable, prestigeGainOf } from "./era";
-import { goalOf } from "./goal";
+import { goalOf, PRESTIGE_GOAL } from "./goal";
 import { BASALT_CELLS, FLINT_CELL, SCHIST_CELL, SHALE_CELL, wallAt, wallOf, type WallKind } from "./map";
-import { cableFrom, moduleAt } from "./placement";
-import { classLevel, grantsOf } from "./levels";
-import { hasFacing, isArm, isModulator, isOscillator, moduleName } from "./modules";
+import { cableFrom, moduleAt, placedCount } from "./placement";
+import { classLevel, grantsOf, type Grants } from "./levels";
+import { armRole, categoryOf, hasFacing, isArm, isEffect, isModulator, isOscillator, moduleName, patternOf, strikeOf, takesCharge, type PartnerRule, type Pattern } from "./modules";
+import { patternCells } from "./resonance";
 import { affordable, autoBuyShown, cheapestAffordableFader, costOf, masterFaders, type FaderId } from "./console";
 import { add, D, fmt, fmtRate, gt, lt, type Num } from "./num";
-import type { AdvanceMode, AdvanceResult, Cable, CableType, GameState, HabitClass, ModuleType, Placement } from "./types";
+import type { AdvanceMode, AdvanceResult, ArmType, Cable, CableType, GameState, HabitClass, ModuleType, Placement } from "./types";
 
 // The pace runner (spec chunk 01, `npm run pace`): a scripted reasonable
 // player driven only through `apply` and `advance`. It reports the credited
@@ -52,7 +53,7 @@ const CLASS_OPENS: Record<HabitClass, string> = {
   engineer: "at the start (0h)",
   producer: "at the start (0h)",
   roadie: "first contact with Flint, by about 3h (spec 05)",
-  mixer: "conquering the marked Schist (Demo, 15–60h)",
+  mixer: "the marked Schist, 6–12h",
 };
 
 const classAtLevel = (habitClass: HabitClass, level: number) => (s: GameState) => classLevel(s, habitClass).level >= level;
@@ -63,6 +64,26 @@ const title = (word: string) => word[0]!.toUpperCase() + word.slice(1);
 // that kind (spec chunk 05, issue #55).
 const kindConquered = (kind: WallKind) => (s: GameState) => s.game.board.open.some((cell) => wallAt(cell)?.kind === kind);
 const cellConquered = (cell: Cell) => (s: GameState) => isOpen(s.game.board, cell);
+
+// The Demo kit's arrivals (spec chunk 07, issue #77), each at the class
+// level whose grant brings it, so the dry-stretch report counts them.
+const ARRIVALS: { type: ModuleType | CableType; name: string; target: string }[] = [
+  { type: "reverb", name: "Reverb", target: "Mixer opens (Lv 0)" },
+  { type: "delay", name: "Delay", target: "Mixer Lv 2 (1.5h on the class)" },
+  { type: "striker", name: "Striker", target: "Roadie Lv 3 (3h on the class)" },
+  { type: "filter", name: "Filter", target: "Mixer Lv 4 (5h on the class)" },
+  { type: "pulse", name: "Pulse", target: "Roadie Lv 4 (5h on the class)" },
+  { type: "mult", name: "Mult", target: "Producer Lv 6 (12h on the class)" },
+  { type: "maul", name: "Maul", target: "Roadie Lv 6 (12h on the class)" },
+  { type: "inverter", name: "Inverter", target: "Producer Lv 7 (17h on the class)" },
+  { type: "formant", name: "Formant", target: "Engineer Lv 7 (17h on the class)" },
+  { type: "noise", name: "Noise", target: "Engineer Lv 8 (23h on the class)" },
+];
+
+const arrived = (type: ModuleType | CableType) => (s: GameState) => {
+  const grants = grantsOf(s);
+  return (grants.arrived as string[]).includes(type) || (grants.arrivedCables as string[]).includes(type);
+};
 
 // The era's end: the prestige count (spec chunk 06, issue #64).
 const prestigedAtLeast = (count: number) => (s: GameState) => s.game.prestiges >= count;
@@ -78,12 +99,13 @@ export const PROGRESSION_MILESTONES: MilestoneProbe[] = [
   { id: "wall:marked-flint", label: "Marked Flint conquered", target: "after Roadie opens (Sketch, 0–15h)", reached: cellConquered(FLINT_CELL) },
   { id: "wall:marked-schist", label: "Marked Schist conquered", target: "about 8–12h (spec 05)", reached: cellConquered(SCHIST_CELL) },
   ...CLASSES.map((c) => ({ id: `class-level-5:${c}`, label: `${title(c)} level 5`, target: "8h on the class", reached: classAtLevel(c, 5) })),
+  ...ARRIVALS.map((a) => ({ id: `arrives:${a.type}`, label: `${a.name} arrives`, target: a.target, reached: arrived(a.type) })),
   { id: "first-prestige", label: "First prestige (Sketch gate)", target: "8–10h, Demo by 15h", reached: prestigedAtLeast(1) },
   // Demo begins at the first prestige (spec chunk 07, issue #67).
   { id: "arc:demo", label: "Demo begins", target: "the first prestige, by 15h", reached: (s) => s.game.board.arc !== "sketch" },
   { id: "second-era-ends", label: "Second era ends", target: "4–8h after the first (spec 06)", reached: prestigedAtLeast(2) },
   { id: "third-era-ends", label: "Third era ends", target: "4–8h after the second (spec 06)", reached: prestigedAtLeast(3) },
-  { id: "gate:obsidian", label: "Obsidian conquered (Demo gate)", target: "60h" },
+  { id: "gate:obsidian", label: "Obsidian conquered (Demo gate)", target: "55–60h", reached: kindConquered("obsidian") },
   { id: "gate:corundum", label: "Corundum conquered (Record gate)", target: "140h" },
   { id: "gate:master", label: "Master finished (Encore opens)", target: "250h" },
 ];
@@ -163,6 +185,10 @@ function buyCheapestOf(turn: PaceTurn, faders: (state: GameState) => FaderId[]):
 // An era worth no Arete reads as nothing, so the first Arete is always a
 // rise. Then it spends all its Arete on the master faders, cheapest first.
 // The last reading is kept per turn, so each run reads its own.
+// From Demo on, the player holds the era while the Goal's wall is falling
+// and will be down within the hours the era has already run (issue #77):
+// a prestige zeroes the faders that feed the fight, and the wall
+// regenerates whole.
 const lastAretePerHour = new WeakMap<PaceTurn, { prestiges: number; perHour: number }>();
 
 export function prestigeWhenWorthwhile(turn: PaceTurn): void {
@@ -174,6 +200,8 @@ export function prestigeWhenWorthwhile(turn: PaceTurn): void {
   const before = last !== undefined && last.prestiges === state.game.prestiges ? last.perHour : 0;
   lastAretePerHour.set(turn, { prestiges: state.game.prestiges, perHour });
   if (perHour === 0 || perHour > before || !prestigeAvailable(state)) return;
+  const targets = goalWalls(state);
+  if (state.game.board.arc !== "sketch" && targets && secondsToFall(state, targets) <= eraHours * 3600) return;
   must(turn.apply({ type: "prestige" }), "prestiging");
   buyCheapestOf(turn, masterFaders);
 }
@@ -208,8 +236,92 @@ export function takeBreatherInFull(turn: PaceTurn): void {
 export function placeAllowanceGreedily(turn: PaceTurn, keep?: (state: GameState) => boolean): void {
   while (applyBest(turn, oscillatorCandidates(turn.state), true, keep));
   while (applyBest(turn, modulatorCandidates(turn.state), true, keep));
+  while (applyBest(turn, effectCandidates(turn.state), false, keep));
   while (applyBest(turn, armCandidates(turn.state), false, keep));
   while (applyBest(turn, cableCandidates(turn.state), false, keep));
+  // A cable can make a later Effect worth placing (a Formant's Effect
+  // neighbour, a Delay relaying a patched modulator), so Effects go again.
+  while (applyBest(turn, effectCandidates(turn.state), false, keep));
+  while (applyBest(turn, closingCandidates(turn.state), false, keep));
+}
+
+// Whether a pattern asks for more than oscillators: a partner from another
+// category, or a cable in (the cross-category types, issue #75).
+function crossCategory(pattern: Pattern): boolean {
+  const rules = Array.isArray(pattern.partner) ? (pattern.partner as readonly PartnerRule[]) : [pattern.partner as PartnerRule];
+  return pattern.cabled === true || rules.some((r) => r.kind === "category" && r.category !== "oscillator");
+}
+
+// Every way to close a placed cross-category oscillator's pattern (issue
+// #77): for one orientation, each partner cell gets a module of the
+// category it asks for (one from the allowance, or a placed one moved
+// there), and a `cabled` pattern gets a cable in (a free modulator's
+// Patch, or a placed cable's leg re-aimed). The greedy pass places these
+// oscillators one step at a time, so without this a Formant would wait
+// for an Effect and a cable to land beside it by chance.
+function closingCandidates(state: GameState): Candidate[] {
+  const board = state.game.board;
+  const grants = grantsOf(state);
+  const out: Candidate[] = [];
+  for (const rate of state.game.rates.oscillators) {
+    const pattern = patternOf(rate.module);
+    if (!pattern || !crossCategory(pattern) || rate.instances.length > 0) continue;
+    const origin = rate.cell;
+    const cableIn: Candidate[] = !pattern.cabled || board.cables.some((c) => legsOf(c).some((leg) => sameCell(leg, origin)))
+      ? [[]]
+      : [
+          ...board.placements.filter((p) => isModulator(p.module) && !cableFrom(board, p.cell)).map((p): Candidate => [{ type: "patchCable", cable: "patch", source: p.cell, target: origin }]),
+          ...board.cables.filter((c) => legCharges(c.type)).flatMap((c) =>
+            legsOf(c).map((_, leg): Candidate => [{ type: "repatchCable", source: c.source, target: origin, leg: leg as 0 | 1 }])),
+        ];
+    for (const orientation of patternCells(board, pattern, origin)) {
+      let ways: Candidate[] = [[]];
+      for (const { cell, rule } of orientation) {
+        const fills = fillsFor(state, grants, cell, rule);
+        ways = ways.flatMap((way) => fills.map((fill) => [...way, ...fill]));
+      }
+      for (const way of ways) for (const cable of cableIn) if (way.length + cable.length > 0) out.push([...way, ...cable]);
+    }
+  }
+  // A mirror image can land on the same cells: try each run once.
+  const seen = new Set<string>();
+  return out.filter((c) => {
+    const key = JSON.stringify(c);
+    return !seen.has(key) && (seen.add(key), true);
+  });
+}
+
+// The ways to make `cell` hold a partner `rule` admits: nothing to do when
+// it already does; on an owned cell, each arrived type of the asked-for
+// category while its allowance has room. An oscillator in the way is
+// lifted first, since a full board would otherwise never take an Effect;
+// any other module stays. Moving a placed partner over was tried and
+// left out: it multiplied the trials past what a 250-hour run can afford.
+function fillsFor(state: GameState, grants: Grants, cell: Cell, rule: PartnerRule): Candidate[] {
+  const board = state.game.board;
+  const held = moduleAt(board, cell);
+  const admits = (module: ModuleType) => rule.kind === "any" || (rule.kind === "type" ? module === rule.module : categoryOf(module) === rule.category);
+  if (held && admits(held.module)) return [[]];
+  if (held && !isOscillator(held.module)) return [];
+  if (!isOpen(board, cell)) return [];
+  const clear: Action[] = held ? [{ type: "removeModule", cell }] : [];
+  const room = (module: ModuleType) => placedCount(board, categoryOf(module)) < grants.allowance[categoryOf(module)];
+  return grants.arrived.filter((m) => admits(m) && room(m)).map((module): Candidate => [...clear, { type: "placeModule", module, cell }]);
+}
+
+// Each arrived Effect on each owned cell, in each facing (spec chunk 07,
+// issue #77). An Effect goes down only where it raises ν/s: a Reverb
+// beside the oscillators, a Filter facing the wall that presses on the
+// most ν, a Delay copying a modulator onto an oscillator. Oscillators fill
+// the board first, so an Effect may also take an oscillator's cell, when
+// that still raises ν/s.
+function effectCandidates(state: GameState): Candidate[] {
+  const board = state.game.board;
+  return facedCandidates(state, grantsOf(state).arrived.filter(isEffect)).map((candidate) => {
+    const cell = (candidate[0] as Extract<Action, { type: "placeModule" }>).cell;
+    const held = moduleAt(board, cell);
+    return held && isOscillator(held.module) ? [{ type: "removeModule", cell } as Action, ...candidate] : candidate;
+  });
 }
 
 type Candidate = Action[];
@@ -219,8 +331,9 @@ type Candidate = Action[];
 // raises nothing. Returns whether one was applied.
 function applyBest(turn: PaceTurn, candidates: Candidate[], always: boolean, keep?: (state: GameState) => boolean): boolean {
   let best: { candidate: Candidate; total: Num } | null = null;
+  const trialOf = trials(turn.state);
   for (const candidate of candidates) {
-    const trial = trialState(turn.state, candidate);
+    const trial = trialOf(candidate);
     if (trial === null || (keep && !keep(trial))) continue;
     const total = trial.game.rates.total;
     if (best === null || gt(total, best.total)) best = { candidate, total };
@@ -231,15 +344,29 @@ function applyBest(turn: PaceTurn, candidates: Candidate[], always: boolean, kee
   return true;
 }
 
-// The state after the candidate's actions, or null when any is refused.
-function trialState(state: GameState, candidate: Candidate): GameState | null {
-  let trial = state;
-  for (const action of candidate) {
-    const result = apply(trial, action);
-    if (!result.ok) return null;
-    trial = result.state;
-  }
-  return trial;
+// The state after a candidate's actions from `state`, or null when any is
+// refused. Candidates share prefixes (a placement, then each number of
+// turns), so each prefix's state is kept and `apply` runs once per prefix:
+// a faced type's six facings cost six applies, not twenty-one.
+function trials(state: GameState): (candidate: Candidate) => GameState | null {
+  const after = new Map<string, GameState | null>();
+  return (candidate) => {
+    let trial: GameState | null = state;
+    let key = "";
+    for (const action of candidate) {
+      key += JSON.stringify(action);
+      const known = after.get(key);
+      if (known !== undefined) {
+        trial = known;
+      } else {
+        const result = apply(trial!, action);
+        trial = result.ok ? result.state : null;
+        after.set(key, trial);
+      }
+      if (trial === null) return null;
+    }
+    return trial;
+  };
 }
 
 function oscillatorCandidates(state: GameState): Candidate[] {
@@ -248,20 +375,27 @@ function oscillatorCandidates(state: GameState): Candidate[] {
     game.board.open.map((cell): Candidate => [{ type: "placeModule", module, cell }]));
 }
 
-// The arrived cables with one leg: the runner doesn't patch a Mult yet
-// (that's issue #77's), so it proposes none for `apply` to refuse.
+// The arrived cables with one leg. A Mult's two legs are proposed apart
+// (issue #77), over the few cells worth a leg, since every pair of the
+// lifetime board would be thousands of trials.
 function oneLegCables(state: GameState): CableType[] {
   return grantsOf(state).arrivedCables.filter((cable) => legCount(cable) === 1);
 }
 
-// Each arrived cable from each placed modulator to each cell of the
-// lifetime board; `apply` refuses what isn't a valid target.
+// Each arrived one-leg cable from each placed modulator to each cell of
+// the lifetime board, and each Mult onto two cells that take charge (an
+// oscillator, a striking Arm) within reach; `apply` refuses what isn't a
+// valid target.
 function cableCandidates(state: GameState): Candidate[] {
   const { game } = state;
-  const sources = game.board.placements.filter((p) => !isOscillator(p.module)).map((p) => p.cell);
-  return oneLegCables(state).flatMap((cable) =>
-    sources.flatMap((source) =>
-      lifetimeCells().map((target): Candidate => [{ type: "patchCable", cable, source, target }])));
+  const sources = game.board.placements.filter((p) => isModulator(p.module)).map((p) => p.cell);
+  const charged = game.board.placements.filter((p) => takesCharge(p.module)).map((p) => p.cell);
+  return [
+    ...oneLegCables(state).flatMap((cable) =>
+      sources.flatMap((source) =>
+        lifetimeCells().map((target): Candidate => [{ type: "patchCable", cable, source, target }]))),
+    ...sources.flatMap((source) => multsFrom(state, source, charged.filter((c) => distance(c, source) <= 3))),
+  ];
 }
 
 // Each arrived modulator on each owned cell, in each of the six facings: a
@@ -310,9 +444,36 @@ export function goalWalls(state: GameState): Cell[] | null {
       return standing([FLINT_CELL]);
     case "Conquer Schist":
       return standing([SCHIST_CELL]);
+    case "Conquer Gneiss":
+      return standingOfKind(state, "gneiss");
+    case "Conquer Obsidian":
+      return standingOfKind(state, "obsidian");
+    case PRESTIGE_GOAL:
+      // In Demo the era can end while a wall is still to fight: the player
+      // keeps fighting the wall the list names next (issue #77), until
+      // the first Obsidian leaves the list with nothing to name.
+      if (state.game.board.arc !== "demo" || kindConquered("obsidian")(state)) return null;
+      return standingOfKind(state, kindConquered("gneiss")(state) ? "obsidian" : "gneiss");
     default:
       return null;
   }
+}
+
+// The lit walls of a kind nearest the owned cells (spec chunk 07, issue
+// #77): those an Arm could border, when any does; plain before modified,
+// then map order. The farther ones are left out: every target is
+// weighed in every trial of the fight layout.
+function standingOfKind(state: GameState, kind: WallKind): Cell[] {
+  const board = state.game.board;
+  const near = (cell: Cell) => Math.min(...board.open.map((o) => distance(o, cell)));
+  const walls = lifetimeCells()
+    .filter((cell) => wallAt(cell)?.kind === kind && cellKind(board, cell) === "wall")
+    .map((cell, i) => ({ cell, i, near: near(cell), plain: wallAt(cell)!.modifier === null ? 0 : 1 }));
+  const nearest = Math.min(...walls.map((w) => w.near));
+  return walls
+    .filter((w) => w.near === nearest)
+    .sort((a, b) => a.plain - b.plain || a.i - b.i)
+    .map((w) => w.cell);
 }
 
 // Seconds of flow until the soonest of these walls falls under the
@@ -353,16 +514,6 @@ class Plan implements PaceTurn {
   advance(): AdvanceResult {
     throw new Error("pace runner: a plan does not advance");
   }
-  // Tries a run of actions; keeps them only if all are taken.
-  tryAll(actions: readonly Action[]): GameState | null {
-    let trial = this.state;
-    for (const action of actions) {
-      const result = apply(trial, action);
-      if (!result.ok) return null;
-      trial = result.state;
-    }
-    return trial;
-  }
   applyAll(actions: readonly Action[]): void {
     for (const action of actions) must(this.apply(action), `the pace runner's planned ${action.type}`);
   }
@@ -383,24 +534,23 @@ function emptyOwnedCells(state: GameState): Cell[] {
 }
 
 // The layout that brings the Goal's wall down soonest, ties by ν/s:
-// Blades on cells bordering the wall, facing it; then, one at a time, the
-// modulator placement or Patch that most shortens the fall (into a Blade
-// for 10× damage, or into a wall that takes a Patch); then the Blades no
-// modulator feeds are lifted, and the rest of the allowance goes down by
-// ν/s, as before.
+// on each cell bordering the wall, the striking Arm that hits it hardest
+// per charge, facing it (issue #77; the Blade alone before Demo); then,
+// one at a time, the step that most shortens the fall: a modulator
+// placement, a Patch, Mult or Inverter, an Arm swapped for another type,
+// or an Effect; then the Arms no modulator feeds are lifted, and the rest
+// of the allowance goes down by ν/s, as before.
 function fightLayout(state: GameState, now: number, targets: readonly Cell[]): Plan {
   const plan = clearedPlan(state, now);
   const grants = grantsOf(plan.state);
-  if (grants.arrived.includes("blade")) {
-    const room = Math.min(grants.allowance.arm, grants.allowance.modulator);
-    let placed = 0;
-    for (const cell of emptyOwnedCells(plan.state)) {
-      if (placed >= room) break;
-      const facing = DIRECTIONS.findIndex((d) => targets.some((t) => sameCell(t, addCell(cell, d))));
-      if (facing === -1) continue;
-      plan.applyAll([{ type: "placeModule", module: "blade", cell }, ...turns(cell, facing)]);
-      placed++;
-    }
+  const room = Math.min(grants.allowance.arm, grants.allowance.modulator);
+  let placed = 0;
+  for (const cell of emptyOwnedCells(plan.state)) {
+    if (placed >= room) break;
+    const arm = heaviestArmFor(plan.state, cell, targets);
+    if (!arm) continue;
+    plan.applyAll(arm);
+    placed++;
   }
   // Soonest fall; while none falls, the most damage on the Goal's walls,
   // so feeders that only together outpace the regen still go down; then
@@ -420,8 +570,9 @@ function fightLayout(state: GameState, now: number, targets: readonly Cell[]): P
   for (;;) {
     const current = score(plan.state);
     let best: ({ actions: Action[] } & Scored) | null = null;
-    for (const actions of feederCandidates(plan.state)) {
-      const trial = plan.tryAll(actions);
+    const trialOf = trials(plan.state);
+    for (const actions of feederCandidates(plan.state, targets)) {
+      const trial = trialOf(actions);
       if (!trial) continue;
       const scored = score(trial);
       if (best === null || better(scored, best)) best = { actions, ...scored };
@@ -431,17 +582,73 @@ function fightLayout(state: GameState, now: number, targets: readonly Cell[]): P
     plan.applyAll(best!.actions);
   }
   for (const arm of plan.state.game.rates.arms) {
-    if (arm.role === "strike" && !gt(arm.chargeReceived, 0)) must(plan.apply({ type: "removeModule", cell: arm.cell }), "lifting an unfed Blade");
+    if (arm.role === "strike" && !gt(arm.chargeReceived, 0)) must(plan.apply({ type: "removeModule", cell: arm.cell }), "lifting an unfed Arm");
   }
   const fought = secondsToFall(plan.state, targets);
   placeAllowanceGreedily(plan, (s) => !(secondsToFall(s, targets) > fought));
   return plan;
 }
 
+// The arrived striking Arms (issue #77): every Arm that doesn't guard.
+function strikingArms(state: GameState): ArmType[] {
+  return grantsOf(state).arrived.filter(isArm).filter((arm) => armRole(arm) === "strike");
+}
+
+// A striking Arm on `cell` turned to strike the Goal's walls: a faced Arm
+// toward the most useful target it borders, a facing-free one as it is.
+// Null when it would strike none.
+function armOn(cell: Cell, arm: ArmType, targets: readonly Cell[]): Action[] | null {
+  const place: Action = { type: "placeModule", module: arm, cell };
+  if (strikeOf(arm).walls === "bordering") return targets.some((t) => distance(t, cell) === 1) ? [place] : null;
+  for (const target of targets) {
+    const facing = DIRECTIONS.findIndex((d) => sameCell(target, addCell(cell, d)));
+    if (facing !== -1) return [place, ...turns(cell, facing)];
+  }
+  return null;
+}
+
+// The Arm that strikes the Goal's walls hardest per charge from `cell`
+// (issue #77): its damage per charge, times the targets it strikes. The
+// Maul (25×) once it arrives, the Blade (10×) before; a Pulse only where
+// it borders several targets. The feeder step may still swap it.
+function heaviestArmFor(state: GameState, cell: Cell, targets: readonly Cell[]): Action[] | null {
+  let best: { actions: Action[]; weight: number } | null = null;
+  for (const arm of strikingArms(state)) {
+    const actions = armOn(cell, arm, targets);
+    if (!actions) continue;
+    const strike = strikeOf(arm);
+    const struck = strike.walls === "bordering" ? targets.filter((t) => distance(t, cell) === 1).length : 1;
+    const weight = strike.perCharge * struck;
+    if (best === null || weight > best.weight) best = { actions, weight };
+  }
+  return best?.actions ?? null;
+}
+
+// The cells a fight's Mult leg is worth ending on (issue #77): the Goal's
+// walls and the striking Arms, each within a cable's length of `source`.
+function fightLegs(state: GameState, source: Cell, targets: readonly Cell[]): Cell[] {
+  const arms = state.game.rates.arms.filter((a) => a.role === "strike").map((a) => a.cell);
+  return [...targets, ...arms].filter((cell) => distance(source, cell) <= 3 && !sameCell(cell, source));
+}
+
+// Each Mult from `source` with both legs among `legs`, in pair order.
+function multsFrom(state: GameState, source: Cell, legs: readonly Cell[]): Candidate[] {
+  if (!grantsOf(state).arrivedCables.includes("mult")) return [];
+  const out: Candidate[] = [];
+  for (let i = 0; i < legs.length; i++) {
+    for (let j = i + 1; j < legs.length; j++) out.push([{ type: "patchCable", cable: "mult", source, target: legs[i]!, second: legs[j]! }]);
+  }
+  return out;
+}
+
 // Each arrived modulator on each empty owned cell, in each facing or
 // patched to each cell a Patch reaches; and a Patch from each placed,
-// unpatched modulator. `apply` refuses what the rules don't allow.
-function feederCandidates(state: GameState): Candidate[] {
+// unpatched modulator. `apply` refuses what the rules don't allow. From
+// Demo on (issue #77) also: a Mult onto two of the fight's cells, from an
+// unpatched modulator, or in place of a modulator's cable; a
+// placed striking Arm swapped for another type; and each arrived Effect
+// on each empty owned cell, in each facing.
+function feederCandidates(state: GameState, targets: readonly Cell[]): Candidate[] {
   const board = state.game.board;
   const grants = grantsOf(state);
   const targetsFrom = (source: Cell) => lifetimeCells().filter((t) => distance(source, t) <= 3 && !sameCell(t, source));
@@ -457,8 +664,20 @@ function feederCandidates(state: GameState): Candidate[] {
     }
   }
   for (const placement of board.placements) {
-    if (isModulator(placement.module) && !cableFrom(board, placement.cell)) out.push(...patches(placement.cell));
+    if (!isModulator(placement.module)) continue;
+    const source = placement.cell;
+    const mults = multsFrom(state, source, fightLegs(state, source, targets));
+    if (!cableFrom(board, source)) out.push(...patches(source), ...mults);
+    else if (cableFrom(board, source)!.type !== "mult") out.push(...mults.map((m): Candidate => [{ type: "unplugCable", source }, ...m]));
   }
+  for (const arm of state.game.rates.arms) {
+    if (arm.role !== "strike") continue;
+    for (const other of strikingArms(state)) {
+      const swap = other === arm.module ? null : armOn(arm.cell, other, targets);
+      if (swap) out.push([{ type: "removeModule", cell: arm.cell }, ...swap]);
+    }
+  }
+  out.push(...facedCandidates(state, grants.arrived.filter(isEffect)).filter((c) => c[0]!.type === "placeModule" && !moduleAt(board, c[0]!.cell)));
   return out;
 }
 
@@ -475,13 +694,16 @@ function rateLayout(state: GameState, now: number): Plan {
 // no layout can (every one leaves it regenerating as fast as it's hit),
 // or the Goal names no wall, it lays out for ν/s. It rebuilds only when
 // that beats the board it has, so a layout is never churned for nothing.
-// What a layout choice depends on: the Goal, the owned cells, the grants,
-// and the Producer hour (a Flywheel's output grows 0.1 per hour). The
-// player replans only when one changes, since replanning is costly.
+// What a layout choice depends on: the Goal's walls, the owned cells, the
+// grants, the Producer hour (a Flywheel's output grows 0.1 per hour) and
+// the era. The player replans only when one changes, since replanning is
+// costly. The walls, not the Goal's words: in Demo the Goal flips between
+// `Prestige` and the wall it names next (issue #77), and the fight it
+// asks for is the same.
 function layoutKey(state: GameState): string {
   const open = state.game.board.open.map(cellKey).join(" ");
   const producerHour = Math.floor(state.records.classCredit.producer / 3600);
-  return JSON.stringify([goalOf(state), open, grantsOf(state), producerHour]);
+  return JSON.stringify([goalWalls(state), open, grantsOf(state), producerHour, state.game.prestiges]);
 }
 
 const plannedFor = new WeakMap<PaceTurn, string>();
