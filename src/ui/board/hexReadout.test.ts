@@ -292,6 +292,52 @@ describe("the Hex detail of a Striker and a Pulse (issue #73)", () => {
   });
 });
 
+// The Maul (issue #74): `Maul · damage/s → wall · regen ÷2`, and the wall
+// it strikes reads its halved regen.
+describe("the Hex detail of a Maul and its wall (issue #74)", () => {
+  // Roadie at 12 h (the Maul has arrived) and Producer at 4 h (a Flywheel
+  // makes 1.4 charge/s); a Maul on the centre facing NW onto Basalt, and a
+  // Flywheel on (0,1).
+  function mauled(patched: boolean): GameState {
+    let s = createInitialState();
+    openRoadie(s);
+    s.records.classCredit.roadie = 12 * 3600;
+    s.records.classCredit.producer = 4 * 3600;
+    const O = { q: 0, r: 0 };
+    const SE = { q: 0, r: 1 };
+    const steps: Parameters<typeof apply>[1][] = [
+      { type: "placeModule", module: "maul", cell: O },
+      ...Array.from({ length: 4 }, () => ({ type: "rotateModule", cell: O, turn: "clockwise" }) as const),
+      { type: "placeModule", module: "flywheel", cell: SE },
+      ...(patched ? [{ type: "patchCable", cable: "patch", source: SE, target: O } as const] : []),
+    ];
+    for (const step of steps) {
+      const result = apply(s, step);
+      expect(result.ok, result.reason).toBe(true);
+      s = result.state;
+    }
+    return s;
+  }
+
+  it("a fed Maul reads 25 × 1.4 = 35/s → Basalt · regen ÷2", () => {
+    expect(read(mauled(true), { q: 0, r: 0 })).toEqual([
+      { text: "Maul · Arm · facing NW" },
+      { text: "1.4 charge/s received" },
+      { text: "Maul · 35.0/s → Basalt · regen ÷2", effect: true },
+    ]);
+  });
+
+  it("its wall reads the halved regen", () => {
+    expect(texts(mauled(true), { q: -1, r: 0 })[1]).toBe(`6${T}000 / 6${T}000 HP · regen 0.5/s`);
+  });
+
+  it("an unfed Maul facing a wall names no halving, and its wall's regen stays whole", () => {
+    const s = mauled(false);
+    expect(texts(s, { q: 0, r: 0 })[2]).toBe("Maul · 0.0/s → Basalt");
+    expect(texts(s, { q: -1, r: 0 })[1]).toBe(`6${T}000 / 6${T}000 HP · regen 1.0/s`);
+  });
+});
+
 describe("the Hex detail of a Reverb and what it lifts (issue #68)", () => {
   // The acceptance layout, Mixer open, and a Reverb on (1,−1): it borders
   // the Sine (0,0) and the Triangle (1,0).

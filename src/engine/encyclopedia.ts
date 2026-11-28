@@ -137,6 +137,7 @@ export const ENTRIES: readonly AuthoredEntry[] = [
       // Each arrives with its Roadie level (issue #73).
       { text: "Striker · 6 × charge as damage · bordering modulators feed it", when: arrived("striker") },
       { text: "Pulse · 3 × charge received to every bordering wall", when: arrived("pulse") },
+      { text: "Maul · 25 × charge received to the wall it faces · halves its regen", when: arrived("maul") },
     ],
     revealed: (s) => s.game.openClasses.includes("roadie"),
   },
