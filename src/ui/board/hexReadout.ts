@@ -5,7 +5,7 @@ import { modifierName, wallOf } from "../../engine/map";
 import { categoryName, categoryOf, moduleName, takesCharge } from "../../engine/modules";
 import { cableFrom, moduleAt } from "../../engine/placement";
 import { eq, fmtHp, fmtPercent, fmtRate, gt, mul } from "../../engine/num";
-import { legShare } from "../../engine/cables";
+import { legDamage, legShare } from "../../engine/cables";
 import { wallRateAt } from "../../engine/rates";
 import type { ArmRate, Board, BoardRates, EffectRate, ModulatorRate, ModuleType, OscillatorRate, OscillatorType, ReachHolds } from "../../engine/types";
 
@@ -89,6 +89,11 @@ function modulatorLines(board: Board, m: ModulatorRate): DetailLine[] {
     const legs = m.deliveries.map(({ cell, holds }) => targetName(cell, holds)).join(", ");
     return [name, { text: `${fmtRate(m.output)} charge/s · Mult → ${legs} · ${fmtRate(mul(m.output, legShare("mult")))} each`, effect: true }];
   }
+  if (cable?.type === "inverter") {
+    // An Inverter (issue #72) names its wall and the damage it deals there.
+    const { cell, holds } = m.deliveries[0]!;
+    return [name, { text: `${fmtRate(m.output)} charge/s · Inverter → ${targetName(cell, holds)} · ${fmtRate(mul(m.output, legDamage("inverter")))}/s`, effect: true }];
+  }
   if (cable) {
     const { cell, holds } = m.deliveries[0]!;
     return [name, { text: `${fmtRate(m.output)} charge/s · patched → ${targetName(cell, holds)}`, effect: true }];
@@ -98,18 +103,23 @@ function modulatorLines(board: Board, m: ModulatorRate): DetailLine[] {
   return [name, { text: `${fmtRate(m.output)} charge/s · ${reach}`, effect: true }];
 }
 
-// A Blade names its facing, the charge it receives, and as its effect the
-// damage it deals to the wall it faces (issue #53). Facing a cell that
-// isn't a wall, it does nothing. A Guard Plate's effect is the modules it
+// A striking Arm names its facing, if it has one, the charge it takes,
+// and as its effect `<Arm> · <damage>/s → <wall>` (issues #53, #73).
+// Striking no wall, it does nothing. A Guard Plate's effect is the modules it
 // shields from pressure, while it borders a wall (issue #54).
 function armLines(a: ArmRate): DetailLine[] {
   if (a.role === "guard") {
     const effect = a.active ? `Cancels pressure on ${modules(a.shields)}` : "No wall in reach";
     return [{ text: nameLine(a.module) }, { text: effect, effect: true }];
   }
-  const effect = a.facesWall ? `${fmtRate(a.damage)}/s to ${wallOf(a.faces).name}` : "No wall in reach";
+  // One wall by name, several by count (the Pulse, issue #73), with the
+  // damage each takes.
+  const [first] = a.struck;
+  const target = a.struck.length === 1 ? wallOf(first!.cell).name : `${a.struck.length} walls`;
+  const effect = first ? `${moduleName(a.module)} · ${fmtRate(first.damage)}/s → ${target}` : "No wall in reach";
+  const facing = a.facing === null ? "" : ` · facing ${FACING_NAMES[a.facing]}`;
   return [
-    { text: `${nameLine(a.module)} · facing ${FACING_NAMES[a.facing]}` },
+    { text: nameLine(a.module) + facing },
     { text: `${fmtRate(a.chargeReceived)} charge/s received` },
     { text: effect, effect: true },
   ];

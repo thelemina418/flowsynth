@@ -230,14 +230,65 @@ describe("the multiplied figures in the Hex detail (issue #59)", () => {
     return s;
   }
 
-  it("a Blade at channel level 1 reads 1.4 × 10 × 1.1 = 15.4/s to Basalt", () => {
-    expect(texts(fedBlade({ blade: 1 }), { q: 0, r: 0 })).toEqual(["Blade · Arm · facing NW", "1.4 charge/s received", "15.4/s to Basalt"]);
+  it("a Blade at channel level 1 reads 1.4 × 10 × 1.1 = 15.4/s → Basalt", () => {
+    expect(texts(fedBlade({ blade: 1 }), { q: 0, r: 0 })).toEqual(["Blade · Arm · facing NW", "1.4 charge/s received", "Blade · 15.4/s → Basalt"]);
   });
 
   it("a Flywheel at channel level 1 reads 1.4 × 1.1 = 1.54 charge/s, and the Blade receives it", () => {
     const s = fedBlade({ flywheel: 1 });
     expect(texts(s, { q: 0, r: 1 })).toEqual(["Flywheel · Modulator · facing NE", "1.54 charge/s · patched → Blade"]);
-    expect(texts(s, { q: 0, r: 0 })).toEqual(["Blade · Arm · facing NW", "1.54 charge/s received", "15.4/s to Basalt"]);
+    expect(texts(s, { q: 0, r: 0 })).toEqual(["Blade · Arm · facing NW", "1.54 charge/s received", "Blade · 15.4/s → Basalt"]);
+  });
+});
+
+// The Striker and the Pulse (issue #73): one `name · damage/s → wall`
+// effect line, or `→ N walls` for a Pulse striking several.
+describe("the Hex detail of a Striker and a Pulse (issue #73)", () => {
+  // Roadie at 5 h (both arrived) and Producer at 4 h (a Flywheel makes
+  // 1.4 charge/s), then these steps.
+  function armed(steps: Parameters<typeof apply>[1][]): GameState {
+    let s = createInitialState();
+    openRoadie(s);
+    s.records.classCredit.roadie = 5 * 3600;
+    s.records.classCredit.producer = 4 * 3600;
+    for (const step of steps) {
+      const result = apply(s, step);
+      expect(result.ok, result.reason).toBe(true);
+      s = result.state;
+    }
+    return s;
+  }
+  const turns = (cell: Cell, n: number) => Array.from({ length: n }, () => ({ type: "rotateModule", cell, turn: "clockwise" }) as const);
+  const O = { q: 0, r: 0 };
+  const SE = { q: 0, r: 1 };
+  const N = { q: 0, r: -1 };
+
+  it("a Striker fed by a bordering Flywheel reads 1.4 × 6 = 8.4/s → Basalt", () => {
+    const s = armed([{ type: "placeModule", module: "striker", cell: O }, ...turns(O, 4), { type: "placeModule", module: "flywheel", cell: SE }]);
+    expect(read(s, O)).toEqual([
+      { text: "Striker · Arm · facing NW" },
+      { text: "1.4 charge/s received" },
+      { text: "Striker · 8.4/s → Basalt", effect: true },
+    ]);
+  });
+
+  it("a Striker facing an open cell reads No wall in reach", () => {
+    const s = armed([{ type: "placeModule", module: "striker", cell: O }, { type: "placeModule", module: "flywheel", cell: SE }]);
+    expect(texts(s, O)).toEqual(["Striker · Arm · facing NE", "1.4 charge/s received", "No wall in reach"]);
+  });
+
+  it("a Pulse bordering four walls reads the damage to each", () => {
+    const s = armed([
+      { type: "placeModule", module: "pulse", cell: N },
+      { type: "placeModule", module: "flywheel", cell: O },
+      { type: "patchCable", cable: "patch", source: O, target: N },
+    ]);
+    expect(texts(s, N)).toEqual(["Pulse · Arm", "1.4 charge/s received", "Pulse · 4.2/s → 4 walls"]);
+  });
+
+  it("a Pulse bordering one wall names it", () => {
+    const s = armed([{ type: "placeModule", module: "pulse", cell: O }, { type: "placeModule", module: "flywheel", cell: SE }, ...turns(SE, 5)]);
+    expect(texts(s, O)).toEqual(["Pulse · Arm", "1.4 charge/s received", "Pulse · 4.2/s → Basalt"]);
   });
 });
 
