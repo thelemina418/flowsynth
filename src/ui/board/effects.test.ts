@@ -119,7 +119,7 @@ describe("a placed Reverb", () => {
     escape();
     click(cell("0,0"));
     // Shale is owned, so Basalt (−1,0) ×2 and Basalt (0,−1) press 24%.
-    expect(lines()).toContain("1.0 ν/s base · ×1.2 reverb · −24% pressure");
+    expect(lines()).toContain("1.0 ν/s base · ×1.2 Reverb lift · −24% pressure");
   });
 });
 

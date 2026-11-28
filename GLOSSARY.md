@@ -37,8 +37,12 @@ A category of modules that act at a distance or across an area, e.g. Delay, Reve
 _Avoid_: Booster, infusor, buff
 
 **Field**:
-The 6 neighbours of a Reverb. Every oscillator, modulator and striking Arm in a field is lifted: its ν, charge output or damage is multiplied by the field's lift (×1.2 at level 0). A module in two fields takes the strongest, never a product. Walls, empty cells and other Effects are never lifted.
+The 6 neighbours of a Reverb. Every oscillator, modulator and striking Arm in a field is lifted: its ν, charge output or damage is multiplied by the field's **lift** (×1.2 at level 0). A module in two fields, or also shielded or relieved, takes the strongest lift, never a product. Walls, empty cells and other Effects are never lifted.
 _Avoid_: Aura, buff, area
+
+**Lift**:
+What another module's channel multiplies a module by: a Reverb's field (an oscillator, a modulator or a striking Arm beside it), a Guard Plate's channel on an oscillator it shields, a Filter's channel on an oscillator it relieves. A module takes only its strongest lift, never a product: lifts never stack. Each rides its giver's channel alone, no bus.
+_Avoid_: Boost, buff, bonus
 
 **Filter**:
 An Effect with a facing. Facing a wall, that wall presses on no module (it is **filtered**), while every other wall's pressure still counts; the oscillators bordering it are **relieved**. Facing anything else, it does nothing. It never touches the wall's HP, regen or modifier.

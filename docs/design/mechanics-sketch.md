@@ -16,10 +16,14 @@ Fully specified for the opening arc. All numbers can be tuned through the pace r
 The engine computes rates per second and recalculates them whenever the layout changes, never per tick. Time-shaped effects (warm-ups, breather-only effects) are closed-form in session time.
 
 ```
-oscillator ν/s = base × resonance factor × charge factor × fader multipliers × reverb lift × (1 − pressure)
+oscillator ν/s = base × resonance factor × charge factor × fader multipliers × strongest lift × (1 − pressure)
 resonance factor = 1 + R × (1 + 0.5 + 0.25 + …)   // the first satisfied instance gives R, each further instance half the previous
 charge factor = 1 + ln(1 + charge/s received)
 ```
+
+- **Fader multipliers** are the oscillator's own channel, its category's bus and Drive.
+- **The stacking cap: lifts never multiply.** A **lift** is what another module's channel gives an oscillator: a Reverb's field (`1 + 0.2 × channel(reverb)`), a shielding Guard Plate's channel, a relieving Filter's channel. An oscillator takes only its strongest lift (the first offered on a tie), never a product, and each lift rides its giver's channel alone, no bus. Why: auto-buy raises every channel and bus about one level each time ν grows by one cost step, so ν stays bounded only while the most an oscillator's ν climbs per level of every fader stays under a level's cost growth, which the Tapers bring down to 1.30. With the cap that climb is its channel, its bus and one lift: 1.1 × 1.05 × 1.1 ≈ 1.27. Lifts multiplied together reached 1.1 × 1.05 × 1.1 × 1.1 × (1.1 × 1.05) ≈ 1.6 and ran away (build log, Chunk 07, Stacking cap); taking the strongest but leaving the Effects bus on the field still climbs 1.1 × 1.05 × 1.155 ≈ 1.33, past 1.30 at the Tapers' cap.
+- **What else rides faders stays under the log or off ν.** A modulator's output (its channel, the Modulators bus, a field's lift), a Delay's copy (× its channel and the Effects bus) and each Mult leg reach an oscillator as charge, whose factor is `1 + ln(1 + charge)`: it climbs by a constant amount per level, not a constant ratio, so a field lifting both an oscillator and the modulator feeding it doesn't compound. Arm and copy damage is never ν; it only brings walls down sooner.
 
 ## Oscillators (Engineer)
 
@@ -82,9 +86,9 @@ An Arm must sit on a cell that borders a wall. If it doesn't, it does nothing an
 - **Bus faders**: one per category. Each level multiplies the whole category by ×1.05.
 - Tuned by the pace runner (issue #64): channel ×1.25 and bus ×1.1 made era ν grow faster than the square of the era's hours, so Arete per hour (`sqrt` of era ν) never stopped rising and no second era ended; with the Guard Plate's fader stacked on an oscillator's own, ν diverged within hours. At ×1.1 and ×1.05 an era's growth settles under that, and an era ends soon after its first Arete.
 - Cost is `base × 1.6^level`. Channel bases: Sine 10, Triangle 15, Flywheel 25, Square 200, Saw 1 500, Release 10 000, Pulsewell 2 000, Blade 500, Guard Plate 3 000, Striker 8 000, Pulse 20 000, Maul 60 000, Reverb 5 000, Delay 20 000, Filter 20 000, Formant 40 000, Noise 300 000. Bus bases: 5 000 for each category, Effects included (it shows once Mixer opens, between Modulators and Arms).
-- The Reverb's fader: each level multiplies the field's extra lift (0.2) by ×1.1, so level 1 lifts ×1.22.
+- The Reverb's fader: each level multiplies the field's extra lift (0.2) by ×1.1, so level 1 lifts ×1.22. The Effects bus doesn't reach the field (the stacking cap, Rates).
 - The Release's fader raises its breather ν only; its flow ν stays 0.
-- The Guard Plate's fader: each level multiplies the ν of the oscillators an active Plate shields (beside it, and pressed by a wall but for the Plate) by ×1.1. A shielded oscillator takes the strongest guarding neighbour's multiplier, never a product.
+- The Guard Plate's fader: each level multiplies the ν of the oscillators an active Plate shields (beside it, and pressed by a wall but for the Plate) by ×1.1. That multiplier is a lift: a shielded oscillator takes the strongest guarding neighbour's, and only when it beats any other lift on it (the stacking cap, Rates), never a product.
 - The console appears the first time any fader is affordable. Click buys +1; shift-click buys the most affordable.
 
 ## Prestige
@@ -144,15 +148,15 @@ Mixer opens when a conquest makes the marked Schist an open cell, which can be i
 
 | Type | Arrives | Effect |
 |---|---|---|
-| Reverb | Mixer Lv 0 | No facing. Lifts every oscillator, modulator and striking Arm among its 6 neighbours (its **field**) by `1 + 0.2 × channel(reverb) × bus(effect)`, ×1.2 at level 0 |
+| Reverb | Mixer Lv 0 | No facing. Lifts every oscillator, modulator and striking Arm among its 6 neighbours (its **field**) by `1 + 0.2 × channel(reverb)`, ×1.2 at level 0; the Effects bus doesn't reach it (the stacking cap) |
 | Delay | Mixer Lv 2 | Faced, turned in upgrade mode. When the cell behind it (opposite its facing) holds a modulator, the cell 2 steps ahead gets a **copy**: that modulator's full output (after faders and field) × `channel(delay) × bus(effect)`, on top of its own reach or cable |
 | Filter | Mixer Lv 4 | Faces one bordering cell. When it's a wall, that wall presses on no module: its pressure leaves every bordering module's sum (the rest still add up and are capped at 60%), and its `pressed` count reads 0. `Pressure ×2` is cancelled outright. Facing anything else it does nothing (`No wall in reach`) |
 
 - **Ladder (improvised):** Lv 0 the Reverb and 1 Effect allowance, Lv 1 +1 Effect, Lv 2 the Delay, Lv 3 +1, Lv 4 the Filter, then +1 Effect each.
 - **A Delay's copy** is a delivery like a Patch leg: charge to an oscillator or a striking Arm, damage at 1:1 to a wall (none to an `Only Arm damage` wall), wasted on an empty or dark cell. Copies are never sources: only a placed modulator behind a Delay is copied, so a Delay behind a Delay copies nothing. With no modulator behind, the Delay is idle (`No modulator behind`). The board draws a dotted Effect-hue line from the source to the landing cell while it copies; the Hex detail reads `Delay · 1.0 charge/s → Triangle` (a wall by name, `Open cell`, or `Dark cell`).
-- **The Filter's fader** (channel base 2e4): each oscillator a Filter relieves (one bordering the wall it faces) has its ν × `channel(filter)`, the strongest relieving Filter's, never a product. The channel alone: the Effects bus doesn't reach it (as the Guard Plate's shielding ignores the Arms bus). What a Filter relieves doesn't look at Guard Plates, so an oscillator both shielded and relieved takes both channels. Wall HP, regen and modifier are never touched. The wall's Hex detail reads `Pressure 16% · filtered`; the Filter's reads `Filter · Basalt · 1 relieved`. The board draws the edge the Filter shares with its wall in the Effect hue, always (it's state, not a selection).
-- The lift multiplies an oscillator's ν (its `reverb` leg, flow and breather), a modulator's output before its deliveries (so reach, Patches, each Mult leg's 0.6 share and wall damage all see it), and a striking Arm's damage. A guarding Arm, a wall, an empty cell and another Effect are never lifted.
-- A module in two fields takes the strongest lift, never a product (as the Guard Plate's shielding).
+- **The Filter's fader** (channel base 2e4): each oscillator a Filter relieves (one bordering the wall it faces) has its ν × `channel(filter)`, the strongest relieving Filter's, never a product. The channel alone: the Effects bus doesn't reach it (as the Guard Plate's shielding ignores the Arms bus). What a Filter relieves doesn't look at Guard Plates. Its channel is a lift, so an oscillator both shielded and relieved (or also in a field) takes only the strongest of them (the stacking cap, Rates). Wall HP, regen and modifier are never touched. The wall's Hex detail reads `Pressure 16% · filtered`; the Filter's reads `Filter · Basalt · 1 relieved`. The board draws the edge the Filter shares with its wall in the Effect hue, always (it's state, not a selection).
+- The lift multiplies an oscillator's ν (its lift leg, flow and breather, when it is the strongest on it), a modulator's output before its deliveries (so reach, Patches, each Mult leg's 0.6 share and wall damage all see it), and a striking Arm's damage. A guarding Arm, a wall, an empty cell and another Effect are never lifted.
+- A module in two fields takes the strongest lift, never a product (as every lift, the stacking cap). The Hex detail's legs line names the winner, `×1.33 Guard Plate lift (strongest of 2)`, and the Effects entry reads `Lifts never stack · a module takes its strongest`.
 - The rates compute fields first, then modulators × lift, then the Delays' copies, then Arms, then oscillators.
 
 ### Arms (Roadie)

@@ -1,13 +1,13 @@
 import { cellKind } from "./board";
 import { addCell, cellKey, DIRECTIONS, neighbours, sameCell, type Cell } from "./hex";
-import { add, D, div, gt, ln, max, min, mul, pow, sub, type Num } from "./num";
+import { add, D, div, gt, ln, min, mul, pow, sub, type Num } from "./num";
 import { armRole, baseRate, breatherBaseRate, effectOf, hasFacing, isArm, isEffect, isModulator, isOscillator, outputOf, patternOf, reachOf, strikeOf, takesCharge } from "./modules";
 import { channelMultiplier, driveMultiplier, emptyConsole, faderMultiplier } from "./console";
 import { wallOf } from "./map";
 import { legCharges, legDamage, legShare, legsOf } from "./cables";
 import { cableFrom, moduleAt } from "./placement";
 import { instancesOf } from "./resonance";
-import type { ArmRate, Board, BoardRates, ConsoleState, ChargeDelivery, EffectRate, ModulatorRate, ModulatorType, OscillatorRate, Placement, ReachHolds, WallRate } from "./types";
+import type { ArmRate, Board, Lift, BoardRates, ConsoleState, ChargeDelivery, EffectRate, ModulatorRate, ModulatorType, OscillatorRate, Placement, ReachHolds, WallRate } from "./types";
 
 // The board's rates (spec chunk 02, issue #26; mechanics-sketch.md,
 // Rates). One pure function of the layout, the credited Producer time
@@ -146,15 +146,35 @@ function liftable(board: Board, cell: Cell): boolean {
   return isOscillator(module) || isModulator(module) || (isArm(module) && armRole(module) === "strike");
 }
 
+// The lifts on each cell (GLOSSARY: Lift): every multiplier another
+// module's channel gives the module there, a Reverb's field, a Guard
+// Plate's shielding or a Filter's relief, in placement order.
+type Lifts = Map<string, Lift[]>;
+
+function offer(lifts: Lifts, cell: Cell, lift: Lift): void {
+  const key = cellKey(cell);
+  lifts.set(key, [...(lifts.get(key) ?? []), lift]);
+}
+
+// The stacking cap (mechanics-sketch.md, Rates): a module takes only its
+// strongest lift, never a product, the first offered on a tie. Each lift
+// rides its giver's channel alone (×1.1 a level), so the most an
+// oscillator's ν climbs per level of every fader is its channel, its bus
+// and one lift, 1.1 × 1.05 × 1.1 ≈ 1.27, under the 1.30 a level costs at
+// the Tapers' cap: ν can't outgrow the costs.
+function strongest(lifts: Lifts, cell: Cell): { lift: Num; from: Lift["from"] | null; offered: number } {
+  const offered = lifts.get(cellKey(cell)) ?? [];
+  let best: Lift | null = null;
+  for (const lift of offered) if (best === null || gt(lift.by, best.by)) best = lift;
+  return { lift: best?.by ?? D(1), from: best?.from ?? null, offered: offered.length };
+}
+
 // The Effects (issue #68), first in the pass: each placed Effect's rate
-// by its role, and the lift on every cell a field reaches, the strongest
-// field's, never a product; and the walls Filters face, with the channel
-// on every oscillator a Filter relieves, the strongest Filter's (issue
-// #70).
-function effectRates(board: Board, console: ConsoleState): { effects: EffectRate[]; lifts: Map<string, Num>; filtered: Set<string>; relief: Map<string, Num> } {
+// by its role, and the lift it offers: a field's on every cell it
+// reaches, a Filter's (issue #70) on every oscillator it relieves; and
+// the walls Filters face.
+function effectRates(board: Board, console: ConsoleState, lifts: Lifts): { effects: EffectRate[]; filtered: Set<string> } {
   const effects: EffectRate[] = [];
-  const lifts = new Map<string, Num>();
-  const relief = new Map<string, Num>();
   for (const placement of board.placements) {
     const module = placement.module;
     if (!isEffect(module)) continue;
@@ -162,10 +182,11 @@ function effectRates(board: Board, console: ConsoleState): { effects: EffectRate
     const cell = { q: placement.cell.q, r: placement.cell.r };
     switch (spec.role) {
       case "field": {
-        // 1 + its lift × its channel × the Effects bus.
-        const lift = add(1, mul(spec.lift, faderMultiplier(console, module)));
+        // 1 + its lift × its channel (the Effects bus doesn't reach it,
+        // the stacking cap).
+        const lift = add(1, mul(spec.lift, channelMultiplier(console, module)));
         const lifted = neighbours(cell).filter((n) => liftable(board, n));
-        for (const n of lifted) lifts.set(cellKey(n), max(lifts.get(cellKey(n)) ?? 1, lift));
+        for (const n of lifted) offer(lifts, n, { from: module, by: lift });
         effects.push({ cell, role: "field", module, lift, lifted });
         break;
       }
@@ -181,20 +202,21 @@ function effectRates(board: Board, console: ConsoleState): { effects: EffectRate
       case "filter": {
         // It relieves the oscillators bordering the wall it faces, which
         // that wall would press on but for it; its channel alone (the
-        // Guard Plate's shielding is the model) raises their ν. A Guard
-        // Plate beside them doesn't change what it relieves.
+        // Guard Plate's shielding is the model) is the lift it offers
+        // their ν. A Guard Plate beside them doesn't change what it
+        // relieves.
         const facing = placement.facing ?? 0;
         const faces = addCell(cell, DIRECTIONS[facing]!);
         const facesWall = cellKind(board, faces) === "wall";
         const relieved = facesWall ? neighbours(faces).filter((n) => isPressed(board, n)) : [];
         const multiplier = channelMultiplier(console, module);
-        for (const n of relieved) relief.set(cellKey(n), max(relief.get(cellKey(n)) ?? 1, multiplier));
+        for (const n of relieved) offer(lifts, n, { from: module, by: multiplier });
         effects.push({ cell, role: "filter", module, facing, faces, facesWall, relieved: relieved.length });
         break;
       }
     }
   }
-  return { effects, lifts, filtered: filteredWalls(effects), relief };
+  return { effects, filtered: filteredWalls(effects) };
 }
 
 // The Delays' copies (issue #69), once every modulator's output is known:
@@ -223,8 +245,12 @@ function echoCopies(
 }
 
 export function computeBoardRates(board: Board, producerSeconds: number, console: ConsoleState = emptyConsole()): BoardRates {
-  const { effects: placed, lifts, filtered, relief } = effectRates(board, console);
-  const liftOn = (cell: Cell): Num => lifts.get(cellKey(cell)) ?? D(1);
+  const lifts: Lifts = new Map();
+  const { effects: placed, filtered } = effectRates(board, console, lifts);
+  // A modulator or a striking Arm can only be lifted by a field, so this
+  // is the strongest field's lift. Guard Plates offer theirs below, which
+  // only oscillators read.
+  const liftOn = (cell: Cell): Num => strongest(lifts, cell).lift;
   // Every module in a reach (or at a Patch's target) receives the full
   // output; only an oscillator or a Blade takes anything from it, and
   // several deliveries sum (before the log, for an oscillator).
@@ -274,11 +300,9 @@ export function computeBoardRates(board: Board, producerSeconds: number, console
   // bordering a wall guards its neighbours from pressure (issue #54).
   const arms: ArmRate[] = [];
   const guarded = new Set<string>();
-  // The Guard Plate's channel fader (issue #59) on each oscillator it
-  // shields — its channel alone: the Arms bus multiplies Blade damage, not
-  // shielding — the strongest guarding neighbour's multiplier, never a
-  // product.
-  const shielding = new Map<string, Num>();
+  // The Guard Plate's channel fader (issue #59) is the lift it offers each
+  // oscillator it shields: its channel alone, as the Arms bus multiplies
+  // Blade damage, not shielding.
   // The walls a dealing Maul strikes (issue #74): their regen reads half.
   const halved = new Set<string>();
   for (const placement of board.placements) {
@@ -291,7 +315,7 @@ export function computeBoardRates(board: Board, producerSeconds: number, console
       // It shields the oscillators beside it that a wall would press on.
       const shielded = active ? neighbours(cell).filter((n) => isPressed(board, n)) : [];
       const multiplier = channelMultiplier(console, module);
-      for (const n of shielded) shielding.set(cellKey(n), max(shielding.get(cellKey(n)) ?? 1, multiplier));
+      for (const n of shielded) offer(lifts, n, { from: module, by: multiplier });
       const shields = shielded.length;
       arms.push({ cell, role: "guard", module, active, shields });
       continue;
@@ -334,16 +358,15 @@ export function computeBoardRates(board: Board, producerSeconds: number, console
     const chargeReceived = received.get(cellKey(placement.cell)) ?? D(0);
     const charge = chargeFactor(chargeReceived);
     // The type's channel fader (issue #58) times its category bus (#60),
-    // times a shielding Guard Plate's channel (issue #59), times a relieving
-    // Filter's channel (issue #70), times Drive (#63).
+    // times Drive (#63).
     // Pressure (issue #52) reduces ν only: modulator output and wall
     // damage ignore it.
-    const key = cellKey(placement.cell);
-    const faders = mul(mul(mul(faderMultiplier(console, module), shielding.get(key) ?? 1), relief.get(key) ?? 1), drive);
+    const faders = mul(faderMultiplier(console, module), drive);
     const pressure = pressureOn(board, placement.cell, guarded, filtered);
-    // The strongest field it stands in (issue #68).
-    const reverb = liftOn(placement.cell);
-    const product = (b: Num): Num => mul(mul(mul(mul(mul(b, resonance), charge), faders), reverb), sub(1, pressure));
+    // Its strongest lift: a Reverb's field (issue #68), a shielding Guard
+    // Plate's channel (#59) or a relieving Filter's (#70), never a product.
+    const { lift, from: liftFrom, offered: liftsOffered } = strongest(lifts, placement.cell);
+    const product = (b: Num): Num => mul(mul(mul(mul(mul(b, resonance), charge), faders), lift), sub(1, pressure));
     const rate = product(base);
     // The same product on the breather base (issue #41).
     const breatherRate = product(D(breatherBaseRate(module)));
@@ -357,7 +380,9 @@ export function computeBoardRates(board: Board, producerSeconds: number, console
       chargeReceived,
       charge,
       faders,
-      reverb,
+      lift,
+      liftFrom,
+      liftsOffered,
       pressure,
       rate,
       breatherRate,
