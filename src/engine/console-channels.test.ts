@@ -132,10 +132,10 @@ describe("the Guard Plate's channel fader", () => {
     place(s, "sine", NE);
     const shielded = oscillatorAt(s, SE);
     expect(shielded.pressure.toNumber()).toBe(0);
-    expect(shielded.faders.toNumber()).toBeCloseTo(1.1, 12);
+    expect(shielded.lift.toNumber()).toBeCloseTo(1.1, 12);
     expect(shielded.rate.toNumber()).toBeCloseTo(1.1, 12);
     const other = oscillatorAt(s, NE);
-    expect(other.faders.toNumber()).toBe(1);
+    expect(other.lift.toNumber()).toBe(1);
     expect(other.pressure.toNumber()).toBeGreaterThan(0);
   });
 
@@ -144,7 +144,7 @@ describe("the Guard Plate's channel fader", () => {
     place(s, "guardPlate", SHALE);
     place(s, "guardPlate", O);
     place(s, "sine", SE);
-    expect(oscillatorAt(s, SE).faders.toNumber()).toBeCloseTo(1.1, 12);
+    expect(oscillatorAt(s, SE).lift.toNumber()).toBeCloseTo(1.1, 12);
     expect(oscillatorAt(s, SE).rate.toNumber()).toBeCloseTo(1.1, 12);
   });
 
@@ -154,7 +154,7 @@ describe("the Guard Plate's channel fader", () => {
     s.game.board.open.push({ q: 2, r: 0 }, { q: 2, r: -1 }, { q: 1, r: 1 });
     place(s, "guardPlate", O);
     place(s, "sine", { q: 1, r: 0 });
-    expect(oscillatorAt(s, { q: 1, r: 0 }).faders.toNumber()).toBe(1);
+    expect(oscillatorAt(s, { q: 1, r: 0 }).lift.toNumber()).toBe(1);
   });
 });
 
@@ -201,8 +201,8 @@ describe("channel and bus faders together", () => {
     place(s, "guardPlate", SHALE);
     place(s, "sine", SE);
     place(s, "sine", NE);
-    expect(oscillatorAt(s, SE).faders.toNumber()).toBeCloseTo(1.1, 12);
-    expect(oscillatorAt(s, NE).faders.toNumber()).toBe(1);
+    expect(oscillatorAt(s, SE).lift.toNumber()).toBeCloseTo(1.1, 12);
+    expect(oscillatorAt(s, NE).lift.toNumber()).toBe(1);
   });
 
   it("the Arms bus alone leaves an active Plate's shielded oscillator at ×1", () => {
@@ -210,7 +210,7 @@ describe("channel and bus faders together", () => {
     s.game.console.buses = { arm: 1 };
     place(s, "guardPlate", SHALE);
     place(s, "sine", SE);
-    expect(oscillatorAt(s, SE).faders.toNumber()).toBe(1);
+    expect(oscillatorAt(s, SE).lift.toNumber()).toBe(1);
   });
 
   it("a Release at channel 1 under Oscillators bus 1 earns 6 × 1.1 × 1.05 in a breather, 0 in flow", () => {

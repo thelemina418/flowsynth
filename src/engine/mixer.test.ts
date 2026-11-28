@@ -130,6 +130,15 @@ describe("the Effects entry", () => {
     expect(hasUnseen(s)).toBe(true);
   });
 
+  it("says lifts never multiply: the strongest counts, named on the legs line (the stacking cap)", () => {
+    const s = fresh();
+    ownCells(s, [SHALE]);
+    conquer(s, SCHIST_CELL);
+    const entry = entriesOf(s).find((e) => e.id === "effects")!;
+    expect(entry.lines).toContain("Lifts never stack · a module takes its strongest");
+    expect(entry.lines).not.toContain("Two fields on one module · the strongest counts");
+  });
+
   it("is absent before Mixer opens", () => {
     const s = fresh();
     must(s, { type: "createHabit", name: "Piano" });

@@ -7,8 +7,8 @@ import type { FieldRate, GameState, ModuleType, StrikeRate } from "./types";
 
 // The Reverb (spec chunk 07, issue #68), through the GameState seam: a
 // facing-free Effect whose ring-1 field lifts every oscillator, modulator
-// and striking Arm among its 6 neighbours by 1 + 0.2 × channel × bus
-// (×1.2 at level 0). A module in two fields takes the largest lift, never
+// and striking Arm among its 6 neighbours by 1 + 0.2 × its channel
+// (×1.2 at level 0); the Effects bus doesn't reach it (the stacking cap). A module in two fields takes the largest lift, never
 // a product. Walls, empty cells and Effects are never lifted.
 
 const HOUR = 3600;
@@ -46,9 +46,9 @@ describe("a Reverb's field on an oscillator", () => {
     const s = mixer();
     place(s, "sine", O);
     const before = oscillatorAt(s, O).rate.toNumber();
-    expect(oscillatorAt(s, O).reverb.toNumber()).toBe(1);
+    expect(oscillatorAt(s, O).lift.toNumber()).toBe(1);
     place(s, "reverb", E);
-    expect(oscillatorAt(s, O).reverb.toNumber()).toBeCloseTo(1.2, 12);
+    expect(oscillatorAt(s, O).lift.toNumber()).toBeCloseTo(1.2, 12);
     expect(oscillatorAt(s, O).rate.toNumber()).toBeCloseTo(before * 1.2, 12);
   });
 
@@ -57,7 +57,7 @@ describe("a Reverb's field on an oscillator", () => {
     place(s, "sine", O);
     place(s, "reverb", E);
     place(s, "reverb", NE);
-    expect(oscillatorAt(s, O).reverb.toNumber()).toBeCloseTo(1.2, 12);
+    expect(oscillatorAt(s, O).lift.toNumber()).toBeCloseTo(1.2, 12);
   });
 
   it("a Reverb channel level raises the lift by 0.2 × 1.1", () => {
@@ -65,15 +65,23 @@ describe("a Reverb's field on an oscillator", () => {
     s.game.console.channels.reverb = 1;
     place(s, "sine", O);
     place(s, "reverb", E);
-    expect(oscillatorAt(s, O).reverb.toNumber()).toBeCloseTo(1.22, 12);
+    expect(oscillatorAt(s, O).lift.toNumber()).toBeCloseTo(1.22, 12);
     expect((s.game.rates.effects[0] as FieldRate).lift.toNumber()).toBeCloseTo(1.22, 12);
+  });
+
+  it("the Effects bus doesn't reach the lift: its channel alone (the stacking cap)", () => {
+    const s = mixer();
+    s.game.console.buses = { effect: 3 };
+    place(s, "sine", O);
+    place(s, "reverb", E);
+    expect(oscillatorAt(s, O).lift.toNumber()).toBeCloseTo(1.2, 12);
   });
 
   it("a Reverb two cells away lifts nothing", () => {
     const s = mixer();
     place(s, "sine", O);
     place(s, "reverb", SCHIST_CELL);
-    expect(oscillatorAt(s, O).reverb.toNumber()).toBe(1);
+    expect(oscillatorAt(s, O).lift.toNumber()).toBe(1);
   });
 });
 
@@ -139,7 +147,6 @@ describe("Effects make nothing themselves", () => {
     place(s, "reverb", O);
     expect(s.game.rates.total.toNumber()).toBe(0);
     expect(s.game.rates.oscillators).toEqual([]);
-    expect(s.game.rates.modulators).toEqual([]);
     expect(s.game.rates.effects).toMatchObject([{ role: "field", module: "reverb", lifted: [] }]);
   });
 
