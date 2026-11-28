@@ -99,8 +99,12 @@ A hostile presence that occupies a cell on the board. It has HP and regen, and a
 _Avoid_: Enemy (in copy), boss, blocker, creature
 
 **Modifier**:
-A wall's authored rule that changes how it is fought, e.g. `Pressure ×2`, `Only Arm damage`. Copy names the rule, never the word itself.
+A wall's authored rule that changes how it is fought: `Pressure ×2`, `Only Arm damage`, `Regen ×4`, `No damage from beside it`, `No cables` and `Twinned`. Copy names the rule, never the word itself.
 _Avoid_: Affix, trait, mutator, (in copy) modifier
+
+**Twinned**:
+The modifier of two touching walls that share one HP pool. Damage to either comes off the pool, and it regenerates from whichever of the two is not being struck. When the pool empties, both cells are conquered at once.
+_Avoid_: Linked, paired, bonded
 
 **Pressure**:
 A wall's reduction of nous from the modules bordering it.
