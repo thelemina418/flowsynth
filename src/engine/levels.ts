@@ -73,10 +73,12 @@ interface Ladder {
 // The grant ladders, as data (mechanics-sketch.md, Classes).
 const LADDERS: Record<HabitClass, Ladder> = {
   // Lv 1 +1, Lv 2 Square, Lv 3 +1, Lv 4 Saw, Lv 5 +1, Lv 6 Release, then
-  // +1 Oscillator each.
+  // +1 Oscillator each. Formant arrives with Lv 7's Oscillator, Noise with
+  // Lv 8's (issue #75).
   engineer: {
     levels: [OSCILLATOR, { kind: "type", module: "square" }, OSCILLATOR, { kind: "type", module: "saw" }, OSCILLATOR, { kind: "type", module: "release" }],
     after: () => OSCILLATOR,
+    alongside: { 7: [{ kind: "type", module: "formant" }], 8: [{ kind: "type", module: "noise" }] },
   },
   // The non-milestone levels alternate +1 Modulator and +1 cable, starting
   // with a Modulator; the milestone (Lv 3, the Pulsewell) is skipped in
@@ -101,10 +103,10 @@ const LADDERS: Record<HabitClass, Ladder> = {
     alongside: { 3: [{ kind: "type", module: "striker" }], 4: [{ kind: "type", module: "pulse" }], 6: [{ kind: "type", module: "maul" }] },
   },
   // Lv 0 the Reverb and 1 Effect, Lv 1 +1 Effect, Lv 2 the Delay, Lv 3
-  // +1, Lv 4 the Filter, then +1 Effect each (issue #68, improvised). The
-  // Delay (#69) and the Filter (#70) land in their own tickets: until
-  // then their milestone levels grant nothing.
-  mixer: { start: [{ kind: "type", module: "reverb" }, EFFECT], levels: [EFFECT, null, EFFECT, null], after: () => EFFECT },
+  // +1, Lv 4 the Filter (issue #70), then +1 Effect each (issue #68,
+  // improvised). The Delay (#69) lands in its own ticket: until then Lv 2
+  // grants nothing.
+  mixer: { start: [{ kind: "type", module: "reverb" }, EFFECT], levels: [EFFECT, null, EFFECT, { kind: "type", module: "filter" }], after: () => EFFECT },
 };
 
 // Everything Lv `level` (≥ 1) grants: its own grant, then what arrives

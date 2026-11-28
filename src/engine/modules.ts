@@ -19,7 +19,12 @@ export type PartnerRule = { kind: "type"; module: ModuleType } | { kind: "catego
 // are the instance.
 export interface Pattern {
   paths: readonly (readonly number[])[];
-  partner: PartnerRule;
+  // One rule for every partner cell, or one per path in path order, so
+  // each cell can ask for its own category (issue #75).
+  partner: PartnerRule | readonly PartnerRule[];
+  // The oscillator resonates only while a cable leg ends on it: a Patch or
+  // a Mult leg. Plain reach and a Delay's copy are not cables (issue #75).
+  cabled?: true;
   atLeast?: number;
   mirrored?: boolean;
   // R: the first instance adds R to the factor, each further one half the
@@ -64,8 +69,9 @@ export interface Strike {
 // oscillator, modulator and striking Arm among its 6 neighbours by
 // 1 + `lift` × its channel × the Effects bus; a module in several fields
 // takes the largest lift, never a product (issue #68). Delay's `echo` and
-// Filter's `filter` join this union.
-export type EffectSpec = { role: "field"; lift: number };
+// Filter's `filter` join this union. A `filter` faces one wall and
+// cancels that wall's pressure on every module bordering it (issue #70).
+export type EffectSpec = { role: "field"; lift: number } | { role: "filter" };
 
 export type EffectRole = EffectSpec["role"];
 
@@ -97,6 +103,9 @@ interface ModuleSpec {
 }
 
 const OSCILLATOR: PartnerRule = { kind: "category", category: "oscillator" };
+const MODULATOR: PartnerRule = { kind: "category", category: "modulator" };
+const ARM: PartnerRule = { kind: "category", category: "arm" };
+const EFFECT: PartnerRule = { kind: "category", category: "effect" };
 
 const MODULES: Record<ModuleType, ModuleSpec> = {
   // Both cells of one opposite pair of neighbours hold Triangles.
@@ -119,6 +128,13 @@ const MODULES: Record<ModuleType, ModuleSpec> = {
   // channel base is improvised (issue #59): its fader raises the breather
   // rate only, since its flow base is 0.
   release: { category: "oscillator", name: "Release", base: 0, breatherBase: 6, pattern: null, channelBase: 10000 },
+  // Cross-category types (issue #75; numbers improvised). Formant: one
+  // neighbour holds an Effect, and a cable leg ends on it. Each bordering
+  // Effect is an instance.
+  formant: { category: "oscillator", name: "Formant", base: 3, pattern: { paths: [[0]], partner: EFFECT, cabled: true, strength: 2.5 }, channelBase: 4e4 },
+  // Noise: two neighbours that border each other, one holding an Arm and
+  // the other a modulator (either way round: the mirror covers it).
+  noise: { category: "oscillator", name: "Noise", base: 4, pattern: { paths: [[0], [1]], partner: [ARM, MODULATOR], strength: 3 }, channelBase: 3e5 },
   // Modulators make charge, not ν: no base and no pattern.
   // 1 charge/s, +0.1 per credited Producer hour up to 3, to the 2 cells in
   // a straight line in its facing.
@@ -163,6 +179,9 @@ const MODULES: Record<ModuleType, ModuleSpec> = {
   // Effects (issue #68) make neither ν nor charge, and work on any open
   // cell. The Reverb has no facing: a ring-1 field, ×1.2 at level 0.
   reverb: { category: "effect", name: "Reverb", base: 0, pattern: null, effect: { role: "field", lift: 0.2 }, channelBase: 5000 },
+  // The Filter (issue #70) faces a wall, and that wall presses on no
+  // module. Its channel raises the ν of the oscillators it relieves.
+  filter: { category: "effect", name: "Filter", base: 0, pattern: null, faces: true, effect: { role: "filter" }, channelBase: 20000 },
 };
 
 export const MODULE_TYPES = Object.keys(MODULES) as readonly ModuleType[];

@@ -40,6 +40,10 @@ _Avoid_: Booster, infusor, buff
 The 6 neighbours of a Reverb. Every oscillator, modulator and striking Arm in a field is lifted: its ν, charge output or damage is multiplied by the field's lift (×1.2 at level 0). A module in two fields takes the strongest, never a product. Walls, empty cells and other Effects are never lifted.
 _Avoid_: Aura, buff, area
 
+**Filter**:
+An Effect with a facing. Facing a wall, that wall presses on no module (it is **filtered**), while every other wall's pressure still counts; the oscillators bordering it are **relieved**. Facing anything else, it does nothing. It never touches the wall's HP, regen or modifier.
+_Avoid_: Shield, block, mute
+
 **Arm**:
 A category of combat modules that work only from cells bordering a wall.
 _Avoid_: Weapon (as the category name), creature, gear
@@ -75,8 +79,12 @@ The effect an oscillator gains while its resonance pattern is satisfied. One mod
 _Avoid_: Chord, synergy, combo, harmony
 
 **Resonance pattern**:
-An oscillator type's required shape of neighbouring partner modules.
+An oscillator type's required shape of neighbouring partner modules. Each partner cell can ask for its own category, and a pattern can also require a cable leg ending on the oscillator.
 _Avoid_: Formation, voicing, recipe
+
+**Cross-category oscillator**:
+An oscillator type whose resonance pattern needs partners from other categories. **Formant** resonates beside an Effect while a cable leg (a Patch or a Mult leg) ends on it; plain reach and a Delay's copy don't count. **Noise** resonates between an Arm and a modulator on two of its neighbours that border each other.
+_Avoid_: Hybrid, combo
 
 **Wall**:
 A hostile presence that occupies a cell on the board. It has HP and regen, and applies pressure. Conquering it gains that cell for the player's lifetime. Walls come in nine named kinds, from Shale to Corundum, in an authored outward order.
