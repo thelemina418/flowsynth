@@ -79,6 +79,8 @@ export const PROGRESSION_MILESTONES: MilestoneProbe[] = [
   { id: "wall:marked-schist", label: "Marked Schist conquered", target: "about 8–12h (spec 05)", reached: cellConquered(SCHIST_CELL) },
   ...CLASSES.map((c) => ({ id: `class-level-5:${c}`, label: `${title(c)} level 5`, target: "8h on the class", reached: classAtLevel(c, 5) })),
   { id: "first-prestige", label: "First prestige (Sketch gate)", target: "8–10h, Demo by 15h", reached: prestigedAtLeast(1) },
+  // Demo begins at the first prestige (spec chunk 07, issue #67).
+  { id: "arc:demo", label: "Demo begins", target: "the first prestige, by 15h", reached: (s) => s.game.board.arc !== "sketch" },
   { id: "second-era-ends", label: "Second era ends", target: "4–8h after the first (spec 06)", reached: prestigedAtLeast(2) },
   { id: "third-era-ends", label: "Third era ends", target: "4–8h after the second (spec 06)", reached: prestigedAtLeast(3) },
   { id: "gate:obsidian", label: "Obsidian conquered (Demo gate)", target: "60h" },
