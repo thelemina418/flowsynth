@@ -203,7 +203,7 @@ export interface BreatherState {
 }
 
 // The Encyclopedia's entries (spec chunk 04, issue #44).
-export type EntryId = "resonance" | OscillatorType | "charge" | "cables" | "walls" | "pressure" | "arms" | "classes" | "breather" | "prestige";
+export type EntryId = "resonance" | OscillatorType | "charge" | "cables" | "walls" | "pressure" | "arms" | "effects" | "classes" | "breather" | "prestige";
 
 // Revealed and seen entries: unions that only grow (engine/encyclopedia.ts).
 export interface EncyclopediaState {
@@ -234,9 +234,9 @@ export interface Records {
 export type Arc = "sketch" | "demo" | "record" | "master" | "encore";
 
 // The module categories (GLOSSARY: Category). Oscillators and Modulators
-// exist from chunk 03, Arms from chunk 05 (issue #53); Effects arrive
-// later.
-export type ModuleCategory = "oscillator" | "modulator" | "arm";
+// exist from chunk 03, Arms from chunk 05 (issue #53), Effects from chunk
+// 07 (issue #68).
+export type ModuleCategory = "oscillator" | "modulator" | "arm" | "effect";
 
 // The oscillator types (mechanics-sketch.md). Square, Saw and Release are
 // declared now; chunk 04 makes them arrive.
@@ -251,8 +251,12 @@ export type ModulatorType = "flywheel" | "pulsewell";
 // and Guard Plate (issue #54).
 export type ArmType = "blade" | "guardPlate";
 
+// The Effect types (mechanics-sketch.md, Effects): Mixer's Reverb (issue
+// #68). Delay and Filter are chunk 07's later tickets.
+export type EffectType = "reverb";
+
 // Every module type.
-export type ModuleType = OscillatorType | ModulatorType | ArmType;
+export type ModuleType = OscillatorType | ModulatorType | ArmType | EffectType;
 
 // One module on one owned open cell (issue #25). A module whose type has a
 // facing (issue #31) carries it: an index into hex.ts's DIRECTIONS; a type
@@ -284,18 +288,17 @@ export interface WallHp {
   hp: Num;
 }
 
-// The cable types (GLOSSARY: Cable). Patch arrives at the start; Mult,
-// Inverter and Sync are later chunks'.
-export type CableType = "patch";
+// The cable types (GLOSSARY: Cable). Patch arrives at the start, Mult
+// alongside Producer Lv 6 (issue #71); Inverter and Sync are later.
+export type CableType = "patch" | "mult";
 
-// One cable (issue #33): from the jack of the modulator on `source` to the
-// `target` cell, within length 3 and crossing no other cable. A Patch
-// carries the source's whole output to the target in place of its reach.
-export interface Cable {
-  type: CableType;
-  source: Cell;
-  target: Cell;
-}
+// One cable (issue #33): from the jack of the modulator on `source` to its
+// legs' cells, each within length 3 and crossing no other cable. A Patch
+// carries the source's whole output to `target` in place of its reach; a
+// Mult (issue #71) splits it between `target` (leg 0) and `second` (leg 1).
+export type Cable =
+  | { type: "patch"; source: Cell; target: Cell }
+  | { type: "mult"; source: Cell; target: Cell; second: Cell };
 
 // One satisfied instance of an oscillator's pattern (issue #26): a distinct
 // set of partner cells, each with the module it holds.
@@ -321,6 +324,8 @@ export interface OscillatorRate {
   // The charge factor, 1 + ln(1 + chargeReceived) (issue #32).
   charge: Num;
   faders: Num;
+  // The strongest Reverb field it stands in (issue #68), 1 outside any.
+  reverb: Num;
   pressure: Num;
   rate: Num;
   // The same product with the breather base (issue #41): Release's 6 in
@@ -395,6 +400,22 @@ export interface GuardRate {
 
 export type ArmRate = StrikeRate | GuardRate;
 
+// One placed Effect, by the role its type's capabilities give it
+// (modules.ts; issue #68). An Effect makes neither ν nor charge: its rate
+// is what it does to the cells around it. A field (the Reverb) carries its
+// lift and the cells it lifts: each neighbour holding an oscillator, a
+// modulator or a striking Arm, in direction order. A further role (Delay's
+// echo, Filter's filter) joins this union.
+export interface FieldRate {
+  cell: Cell;
+  role: "field";
+  module: EffectType;
+  lift: Num;
+  lifted: Cell[];
+}
+
+export type EffectRate = FieldRate;
+
 // The board's rates (issue #26): one pure computation of the layout and
 // the credited Producer time, cached on the game state. Recomputed after
 // a layout or facing change, on load and when a flow session ends (issue
@@ -405,6 +426,8 @@ export interface BoardRates {
   modulators: ModulatorRate[];
   // In placement order (issue #53).
   arms: ArmRate[];
+  // In placement order (issue #68).
+  effects: EffectRate[];
   // Walls in the order a Patch first targets them.
   walls: WallRate[];
   total: Num;

@@ -1,12 +1,13 @@
 import { cellKind } from "./board";
 import { addCell, cellKey, DIRECTIONS, neighbours, sameCell, type Cell } from "./hex";
 import { add, D, div, gt, ln, max, min, mul, pow, sub, type Num } from "./num";
-import { armRole, baseRate, breatherBaseRate, damagePerCharge, hasFacing, isArm, isModulator, isOscillator, outputOf, patternOf, reachOf, takesCharge } from "./modules";
+import { armRole, baseRate, breatherBaseRate, damagePerCharge, effectOf, hasFacing, isArm, isEffect, isModulator, isOscillator, outputOf, patternOf, reachOf, takesCharge } from "./modules";
 import { channelMultiplier, driveMultiplier, emptyConsole, faderMultiplier } from "./console";
 import { wallOf } from "./map";
+import { legShare, legsOf } from "./cables";
 import { cableFrom, moduleAt } from "./placement";
 import { instancesOf } from "./resonance";
-import type { ArmRate, Board, BoardRates, ConsoleState, ChargeDelivery, ModulatorRate, ModulatorType, OscillatorRate, Placement, ReachHolds, WallRate } from "./types";
+import type { ArmRate, Board, BoardRates, ConsoleState, ChargeDelivery, EffectRate, ModulatorRate, ModulatorType, OscillatorRate, Placement, ReachHolds, WallRate } from "./types";
 
 // The board's rates (spec chunk 02, issue #26; mechanics-sketch.md,
 // Rates). One pure function of the layout, the credited Producer time
@@ -104,10 +105,47 @@ function pressureOn(board: Board, cell: Cell, guarded: ReadonlySet<string>): Num
 
 // A board with no module placed.
 export function noRates(): BoardRates {
-  return { oscillators: [], modulators: [], arms: [], walls: [], total: D(0), breatherTotal: D(0) };
+  return { oscillators: [], modulators: [], arms: [], effects: [], walls: [], total: D(0), breatherTotal: D(0) };
+}
+
+// Whether a field lifts the module on a cell: an oscillator, a modulator
+// or a striking Arm (issue #68). Walls, empty cells, Effects and a
+// guarding Arm are never lifted.
+function liftable(board: Board, cell: Cell): boolean {
+  if (cellKind(board, cell) !== "open") return false;
+  const module = moduleAt(board, cell)?.module;
+  if (module === undefined) return false;
+  return isOscillator(module) || isModulator(module) || (isArm(module) && armRole(module) === "strike");
+}
+
+// The Effects (issue #68), first in the pass: each placed Effect's rate
+// by its role, and the lift on every cell a field reaches, the strongest
+// field's, never a product.
+function effectRates(board: Board, console: ConsoleState): { effects: EffectRate[]; lifts: Map<string, Num> } {
+  const effects: EffectRate[] = [];
+  const lifts = new Map<string, Num>();
+  for (const placement of board.placements) {
+    const module = placement.module;
+    if (!isEffect(module)) continue;
+    const spec = effectOf(module);
+    const cell = { q: placement.cell.q, r: placement.cell.r };
+    switch (spec.role) {
+      case "field": {
+        // 1 + its lift × its channel × the Effects bus.
+        const lift = add(1, mul(spec.lift, faderMultiplier(console, module)));
+        const lifted = neighbours(cell).filter((n) => liftable(board, n));
+        for (const n of lifted) lifts.set(cellKey(n), max(lifts.get(cellKey(n)) ?? 1, lift));
+        effects.push({ cell, role: "field", module, lift, lifted });
+        break;
+      }
+    }
+  }
+  return { effects, lifts };
 }
 
 export function computeBoardRates(board: Board, producerSeconds: number, console: ConsoleState = emptyConsole()): BoardRates {
+  const { effects, lifts } = effectRates(board, console);
+  const liftOn = (cell: Cell): Num => lifts.get(cellKey(cell)) ?? D(1);
   // Every module in a reach (or at a Patch's target) receives the full
   // output; only an oscillator or a Blade takes anything from it, and
   // several deliveries sum (before the log, for an oscillator).
@@ -119,23 +157,28 @@ export function computeBoardRates(board: Board, producerSeconds: number, console
   for (const placement of board.placements) {
     const module = placement.module;
     if (!isModulator(module)) continue;
-    const output = modulatorOutput(module, producerSeconds, console);
-    // A patched modulator delivers to its cable's target alone, in place
-    // of its reach (issue #33).
+    // A field's lift lands before the deliveries, so reach, cables and
+    // wall damage all see it (issue #68).
+    const output = mul(modulatorOutput(module, producerSeconds, console), liftOn(placement.cell));
+    // A patched modulator delivers to its cable's legs alone, in place of
+    // its reach (issue #33): a Patch its whole (lifted) output to one
+    // target, a Mult 0.6 × lifted output on each of its two legs (issue #71).
     const cable = cableFrom(board, placement.cell);
-    const cells = cable ? [{ q: cable.target.q, r: cable.target.r }] : reachCells(placement);
+    const cells = cable ? legsOf(cable).map((cell) => ({ q: cell.q, r: cell.r })) : reachCells(placement);
+    const each = cable ? mul(output, legShare(cable.type)) : output;
     const deliveries: ChargeDelivery[] = cells.map((cell) => ({ cell, holds: holdsAt(board, cell) }));
-    // A Patch into an `Only Arm damage` wall deals nothing (the route
-    // rule refuses one, issue #48).
-    if (cable && deliveries[0]!.holds === "wall" && wallOf(cable.target).modifier !== "armOnly") {
-      const key = cellKey(cable.target);
-      const wall = damage.get(key) ?? { cell: { q: cable.target.q, r: cable.target.r }, damage: D(0) };
-      damage.set(key, { ...wall, damage: add(wall.damage, output) });
-    }
     for (const delivery of deliveries) {
+      // A cable leg into a wall deals its share as damage at 1:1, except
+      // into an `Only Arm damage` wall (the route rule refuses one, issue
+      // #48); reach onto a wall does nothing.
+      if (cable && delivery.holds === "wall" && wallOf(delivery.cell).modifier !== "armOnly") {
+        const key = cellKey(delivery.cell);
+        const wall = damage.get(key) ?? { cell: delivery.cell, damage: D(0) };
+        damage.set(key, { ...wall, damage: add(wall.damage, each) });
+      }
       if (!takesCharge(delivery.holds)) continue;
       const key = cellKey(delivery.cell);
-      received.set(key, add(received.get(key) ?? 0, output));
+      received.set(key, add(received.get(key) ?? 0, each));
     }
     modulators.push({
       cell: { q: placement.cell.q, r: placement.cell.r },
@@ -175,8 +218,9 @@ export function computeBoardRates(board: Board, producerSeconds: number, console
     const faces = addCell(placement.cell, DIRECTIONS[facing]!);
     const facesWall = cellKind(board, faces) === "wall";
     const chargeReceived = received.get(cellKey(placement.cell)) ?? D(0);
-    // Its channel fader (issue #59) times the Arms bus (issue #60).
-    const dealt = facesWall ? mul(mul(damagePerCharge(module), chargeReceived), faderMultiplier(console, module)) : D(0);
+    // Its channel fader (issue #59) times the Arms bus (issue #60), times
+    // a field's lift (issue #68).
+    const dealt = facesWall ? mul(mul(mul(damagePerCharge(module), chargeReceived), faderMultiplier(console, module)), liftOn(cell)) : D(0);
     if (facesWall && gt(dealt, 0)) {
       const key = cellKey(faces);
       const wall = damage.get(key) ?? { cell: faces, damage: D(0) };
@@ -204,7 +248,9 @@ export function computeBoardRates(board: Board, producerSeconds: number, console
     // damage ignore it.
     const faders = mul(mul(faderMultiplier(console, module), shielding.get(cellKey(placement.cell)) ?? 1), drive);
     const pressure = pressureOn(board, placement.cell, guarded);
-    const product = (b: Num): Num => mul(mul(mul(mul(b, resonance), charge), faders), sub(1, pressure));
+    // The strongest field it stands in (issue #68).
+    const reverb = liftOn(placement.cell);
+    const product = (b: Num): Num => mul(mul(mul(mul(mul(b, resonance), charge), faders), reverb), sub(1, pressure));
     const rate = product(base);
     // The same product on the breather base (issue #41).
     const breatherRate = product(D(breatherBaseRate(module)));
@@ -218,6 +264,7 @@ export function computeBoardRates(board: Board, producerSeconds: number, console
       chargeReceived,
       charge,
       faders,
+      reverb,
       pressure,
       rate,
       breatherRate,
@@ -227,5 +274,5 @@ export function computeBoardRates(board: Board, producerSeconds: number, console
   }
   const walls: WallRate[] = [...damage.values()].map(({ cell, damage }) => wallRateOf(cell, damage, oscillators));
   // The board runs ×2 in a breather (issue #41).
-  return { oscillators, modulators, arms, walls, total, breatherTotal: mul(2, breatherSum) };
+  return { oscillators, modulators, arms, effects, walls, total, breatherTotal: mul(2, breatherSum) };
 }

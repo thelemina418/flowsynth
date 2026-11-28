@@ -3,7 +3,7 @@ import { prestigeIsGoal } from "./goal";
 import { grantsOf } from "./levels";
 import { modifierName } from "./map";
 import { gt } from "./num";
-import type { EncyclopediaState, EntryId, GameState, OscillatorType } from "./types";
+import type { CableType, EncyclopediaState, EntryId, GameState, OscillatorType } from "./types";
 
 export type { EntryId };
 
@@ -14,16 +14,33 @@ export type { EntryId };
 // predicate holds, and nothing takes one back, so an entry stays after
 // the layout that revealed it is gone. Opening an entry marks it seen.
 
+// A line is fixed, or arrives with what it describes (`when`, e.g. a
+// cable type's line once that type has arrived, issue #71). An arrived
+// line never goes, since nothing is ever un-granted.
+export type Line = string | { text: string; when: (state: GameState) => boolean };
+
+export interface AuthoredEntry {
+  id: EntryId;
+  title: string;
+  lines: readonly Line[];
+  revealed: (state: GameState) => boolean;
+}
+
+// An entry as the player reads it: its lines that have arrived.
 export interface Entry {
   id: EntryId;
   title: string;
   lines: readonly string[];
-  revealed: (state: GameState) => boolean;
+}
+
+export function lineText(line: Line): string {
+  return typeof line === "string" ? line : line.text;
 }
 
 const arrived = (module: OscillatorType) => (s: GameState) => grantsOf(s).arrived.includes(module);
+const cableArrived = (cable: CableType) => (s: GameState) => grantsOf(s).arrivedCables.includes(cable);
 
-export const ENTRIES: readonly Entry[] = [
+export const ENTRIES: readonly AuthoredEntry[] = [
   {
     id: "resonance",
     title: "Resonance",
@@ -79,7 +96,13 @@ export const ENTRIES: readonly Entry[] = [
   {
     id: "cables",
     title: "Cables",
-    lines: ["Patch · a modulator's whole output to one target, in place of its reach", "Length · 3 at most", "Cables never cross", "Allowance · Producer levels"],
+    lines: [
+      "Patch · a modulator's whole output to one target, in place of its reach",
+      { text: "Mult · 0.6 × output on each of two legs, for one cable", when: cableArrived("mult") },
+      "Length · 3 at most",
+      "Cables never cross",
+      "Allowance · Producer levels",
+    ],
     revealed: (s) => s.game.board.cables.length > 0,
   },
   {
@@ -108,12 +131,25 @@ export const ENTRIES: readonly Entry[] = [
     revealed: (s) => s.game.openClasses.includes("roadie"),
   },
   {
+    id: "effects",
+    title: "Effects",
+    // One line per Effect type (issue #68): Delay and Filter add theirs.
+    lines: [
+      "Mixer's craft · opened by conquering the marked Schist",
+      "Effects make no ν and no charge · any open cell",
+      "Reverb · ×1.2 on every module beside it",
+      "Two fields on one module · the strongest counts",
+    ],
+    revealed: (s) => s.game.openClasses.includes("mixer"),
+  },
+  {
     id: "classes",
     title: "Classes",
     lines: [
       "Habit → one class · credited flow time → class level",
       "Engineer · Oscillators",
       "Producer · Modulators and Cables",
+      "Mixer · Effects",
       "Lv at 0.5 · 1.5 · 3 · 5 · 8 · 12 · 17 · 23 · 30 h",
       "Nous never buys a level",
     ],
@@ -160,10 +196,15 @@ export function revealEntries(state: GameState): void {
   for (const entry of ENTRIES) if (!book.revealed.includes(entry.id) && entry.revealed(state)) book.revealed.push(entry.id);
 }
 
-// The revealed entries, in authored order. An unrevealed entry is absent.
+// The revealed entries, in authored order, each with its arrived lines.
+// An unrevealed entry is absent.
 export function entriesOf(state: GameState): Entry[] {
   const revealed = state.game.encyclopedia.revealed;
-  return ENTRIES.filter((e) => revealed.includes(e.id));
+  return ENTRIES.filter((e) => revealed.includes(e.id)).map((e) => ({
+    id: e.id,
+    title: e.title,
+    lines: e.lines.flatMap((line) => (typeof line === "string" ? [line] : line.when(state) ? [line.text] : [])),
+  }));
 }
 
 export function isSeen(state: GameState, id: EntryId): boolean {

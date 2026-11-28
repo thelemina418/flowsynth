@@ -3,10 +3,10 @@ import { normalizeIntentions } from "./intentions";
 import { normalizeHabitColor } from "./habits";
 import { SAVE_VERSION } from "./constants";
 import { D, fromSave, gte, isNum, lte, NumFault, toSave, type Num } from "./num";
-import { ARCS, cellKind, openingBoard } from "./board";
-import { wallAt } from "./map";
+import { ARCS, cellKind, isOpen, openingBoard } from "./board";
+import { SCHIST_CELL, wallAt } from "./map";
 import { cellKey, isFacing, LIFETIME_RADIUS, ring, type Cell } from "./hex";
-import { channelBaseOf, hasFacing, isModuleCategory, isModuleType } from "./modules";
+import { channelBaseOf, hasFacing, isEffect, isModuleCategory, isModuleType } from "./modules";
 import { isCableType, newCableRefusal, type CableRoom } from "./cables";
 import { grantsOf } from "./levels";
 import { emptyEncyclopedia, isEntryId, revealEntries } from "./encyclopedia";
@@ -417,10 +417,16 @@ function readNested(records: Record<string, unknown>, game: Record<string, unkno
   const openClasses = Array.isArray(game.openClasses)
     ? game.openClasses.map(readClass).filter((c): c is HabitClass => c !== null)
     : fresh.game.openClasses;
+  // A board with the marked Schist conquered has Mixer open (issue #68),
+  // so a conquest from before Mixer existed still counts.
+  if (!openClasses.includes("mixer") && isOpen(board, SCHIST_CELL)) openClasses.push("mixer");
   // The allowance and arrived types are derived from class credit (issue
   // #38): a saved `allowance`, `arrived`, `cableAllowance` or
   // `arrivedCables` is ignored.
-  const { cableAllowance, arrivedCables } = grantsOf({ records: { ...fresh.records, classCredit }, game: { ...fresh.game, openClasses } });
+  const { cableAllowance, arrivedCables, arrived } = grantsOf({ records: { ...fresh.records, classCredit }, game: { ...fresh.game, openClasses } });
+  // An Effect whose type hasn't arrived (Mixer isn't open) returns to
+  // unplaced, as a live placement would refuse it (issue #68).
+  board.placements = board.placements.filter((p) => !isEffect(p.module) || arrived.includes(p.module));
   board.cables = readCables(isRecord(game.board) ? game.board.cables : undefined, { board, cableAllowance, arrivedCables });
   const console = readConsole(game.console);
   const nous = readLostable(game.nous);
@@ -580,7 +586,8 @@ function readPlacements(raw: unknown, owned: Set<string>): Placement[] {
 // longer than 3, crosses a cable read before it, or is over the allowance,
 // is unplugged back to the allowance rather than failing the load: the
 // rules a new cable is patched by. A wall in the current arc is a target
-// like an open cell (issue #34). Returns the cables kept; `game` is read,
+// like an open cell (issue #34). A Mult whose second leg is missing or
+// fails a rule is dropped the same way (issue #71). Returns the cables kept; `game` is read,
 // never changed.
 function readCables(raw: unknown, game: CableRoom): Cable[] {
   if (!Array.isArray(raw)) return [];
@@ -591,7 +598,15 @@ function readCables(raw: unknown, game: CableRoom): Cable[] {
     const source = readCell(item.source);
     const target = readCell(item.target);
     if (source === null || target === null) continue;
-    const cable: Cable = { type: item.type, source, target };
+    // A Mult's second leg (issue #71); a missing or malformed one drops it.
+    let cable: Cable;
+    if (item.type === "mult") {
+      const second = readCell(item.second);
+      if (second === null) continue;
+      cable = { type: "mult", source, target, second };
+    } else {
+      cable = { type: item.type, source, target };
+    }
     if (newCableRefusal(reading, cable) === null) cables.push(cable);
   }
   return cables;

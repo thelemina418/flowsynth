@@ -30,8 +30,9 @@ const DRIVE_STEP = 1.5;
 // Every category's bus starts at 5 000 ν.
 const BUS_BASE = 5000;
 
-const BUS_NAMES: Record<ModuleCategory, string> = { oscillator: "Oscillators", modulator: "Modulators", arm: "Arms" };
-const CATEGORY_ORDER: readonly ModuleCategory[] = ["oscillator", "modulator", "arm"];
+const BUS_NAMES: Record<ModuleCategory, string> = { oscillator: "Oscillators", modulator: "Modulators", arm: "Arms", effect: "Effects" };
+// Effects sit before Arms, as the Demo strip reads (spec 07).
+const CATEGORY_ORDER: readonly ModuleCategory[] = ["oscillator", "modulator", "effect", "arm"];
 
 // The master faders (issue #63; GLOSSARY: Taper, Drive), in console order,
 // each with its name, its cap (null: uncapped) and its one effect line.

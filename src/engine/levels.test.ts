@@ -30,7 +30,7 @@ describe("class levels", () => {
     const s = fresh();
     for (const habitClass of ["engineer", "producer", "mixer", "roadie"] as const) expect(classLevel(s, habitClass).level).toBe(0);
     expect(grantsOf(s)).toEqual({
-      allowance: { oscillator: 2, modulator: 1, arm: 0 },
+      allowance: { oscillator: 2, modulator: 1, arm: 0, effect: 0 },
       cableAllowance: 1,
       arrived: ["sine", "triangle", "flywheel"],
       arrivedCables: ["patch"],
@@ -64,6 +64,14 @@ describe("class levels", () => {
     expect(hours.map((h) => grantsOf(credited({ producer: h })).cableAllowance)).toEqual([1, 1, 2, 2, 2, 3, 3]);
     expect(grantsOf(credited({ producer: 1.5 })).arrived).not.toContain("pulsewell");
     expect(grantsOf(credited({ producer: 3 })).arrived).toEqual(["sine", "triangle", "flywheel", "pulsewell"]);
+  });
+
+  it("the Mult arrives alongside Producer Lv 6's Modulator, moving no grant", () => {
+    // Lv 5 at 8 h, Lv 6 at 12 h, Lv 7 at 17 h.
+    const hours = [8, 11.99, 12, 17];
+    expect(hours.map((h) => grantsOf(credited({ producer: h })).arrivedCables)).toEqual([["patch"], ["patch"], ["patch", "mult"], ["patch", "mult"]]);
+    expect(hours.map((h) => grantsOf(credited({ producer: h })).allowance.modulator)).toEqual([3, 3, 4, 4]);
+    expect(hours.map((h) => grantsOf(credited({ producer: h })).cableAllowance)).toEqual([3, 3, 3, 4]);
   });
 
   it("arrived types run in arrival order across classes", () => {
