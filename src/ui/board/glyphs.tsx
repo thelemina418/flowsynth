@@ -23,6 +23,9 @@ const PATHS: Record<ModuleType, string> = {
   // A burst: a centre bar with a chevron out to each side, for the Arm
   // that strikes every wall around it (issue #73).
   pulse: "M 0 -4 L 0 4 M -4 -4 L -9 0 L -4 4 M 4 -4 L 9 0 L 4 4",
+  // A source with two rings of echo spreading to both sides: the field
+  // (issue #68).
+  reverb: "M -1 0 L 1 0 M -3 -3 A 4.2 4.2 0 0 0 -3 3 M 3 -3 A 4.2 4.2 0 0 1 3 3 M -6.5 -4 A 6 6 0 0 0 -6.5 4 M 6.5 -4 A 6 6 0 0 1 6.5 4",
 };
 
 // The glyph inside the board's SVG, at a cell's centre.

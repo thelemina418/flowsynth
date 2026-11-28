@@ -30,6 +30,8 @@ describe("theme token table", () => {
     expect(tokens["hue-forge"]).toBe("#bc9239");
     // The Arm wears the retired forge amber (issue #53).
     expect(tokens["hue-arm"]).toBe("#bc9239");
+    // The Effect wears the retired booster cyan (issue #68).
+    expect(tokens["hue-effect"]).toBe("#1f95b5");
     expect(tokens.charge).toBe("#9affa8");
     expect(tokens.nous).toBe("#cbcaff");
     expect(tokens.switch).toBe("#cc603d");

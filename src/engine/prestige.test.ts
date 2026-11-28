@@ -23,6 +23,8 @@ function readyToPrestige(): GameState {
   const s = fresh();
   openRoadie(s);
   ownCells(s, [SHALE_CELL, BASALT_CELLS[0]!, FLINT_CELL, SCHIST_CELL]);
+  // The marked Schist's conquest opens Mixer (issue #68).
+  s.game.openClasses.push("mixer");
   giveOscillators(s, { allowance: 3 });
   for (const cell of [{ q: 0, r: 0 }, { q: 1, r: 0 }, { q: 0, r: 1 }]) applyIn(s, { type: "placeModule", module: "sine", cell });
   begin(s, 1_500, 0);

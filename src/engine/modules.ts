@@ -1,4 +1,4 @@
-import type { ArmType, ModulatorType, ModuleCategory, ModuleType, OscillatorType, ReachHolds } from "./types";
+import type { ArmType, EffectType, ModulatorType, ModuleCategory, ModuleType, OscillatorType, ReachHolds } from "./types";
 
 // The module catalogue (GLOSSARY: Module, Category): each type's category,
 // its nameplate, and for an oscillator its base rate and resonance pattern
@@ -57,6 +57,14 @@ export interface Strike {
   walls: "faced" | "bordering";
   feed?: "adjacent";
 }
+// An Effect's capability, by role (spec chunk 07). A `field` lifts every
+// oscillator, modulator and striking Arm among its 6 neighbours by
+// 1 + `lift` × its channel × the Effects bus; a module in several fields
+// takes the largest lift, never a product (issue #68). Delay's `echo` and
+// Filter's `filter` join this union.
+export type EffectSpec = { role: "field"; lift: number };
+
+export type EffectRole = EffectSpec["role"];
 
 interface ModuleSpec {
   category: ModuleCategory;
@@ -77,6 +85,9 @@ interface ModuleSpec {
   // An Arm that cancels pressure on its neighbours while it borders a
   // wall (issue #54).
   guards?: true;
+  // An Effect's capability (issue #68): the role the rates, the Hex
+  // detail and the pace runner branch on, never the type.
+  effect?: EffectSpec;
   // Its channel fader's base cost in ν (mechanics-sketch.md, Console;
   // issue #58). A type without one has no channel fader yet.
   channelBase?: number;
@@ -142,6 +153,9 @@ const MODULES: Record<ModuleType, ModuleSpec> = {
   // The Pulse (Roadie Lv 4, issue #73) has no facing: 3 × charge received
   // to every wall it borders, each. Channel base improvised.
   pulse: { category: "arm", name: "Pulse", base: 0, pattern: null, strike: { perCharge: 3, walls: "bordering" }, channelBase: 20000 },
+  // Effects (issue #68) make neither ν nor charge, and work on any open
+  // cell. The Reverb has no facing: a ring-1 field, ×1.2 at level 0.
+  reverb: { category: "effect", name: "Reverb", base: 0, pattern: null, effect: { role: "field", lift: 0.2 }, channelBase: 5000 },
 };
 
 export const MODULE_TYPES = Object.keys(MODULES) as readonly ModuleType[];
@@ -192,6 +206,17 @@ export function strikeOf(module: ArmType): Strike {
   return strike;
 }
 
+export function isEffect(module: ModuleType): module is EffectType {
+  return categoryOf(module) === "effect";
+}
+
+// An Effect's capability (issue #68). Every Effect type has one.
+export function effectOf(module: EffectType): EffectSpec {
+  const spec = MODULES[module].effect;
+  if (!spec) throw new Error(`${module} has no Effect capability`);
+  return spec;
+}
+
 // A type's channel fader base cost, or null while it has no channel fader.
 export function channelBaseOf(module: ModuleType): number | null {
   return MODULES[module].channelBase ?? null;
@@ -228,7 +253,7 @@ export function reachOf(module: ModuleType): Reach {
   return MODULES[module].reach ?? NO_REACH;
 }
 
-const CATEGORY_NAMES: Record<ModuleCategory, string> = { oscillator: "Oscillator", modulator: "Modulator", arm: "Arm" };
+const CATEGORY_NAMES: Record<ModuleCategory, string> = { oscillator: "Oscillator", modulator: "Modulator", arm: "Arm", effect: "Effect" };
 
 export function categoryName(category: ModuleCategory): string {
   return CATEGORY_NAMES[category];

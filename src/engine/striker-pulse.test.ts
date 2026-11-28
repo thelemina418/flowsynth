@@ -133,6 +133,33 @@ describe("the Striker", () => {
   });
 });
 
+describe("a Reverb's field", () => {
+  // Mixer open (the Reverb and 1 Effect), and a Reverb on (1,−1): it
+  // borders the centre, not the Flywheel on (0,1).
+  function reverbed(): GameState {
+    const s = armed();
+    s.game.openClasses.push("mixer");
+    place(s, "reverb", NE);
+    return s;
+  }
+
+  it("lifts a Striker's damage by ×1.2", () => {
+    const s = reverbed();
+    place(s, "striker", O, NW);
+    place(s, "flywheel", SE);
+    // 6 × 1.4 × 1.2.
+    expect(wallDamage(s, BASALT_W)).toBeCloseTo(10.08, 9);
+  });
+
+  it("lifts a Pulse's damage by ×1.2", () => {
+    const s = reverbed();
+    place(s, "pulse", O);
+    place(s, "flywheel", SE, 5);
+    // 3 × 1.4 × 1.2.
+    expect(wallDamage(s, BASALT_W)).toBeCloseTo(5.04, 9);
+  });
+});
+
 describe("the save", () => {
   it("round-trips a placed Striker and Pulse with their rates", () => {
     const s = armed();

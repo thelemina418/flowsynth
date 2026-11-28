@@ -140,12 +140,25 @@ export const ENTRIES: readonly AuthoredEntry[] = [
     revealed: (s) => s.game.openClasses.includes("roadie"),
   },
   {
+    id: "effects",
+    title: "Effects",
+    // One line per Effect type (issue #68): Delay and Filter add theirs.
+    lines: [
+      "Mixer's craft · opened by conquering the marked Schist",
+      "Effects make no ν and no charge · any open cell",
+      "Reverb · ×1.2 on every module beside it",
+      "Two fields on one module · the strongest counts",
+    ],
+    revealed: (s) => s.game.openClasses.includes("mixer"),
+  },
+  {
     id: "classes",
     title: "Classes",
     lines: [
       "Habit → one class · credited flow time → class level",
       "Engineer · Oscillators",
       "Producer · Modulators and Cables",
+      "Mixer · Effects",
       "Lv at 0.5 · 1.5 · 3 · 5 · 8 · 12 · 17 · 23 · 30 h",
       "Nous never buys a level",
     ],
