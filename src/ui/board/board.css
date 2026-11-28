@@ -228,6 +228,11 @@
 .plug[data-live] { pointer-events: auto; cursor: pointer; touch-action: none; }
 .plug-body { fill: var(--panel-deep); stroke: var(--ink); stroke-width: 1.2; }
 
+/* The Inverter's jack glyph (issue #72): a solid triangle and bubble in
+   the cord's hue, outlined in the panel so it reads on any cell. */
+.jack-glyph { stroke: var(--panel-deep); stroke-width: 0.6; stroke-linejoin: miter; }
+.jack-glyph[data-category="modulator"] { fill: var(--hue-modulator); }
+
 .bead { fill: var(--charge); }
 
 @media (prefers-reduced-motion: reduce) {

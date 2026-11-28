@@ -5,7 +5,7 @@ import { modifierName, wallOf } from "../../engine/map";
 import { categoryName, categoryOf, moduleName, takesCharge } from "../../engine/modules";
 import { cableFrom, moduleAt } from "../../engine/placement";
 import { eq, fmtHp, fmtPercent, fmtRate, gt, mul } from "../../engine/num";
-import { legShare } from "../../engine/cables";
+import { legDamage, legShare } from "../../engine/cables";
 import { wallRateAt } from "../../engine/rates";
 import type { ArmRate, Board, BoardRates, ModulatorRate, ModuleType, OscillatorRate, OscillatorType, ReachHolds } from "../../engine/types";
 
@@ -86,6 +86,11 @@ function modulatorLines(board: Board, m: ModulatorRate): DetailLine[] {
     // A Mult (issue #71) names both legs' targets and what each carries.
     const legs = m.deliveries.map(({ cell, holds }) => targetName(cell, holds)).join(", ");
     return [name, { text: `${fmtRate(m.output)} charge/s · Mult → ${legs} · ${fmtRate(mul(m.output, legShare("mult")))} each`, effect: true }];
+  }
+  if (cable?.type === "inverter") {
+    // An Inverter (issue #72) names its wall and the damage it deals there.
+    const { cell, holds } = m.deliveries[0]!;
+    return [name, { text: `${fmtRate(m.output)} charge/s · Inverter → ${targetName(cell, holds)} · ${fmtRate(mul(m.output, legDamage("inverter")))}/s`, effect: true }];
   }
   if (cable) {
     const { cell, holds } = m.deliveries[0]!;
