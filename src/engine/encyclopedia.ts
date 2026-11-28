@@ -171,7 +171,13 @@ export const ENTRIES: readonly AuthoredEntry[] = [
   {
     id: "prestige",
     title: "Prestige",
-    lines: ["Ends an era", "Resets ν and faders", "Board, cables, class levels and allowance stay"],
+    lines: [
+      "Ends an era",
+      "Resets ν and faders",
+      "Board, cables, class levels and allowance stay",
+      // The console's Auto toggle (issue #76), granted by Demo.
+      "Console · Auto, from the first prestige · buys the cheapest channel or bus fader each time a session or breather ends",
+    ],
     // The first time Prestige is the Goal (issue #61).
     revealed: prestigeIsGoal,
   },

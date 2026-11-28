@@ -490,6 +490,9 @@ function readConsole(raw: unknown): ConsoleState {
   }
   if (isRecord(raw.shown) && raw.shown.console === true) console.shown.console = true;
   if (isRecord(raw.shown) && raw.shown.buses === true) console.shown.buses = true;
+  // The Auto toggle (issue #76): on only when saved `true`; absent, it
+  // reads off.
+  if (raw.autoBuy === true) console.autoBuy = true;
   return console;
 }
 
