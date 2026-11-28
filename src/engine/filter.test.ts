@@ -138,8 +138,8 @@ describe("the Filter's channel fader", () => {
     s.game.console.channels.filter = 1;
     // A Triangle on (1,0) borders no Basalt.
     place(s, "triangle", E);
-    expect(oscillatorAt(s, O).faders.toNumber()).toBeCloseTo(1.1, 12);
-    expect(oscillatorAt(s, E).faders.toNumber()).toBe(1);
+    expect(oscillatorAt(s, O).lift.toNumber()).toBeCloseTo(1.1, 12);
+    expect(oscillatorAt(s, E).lift.toNumber()).toBe(1);
   });
 
   it("two Filters on one oscillator give the higher multiplier, never a product", () => {
@@ -149,7 +149,7 @@ describe("the Filter's channel fader", () => {
     place(s, "filter", NE);
     turn(s, NE, 4);
     expect(oscillatorAt(s, O).pressure.toNumber()).toBe(0);
-    expect(oscillatorAt(s, O).faders.toNumber()).toBeCloseTo(1.1, 12);
+    expect(oscillatorAt(s, O).lift.toNumber()).toBeCloseTo(1.1, 12);
   });
 });
 
