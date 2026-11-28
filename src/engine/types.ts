@@ -427,6 +427,9 @@ export interface ConsoleState {
   // The master levels (issue #63): prestige never resets them.
   master: Partial<Record<MasterId, number>>;
   shown: { console: boolean; buses: boolean };
+  // The Auto toggle (issue #76): a preference, off until the player turns
+  // it on, and offered only from Demo on.
+  autoBuy: boolean;
 }
 
 // The game state.
