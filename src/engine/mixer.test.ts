@@ -82,7 +82,7 @@ describe("the Mixer ladder", () => {
   });
 
   // Thresholds: Lv 1 0.5 h, Lv 2 1.5 h, Lv 3 3 h, Lv 4 5 h, Lv 5 8 h, Lv 6
-  // 12 h. Lv 2 (Delay) and Lv 4 (Filter) are milestones and grant no
+  // 12 h. Lv 2 (Delay) and Lv 4 (Filter, issue #70) are milestones and grant no
   // allowance.
   it.each([
     [0.5, 2],

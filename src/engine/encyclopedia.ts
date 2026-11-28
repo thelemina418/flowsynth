@@ -156,12 +156,13 @@ export const ENTRIES: readonly AuthoredEntry[] = [
   {
     id: "effects",
     title: "Effects",
-    // One line per Effect type (issue #68): Delay and Filter add theirs.
+    // One line per Effect type (issue #68): the Filter (#70) and Delay add theirs.
     lines: [
       "Mixer's craft · opened by conquering the marked Schist",
       "Effects make no ν and no charge · any open cell",
       "Reverb · ×1.2 on every module beside it",
       "Two fields on one module · the strongest counts",
+      { text: "Filter · the wall it faces presses on nothing", when: (s) => grantsOf(s).arrived.includes("filter") },
     ],
     revealed: (s) => s.game.openClasses.includes("mixer"),
   },
