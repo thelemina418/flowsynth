@@ -249,8 +249,9 @@ export type OscillatorType = "sine" | "triangle" | "square" | "saw" | "release" 
 export type ModulatorType = "flywheel" | "pulsewell";
 
 // The Arm types (mechanics-sketch.md, Arms): Roadie's Blade (issue #53)
-// and Guard Plate (issue #54), the Striker and the Pulse (issue #73).
-export type ArmType = "blade" | "guardPlate" | "striker" | "pulse";
+// and Guard Plate (issue #54), the Striker and the Pulse (issue #73), the
+// Maul (issue #74).
+export type ArmType = "blade" | "guardPlate" | "striker" | "pulse" | "maul";
 
 // The Effect types (mechanics-sketch.md, Effects): Mixer's Reverb (issue
 // #68), Delay (issue #69) and Filter (issue #70).
@@ -358,7 +359,8 @@ export interface ModulatorRate {
 }
 
 // One wall taking damage (issues #34, #53): the damage from Patches and
-// Blades, its regen from the authored map and net = damage − regen; its
+// Blades, its regen from the authored map (halved while a Maul deals it
+// damage, issue #74) and net = damage − regen; its
 // full HP; the pressure it exerts on each module bordering it (doubled for
 // `Pressure ×2`, issue #52); and how many bordering oscillators that
 // pressure reduces, so not one a Guard Plate shields (spec chunk 05).
@@ -396,6 +398,9 @@ export interface StrikeRate {
   chargeReceived: Num;
   struck: WallStrike[];
   damage: Num;
+  // Whether it halves the regen of the wall it strikes (the Maul, issue
+  // #74): only while it deals damage.
+  halves: boolean;
 }
 
 // A guarding Arm carries whether it's active (it borders at least one
