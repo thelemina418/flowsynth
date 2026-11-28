@@ -125,7 +125,7 @@ describe("the Effects entry", () => {
     ownCells(s, [SHALE]);
     conquer(s, SCHIST_CELL);
     const entry = entriesOf(s).find((e) => e.id === "effects")!;
-    expect(entry.lines).toContain("Reverb · ×1.2 on every module beside it");
+    expect(entry.lines).toContain("Reverb · ×1.2 on each oscillator, modulator and striking Arm beside it");
     expect(isSeen(s, "effects")).toBe(false);
     expect(hasUnseen(s)).toBe(true);
   });

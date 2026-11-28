@@ -547,10 +547,14 @@ describe("the Demo probes", () => {
       expect(probe(`arrives:${type}`)?.reached, type).toBeDefined();
     }
     const start = createInitialState();
-    start.records.classCredit.producer = 12 * 3600;
-    expect(probe("arrives:mult")!.reached!(start)).toBe(true);
-    expect(probe("arrives:inverter")!.reached!(start)).toBe(false);
+    start.records.classCredit.producer = 8 * 3600;
+    expect(probe("arrives:inverter")!.reached!(start)).toBe(true);
+    expect(probe("arrives:mult")!.reached!(start)).toBe(false);
     expect(probe("arrives:mult")!.label).toBe("Mult arrives");
+    // Each target is read off the ladders.
+    expect(probe("arrives:reverb")!.target).toBe("Mixer opens (Lv 0)");
+    expect(probe("arrives:mult")!.target).toBe("Producer Lv 6 (12h on the class)");
+    expect(probe("arrives:noise")!.target).toBe("Engineer Lv 6 (12h on the class)");
   });
 });
 
@@ -651,6 +655,28 @@ describe("closing the cross-category patterns", () => {
     placeAllowanceGreedily(turn);
     const formants = turn.state.game.rates.oscillators.filter((o) => o.module === "formant");
     expect(formants.length).toBeGreaterThan(0);
+    expect(formants.some((o) => o.instances.length > 0)).toBe(true);
+  });
+
+  it("with cross-category swaps on, swaps a Formant onto a full board, closing its pattern in the same step (chunk 07 review)", () => {
+    // Engineer Lv 5: the Formant and a fifth Oscillator allowance, all five
+    // already placed when it arrives, so a Formant placed alone would have
+    // to wait for a free cell.
+    const start = demoBoard(0, 5);
+    ownCells(start, [{ q: 1, r: -1 }, { q: -1, r: 0 }]);
+    start.records.classCredit.engineer = 8 * 3600;
+    const turn = turnOn(start);
+    for (const action of [
+      { type: "placeModule", module: "sine", cell: { q: 0, r: 0 } },
+      { type: "placeModule", module: "triangle", cell: { q: 1, r: 0 } },
+      { type: "placeModule", module: "triangle", cell: { q: 0, r: 1 } },
+      { type: "placeModule", module: "sine", cell: { q: 1, r: -1 } },
+      { type: "placeModule", module: "triangle", cell: { q: -1, r: 0 } },
+      { type: "placeModule", module: "flywheel", cell: { q: 0, r: -1 } },
+      { type: "placeModule", module: "reverb", cell: { q: -1, r: 1 } },
+    ] as const) expect(turn.apply(action).ok).toBe(true);
+    placeAllowanceGreedily(turn, undefined, { crossCategorySwaps: true });
+    const formants = turn.state.game.rates.oscillators.filter((o) => o.module === "formant");
     expect(formants.some((o) => o.instances.length > 0)).toBe(true);
   });
 });

@@ -13,9 +13,13 @@ import type { Board, Cable, CableType, GameState } from "./types";
 // can never disagree with what a click would do.
 //
 // A cable is a jack and one or more legs. Every leg obeys the same route
-// and crossing rules; what a type adds is its row in CABLE_KINDS (its name,
-// how many legs, the share of the output each leg carries) and, when its
-// legs aren't simply `target` (and `second`), a case in `legsOf`.
+// and crossing rules. A new cable type needs its name in `CableType` and
+// the `Cable` union (types.ts: a one-leg type joins the `target` branch, a
+// two-leg one the `target`/`second` branch) and its row in CABLE_KINDS:
+// name, legs, the share each leg carries, the damage a leg deals a wall,
+// whether a leg charges, and what a leg must end on. Nothing in this
+// file, the rates, the save reader or the Hex detail asks for a type by
+// name; the board's Cords pick a jack glyph by type (ui/board/Cords.tsx).
 
 export type CableAction =
   // A Mult names its second leg's cell in `second`; other types ignore it.
@@ -46,12 +50,15 @@ interface CableKind {
   // the Inverter ×5), and whether a leg charges what it ends on.
   damage: number;
   charges: boolean;
+  // What every leg must end on: a wall (the Inverter), or any target the
+  // route rules allow.
+  endsOn: "wall" | "any";
 }
 
 const CABLE_KINDS: Record<CableType, CableKind> = {
-  patch: { name: "Patch", legs: 1, share: 1, damage: 1, charges: true },
-  mult: { name: "Mult", legs: 2, share: 0.6, damage: 1, charges: true },
-  inverter: { name: "Inverter", legs: 1, share: 1, damage: 5, charges: false },
+  patch: { name: "Patch", legs: 1, share: 1, damage: 1, charges: true, endsOn: "any" },
+  mult: { name: "Mult", legs: 2, share: 0.6, damage: 1, charges: true, endsOn: "any" },
+  inverter: { name: "Inverter", legs: 1, share: 1, damage: 5, charges: false, endsOn: "wall" },
 };
 
 export function cableName(type: CableType): string {
@@ -81,15 +88,26 @@ export function legCharges(type: CableType): boolean {
   return CABLE_KINDS[type].charges;
 }
 
-// The cells a cable's legs end on, in leg order.
+// The cells a cable's legs end on, in leg order: `target`, then a
+// two-leg cable's `second`.
 export function legsOf(cable: Cable): Cell[] {
-  return cable.type === "mult" ? [cable.target, cable.second] : [cable.target];
+  return "second" in cable ? [cable.target, cable.second] : [cable.target];
+}
+
+// A cable of `type` from `source` with legs on `legs`, in leg order, or
+// null when `legs` isn't as many as the type runs. The one place a cable
+// is assembled: a patch, a repatch and the save reader all build here.
+export function cableWith(type: CableType, source: Cell, legs: readonly Cell[]): Cable | null {
+  if (legs.length !== legCount(type)) return null;
+  const at = (cell: Cell): Cell => ({ q: cell.q, r: cell.r });
+  const [target, second] = legs;
+  return (second === undefined ? { type, source: at(source), target: at(target!) } : { type, source: at(source), target: at(target!), second: at(second) }) as Cable;
 }
 
 // The cable with leg `leg` aimed at `cell` (a copy; `cable` is untouched).
 function withLeg(cable: Cable, leg: Leg, cell: Cell): Cable {
-  const to = { q: cell.q, r: cell.r };
-  return leg === 1 && cable.type === "mult" ? { ...cable, second: to } : { ...cable, target: to };
+  const legs = legsOf(cable).map((at, index) => (index === leg ? cell : at));
+  return cableWith(cable.type, cable.source, legs)!;
 }
 
 // Why the jack on `source` can't take a new cable, or null when it can:
@@ -115,9 +133,16 @@ function routeRefusal(board: Board, source: Cell, target: Cell): string | null {
 
 // Why the legs, taken together, aren't a shape the type runs.
 function shapeRefusal(board: Board, cable: Cable): string | null {
-  if (cable.type === "mult" && sameCell(cable.target, cable.second)) return "A Mult's legs can't end on one cell.";
-  if (cable.type === "inverter" && cellKind(board, cable.target) !== "wall") return "An Inverter ends on a wall.";
+  const kind = CABLE_KINDS[cable.type];
+  const legs = legsOf(cable);
+  if (legs.some((leg, index) => legs.slice(0, index).some((other) => sameCell(leg, other)))) return `${aName(kind.name)}'s legs can't end on one cell.`;
+  if (kind.endsOn === "wall" && legs.some((leg) => cellKind(board, leg) !== "wall")) return `${aName(kind.name)} ends on a wall.`;
   return null;
+}
+
+// `A Patch`, `An Inverter`.
+function aName(name: string): string {
+  return `${/^[AEIOU]/.test(name) ? "An" : "A"} ${name}`;
 }
 
 // Why legs from `source` to `targets` would cross one of `others`. Legs of
@@ -176,13 +201,9 @@ export function firstLegRefusal(state: GameState, cable: CableType, source: Cell
 
 // The cable a patch action would add, or why it can't be built at all.
 function cableOf(action: Extract<CableAction, { type: "patchCable" }>): Cable | string {
-  const source = { q: action.source.q, r: action.source.r };
-  const target = { q: action.target.q, r: action.target.r };
-  if (action.cable === "mult") {
-    if (!action.second) return "A Mult runs to two cells.";
-    return { type: "mult", source, target, second: { q: action.second.q, r: action.second.r } };
-  }
-  return { type: action.cable, source, target };
+  const legs = legCount(action.cable) === 2 ? [action.target, action.second] : [action.target];
+  if (legs.some((leg) => leg === undefined)) return `${aName(cableName(action.cable))} runs to two cells.`;
+  return cableWith(action.cable, action.source, legs as Cell[])!;
 }
 
 // The re-aimed cable a repatch would leave, or why it can't.
@@ -190,7 +211,7 @@ function reaimed(board: Board, action: Extract<CableAction, { type: "repatchCabl
   const placed = cableFrom(board, action.source);
   if (!placed) return "No cable runs from that cell.";
   const leg = action.leg ?? 0;
-  if (leg >= legCount(placed.type)) return `A ${cableName(placed.type)} has one leg.`;
+  if (leg >= legCount(placed.type)) return `${aName(cableName(placed.type))} has one leg.`;
   return withLeg(placed, leg, action.target);
 }
 

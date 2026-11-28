@@ -114,6 +114,23 @@ function pressureOn(board: Board, cell: Cell, guarded: ReadonlySet<string>, filt
   return D(Math.min(sum, PRESSURE_CAP));
 }
 
+// Damage per wall cell, summed over every source that deals it.
+type WallDamage = Map<string, { cell: Cell; damage: Num }>;
+
+// Adds `amount` to the damage the wall on `cell` takes.
+function deal(damage: WallDamage, cell: Cell, amount: Num): void {
+  const key = cellKey(cell);
+  const wall = damage.get(key) ?? { cell: { q: cell.q, r: cell.r }, damage: D(0) };
+  damage.set(key, { ...wall, damage: add(wall.damage, amount) });
+}
+
+// Whether a delivery that isn't an Arm's (a cable leg, a Delay's copy)
+// damages what it lands on: a wall, unless it is `Only Arm damage`
+// (issue #48).
+function takesDelivered(holds: ReachHolds, cell: Cell): boolean {
+  return holds === "wall" && wallOf(cell).modifier !== "armOnly";
+}
+
 // A board with no module placed.
 export function noRates(): BoardRates {
   return { oscillators: [], modulators: [], arms: [], effects: [], walls: [], total: D(0), breatherTotal: D(0) };
@@ -191,7 +208,7 @@ function echoCopies(
   modulators: readonly ModulatorRate[],
   console: ConsoleState,
   received: Map<string, Num>,
-  damage: Map<string, { cell: Cell; damage: Num }>,
+  damage: WallDamage,
 ): EffectRate[] {
   return effects.map((effect) => {
     if (effect.role !== "echo") return effect;
@@ -199,10 +216,7 @@ function echoCopies(
     if (!behind) return effect;
     const copy = mul(behind.output, faderMultiplier(console, effect.module));
     const key = cellKey(effect.landing);
-    if (effect.holds === "wall" && wallOf(effect.landing).modifier !== "armOnly") {
-      const wall = damage.get(key) ?? { cell: effect.landing, damage: D(0) };
-      damage.set(key, { ...wall, damage: add(wall.damage, copy) });
-    }
+    if (takesDelivered(effect.holds, effect.landing)) deal(damage, effect.landing, copy);
     if (takesCharge(effect.holds)) received.set(key, add(received.get(key) ?? 0, copy));
     return { ...effect, from: behind.module, copy };
   });
@@ -218,7 +232,7 @@ export function computeBoardRates(board: Board, producerSeconds: number, console
   const received = new Map<string, Num>();
   // Damage per wall cell, from Patches (issue #34) and Blades (issue #53):
   // reach onto a wall does nothing.
-  const damage = new Map<string, { cell: Cell; damage: Num }>();
+  const damage: WallDamage = new Map();
   for (const placement of board.placements) {
     const module = placement.module;
     if (!isModulator(module)) continue;
@@ -237,11 +251,7 @@ export function computeBoardRates(board: Board, producerSeconds: number, console
       // Inverter's at ×5, issue #72), except into an `Only Arm damage`
       // wall (the route rule refuses one, issue #48); reach onto a wall
       // does nothing.
-      if (cable && delivery.holds === "wall" && wallOf(delivery.cell).modifier !== "armOnly") {
-        const key = cellKey(delivery.cell);
-        const wall = damage.get(key) ?? { cell: delivery.cell, damage: D(0) };
-        damage.set(key, { ...wall, damage: add(wall.damage, mul(each, legDamage(cable.type))) });
-      }
+      if (cable && takesDelivered(delivery.holds, delivery.cell)) deal(damage, delivery.cell, mul(each, legDamage(cable.type)));
       if (!takesCharge(delivery.holds) || (cable && !legCharges(cable.type))) continue;
       const key = cellKey(delivery.cell);
       received.set(key, add(received.get(key) ?? 0, each));
@@ -301,10 +311,8 @@ export function computeBoardRates(board: Board, producerSeconds: number, console
     const each = mul(mul(mul(strike.perCharge, chargeReceived), faderMultiplier(console, module)), liftOn(cell));
     const struck = walls.filter((n) => cellKind(board, n) === "wall").map((n) => ({ cell: { q: n.q, r: n.r }, damage: each }));
     for (const hit of gt(each, 0) ? struck : []) {
-      const key = cellKey(hit.cell);
-      const wall = damage.get(key) ?? { cell: hit.cell, damage: D(0) };
-      damage.set(key, { ...wall, damage: add(wall.damage, hit.damage) });
-      if (strike.halvesRegen) halved.add(key);
+      deal(damage, hit.cell, hit.damage);
+      if (strike.halvesRegen) halved.add(cellKey(hit.cell));
     }
     const total = struck.reduce<Num>((sum, hit) => add(sum, hit.damage), D(0));
     // A Maul halves only while it deals damage.

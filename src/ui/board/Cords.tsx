@@ -1,11 +1,12 @@
+import type { JSX } from "preact";
 import { cellKey, sameCell, toPixel, type Cell, type Point } from "../../engine/hex";
 import { categoryOf } from "../../engine/modules";
 import { moduleAt } from "../../engine/placement";
 import { legsOf, type Leg } from "../../engine/cables";
-import type { Board, Cable } from "../../engine/types";
+import type { Board, Cable, CableType } from "../../engine/types";
 import { startDrag } from "./drag";
 import type { Target } from "./placing";
-import { round } from "./svg";
+import { round, toward, unit } from "./svg";
 
 // Cords (spec chunk 03, issue #33): each placed cable drawn as a patch
 // cord, a thin and slightly slack curve from its source's jack to a plug
@@ -69,11 +70,8 @@ function jackPoint(source: Cell, size: number): Point {
 export function plugPoint(source: Cell, target: Cell, size: number): Point {
   const from = jackPoint(source, size);
   const to = toPixel(target, size);
-  const dx = from.x - to.x;
-  const dy = from.y - to.y;
-  const span = Math.hypot(dx, dy) || 1;
-  const inset = Math.min(size * PLUG_INSET, span / 2);
-  return { x: to.x + (dx / span) * inset, y: to.y + (dy / span) * inset };
+  const span = Math.hypot(from.x - to.x, from.y - to.y);
+  return toward(to, from, Math.min(size * PLUG_INSET, span / 2));
 }
 
 // Everything around `around` but a disc on the target's centre, as one
@@ -118,10 +116,7 @@ function curve(a: Point, b: Point): { d: string; length: number } {
 // The Inverter's glyph at the jack `a` of a cord to `b`: a triangle along
 // the cord's first tangent (toward its control point), its bubble at the tip.
 function InverterGlyph({ a, b, category }: { a: Point; b: Point; category: string | undefined }) {
-  const c = controlOf(a, b);
-  const span = Math.hypot(c.x - a.x, c.y - a.y) || 1;
-  const ux = (c.x - a.x) / span;
-  const uy = (c.y - a.y) / span;
+  const { x: ux, y: uy } = unit(a, controlOf(a, b));
   const at = (along: number, across: number) => `${round(a.x + ux * along - uy * across)} ${round(a.y + uy * along + ux * across)}`;
   const tip = GLYPH_START + GLYPH_LENGTH;
   return (
@@ -131,6 +126,12 @@ function InverterGlyph({ a, b, category }: { a: Point; b: Point; category: strin
     </g>
   );
 }
+
+// The jack glyph a cable type draws, by type; a type without one (the
+// Patch, the Mult) draws the bare cord.
+const JACK_GLYPHS: Partial<Record<CableType, (props: { a: Point; b: Point; category: string | undefined }) => JSX.Element>> = {
+  inverter: InverterGlyph,
+};
 
 function reducedMotion(): boolean {
   try {
@@ -196,7 +197,7 @@ export function Cords({ board, size, flowing, live, source, aim, aimTarget, firs
           return (
             <g key={`${key}/${leg}`} data-cable={cable.type}>
               <path class="cord" data-cord={key} data-category={category(cable.source)} d={d} />
-              {cable.type === "inverter" && <InverterGlyph a={jack} b={plug} category={category(cable.source)} />}
+              {JACK_GLYPHS[cable.type]?.({ a: jack, b: plug, category: category(cable.source) })}
               {beads && <Beads d={d} length={length} />}
               <g
                 class="plug"

@@ -285,7 +285,7 @@ describe("beads", () => {
 });
 
 describe("an Inverter (issue #72)", () => {
-  // Producer Lv 7 brings the Inverter; Shale (−1,1) still stands as a wall.
+  // Producer Lv 7 (the Inverter arrived at Lv 5); Shale (−1,1) still stands as a wall.
   const inverterReady = (s: GameState) => {
     s.records.classCredit.producer = 17 * 3600;
   };
