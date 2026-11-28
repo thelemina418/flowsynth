@@ -124,12 +124,12 @@ describe("Encyclopedia reveals", () => {
     expect(entry("formant")).toEqual({
       id: "formant",
       title: "Formant",
-      lines: ["Base · 3 ν/s", "Pattern · an Effect on one neighbour, and a cable ending on it", "Patch or Mult leg · reach doesn't count", "R · 2.5", "Engineer Lv 7"],
+      lines: ["Base · 3 ν/s", "Pattern · an Effect on one neighbour, and a cable ending on it", "Patch or Mult leg · reach doesn't count", "R · 2.5", "Engineer Lv 5"],
     });
     expect(entry("noise")).toEqual({
       id: "noise",
       title: "Noise",
-      lines: ["Base · 4 ν/s", "Pattern · an Arm and a modulator on two neighbours that border each other", "R · 3", "Engineer Lv 8"],
+      lines: ["Base · 4 ν/s", "Pattern · an Arm and a modulator on two neighbours that border each other", "R · 3", "Engineer Lv 6"],
     });
   });
 
@@ -180,23 +180,23 @@ describe("Encyclopedia reveals", () => {
     expect(entriesOf(s).find((e) => e.id === "cables")!.lines).toEqual([
       "Patch · a modulator's whole output to one target, in place of its reach",
       mult,
+      "Inverter · 5 × output as damage to one wall, in place of its reach",
       "Length · 3 at most",
       "Cables never cross",
       "Allowance · Producer levels",
     ]);
   });
 
-  it("Cables gains its Inverter line when the Inverter arrives at Producer Lv 7 (issue #72)", () => {
+  it("Cables gains its Inverter line when the Inverter arrives at Producer Lv 5 (issue #72)", () => {
     const s = fresh();
     place(s, "flywheel", O);
     expect(applyIn(s, { type: "patchCable", cable: "patch", source: O, target: E }).ok).toBe(true);
     const inverter = "Inverter · 5 × output as damage to one wall, in place of its reach";
-    s.records.classCredit.producer = 16.99 * 3600;
+    s.records.classCredit.producer = 7.99 * 3600;
     expect(entriesOf(s).find((e) => e.id === "cables")!.lines).not.toContain(inverter);
-    s.records.classCredit.producer = 17 * 3600;
+    s.records.classCredit.producer = 8 * 3600;
     expect(entriesOf(s).find((e) => e.id === "cables")!.lines).toEqual([
       "Patch · a modulator's whole output to one target, in place of its reach",
-      "Mult · 0.6 × output on each of two legs, for one cable",
       inverter,
       "Length · 3 at most",
       "Cables never cross",

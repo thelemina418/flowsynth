@@ -19,12 +19,13 @@ function credited(hours: Partial<Record<HabitClass, number>>): GameState {
 }
 
 describe("Formant and Noise arrive alongside Engineer levels", () => {
-  it("Formant arrives with Lv 7's Oscillator, Noise with Lv 8's, moving no grant", () => {
-    // Lv 6 at 12 h, Lv 7 at 17 h, Lv 8 at 23 h.
-    const hours = [16.99, 17, 22.99, 23];
-    const arrived = hours.map((h) => grantsOf(credited({ engineer: h })).arrived.filter((m) => m === "formant" || m === "noise"));
-    expect(arrived).toEqual([[], ["formant"], ["formant"], ["formant", "noise"]]);
-    expect(hours.map((h) => grantsOf(credited({ engineer: h })).allowance.oscillator)).toEqual([5, 6, 6, 7]);
+  it("Formant arrives with Lv 5's Oscillator, Noise with Lv 6's Release, moving no grant", () => {
+    // Lv 5 at 8 h, Lv 6 at 12 h: retuned so both land before the Obsidian
+    // falls (chunk 07 review).
+    const hours = [7.99, 8, 11.99, 12];
+    const arrived = hours.map((h) => grantsOf(credited({ engineer: h })).arrived.filter((m) => m === "formant" || m === "noise" || m === "release"));
+    expect(arrived).toEqual([[], ["formant"], ["formant"], ["formant", "release", "noise"]]);
+    expect(hours.map((h) => grantsOf(credited({ engineer: h })).allowance.oscillator)).toEqual([4, 5, 5, 5]);
   });
 
   it("each brings its channel fader: Formant's at 4e4 ν, Noise's at 3e5 ν", () => {

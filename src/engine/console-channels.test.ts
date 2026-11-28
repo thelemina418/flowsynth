@@ -25,7 +25,7 @@ describe("each type's channel fader arrives with its type", () => {
     expect(types(credited({ engineer: 1.49 }))).toEqual(["sine", "triangle", "flywheel"]);
     expect(types(credited({ engineer: 1.5 }))).toEqual(["sine", "triangle", "flywheel", "square"]);
     expect(types(credited({ engineer: 5 }))).toEqual(["sine", "triangle", "flywheel", "square", "saw"]);
-    expect(types(credited({ engineer: 12 }))).toEqual(["sine", "triangle", "flywheel", "square", "saw", "release"]);
+    expect(types(credited({ engineer: 12 }))).toEqual(["sine", "triangle", "flywheel", "square", "saw", "formant", "release", "noise"]);
   });
 
   it("Pulsewell at Producer Lv 3, and not at Lv 2", () => {

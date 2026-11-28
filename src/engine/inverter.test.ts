@@ -45,7 +45,7 @@ function refusal(s: GameState, action: Action): string | undefined {
 
 const at = <T extends { cell: Cell }>(list: T[], cell: Cell): T | undefined => list.find((x) => x.cell.q === cell.q && x.cell.r === cell.r);
 
-// Producer Lv 7 (17 h): the Inverter has arrived, and a Flywheel's output
+// Producer at 17 h (Lv 7): the Inverter has arrived (at Lv 5), and a Flywheel's output
 // is 1 + 0.1 × 17 = 2.7 charge/s, so an Inverter deals 13.5 damage/s.
 function inverterBoard(): GameState {
   const s = fresh();
@@ -53,27 +53,27 @@ function inverterBoard(): GameState {
   return s;
 }
 
-describe("the Inverter arrives alongside Producer Lv 7", () => {
-  it("arrives at 17 h with Lv 7's cable, moving no grant", () => {
+describe("the Inverter arrives alongside Producer Lv 5", () => {
+  it("arrives at 8 h with Lv 5's cable, moving no grant", () => {
     const credited = (h: number) => {
       const s = fresh();
       s.records.classCredit.producer = h * HOUR;
       return grantsOf(s);
     };
-    const hours = [12, 16.99, 17, 23];
+    const hours = [5, 7.99, 8, 12];
     expect(hours.map((h) => credited(h).arrivedCables)).toEqual([
-      ["patch", "mult"],
-      ["patch", "mult"],
-      ["patch", "mult", "inverter"],
-      ["patch", "mult", "inverter"],
+      ["patch"],
+      ["patch"],
+      ["patch", "inverter"],
+      ["patch", "inverter", "mult"],
     ]);
-    expect(hours.map((h) => credited(h).cableAllowance)).toEqual([3, 3, 4, 4]);
-    expect(hours.map((h) => credited(h).allowance.modulator)).toEqual([4, 4, 4, 5]);
+    expect(hours.map((h) => credited(h).cableAllowance)).toEqual([2, 2, 3, 3]);
+    expect(hours.map((h) => credited(h).allowance.modulator)).toEqual([3, 3, 3, 4]);
   });
 
   it("is refused before it arrives", () => {
     const s = fresh();
-    s.records.classCredit.producer = 16.99 * HOUR;
+    s.records.classCredit.producer = 7.99 * HOUR;
     place(s, "flywheel", O);
     expect(refusal(s, { type: "patchCable", cable: "inverter", source: O, target: SHALE })).toBe("Inverter hasn't arrived yet.");
   });

@@ -1,6 +1,6 @@
 import { cellKey, toPixel, type Cell, type Point } from "../../engine/hex";
 import type { BoardRates, EchoRate } from "../../engine/types";
-import { round } from "./svg";
+import { round, toward } from "./svg";
 
 // A Delay's line (issue #69): from the modulator behind it, through the
 // Delay, to the cell its copy lands on, in the Effect hue, with a small
@@ -12,13 +12,6 @@ import { round } from "./svg";
 // runs between the glyphs rather than over them.
 const INSET = 0.75;
 const TIP = 0.22;
-
-function toward(from: Point, to: Point, by: number): Point {
-  const dx = to.x - from.x;
-  const dy = to.y - from.y;
-  const length = Math.hypot(dx, dy);
-  return { x: from.x + (dx / length) * by, y: from.y + (dy / length) * by };
-}
 
 function echoPath(echo: EchoRate, size: number): string {
   const centre = (cell: Cell) => toPixel(cell, size);
