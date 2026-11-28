@@ -1,14 +1,14 @@
 import { advance } from "./advance";
 import { apply, type Action, type ApplyResult } from "./apply";
 import { createInitialState } from "./state";
-import { cableName, legCharges, legCount, legsOf } from "./cables";
+import { cableName, isCableType, legCharges, legCount, legsOf } from "./cables";
 import { cellKind, isOpen, wallHp } from "./board";
 import { addCell, cellKey, DIRECTIONS, distance, FACING_NAMES, lifetimeCells, neighbours, sameCell, type Cell } from "./hex";
-import { prestigeAvailable, prestigeGainOf } from "./era";
+import { demoBegun, prestigeAvailable, prestigeGainOf } from "./era";
 import { goalOf, PRESTIGE_GOAL } from "./goal";
 import { BASALT_CELLS, FLINT_CELL, SCHIST_CELL, SHALE_CELL, wallAt, wallOf, type WallKind } from "./map";
 import { cableFrom, moduleAt, placedCount } from "./placement";
-import { classLevel, grantsOf, type Grants } from "./levels";
+import { arrivalOf, classLevel, grantsOf, type Grants } from "./levels";
 import { armRole, categoryOf, hasFacing, isArm, isEffect, isModulator, isOscillator, moduleName, patternOf, strikeOf, takesCharge, type PartnerRule, type Pattern } from "./modules";
 import { patternCells } from "./resonance";
 import { affordable, autoBuyShown, cheapestAffordableFader, costOf, masterFaders, type FaderId } from "./console";
@@ -67,18 +67,17 @@ const cellConquered = (cell: Cell) => (s: GameState) => isOpen(s.game.board, cel
 
 // The Demo kit's arrivals (spec chunk 07, issue #77), each at the class
 // level whose grant brings it, so the dry-stretch report counts them.
-const ARRIVALS: { type: ModuleType | CableType; name: string; target: string }[] = [
-  { type: "reverb", name: "Reverb", target: "Mixer opens (Lv 0)" },
-  { type: "delay", name: "Delay", target: "Mixer Lv 2 (1.5h on the class)" },
-  { type: "striker", name: "Striker", target: "Roadie Lv 3 (3h on the class)" },
-  { type: "filter", name: "Filter", target: "Mixer Lv 4 (5h on the class)" },
-  { type: "pulse", name: "Pulse", target: "Roadie Lv 4 (5h on the class)" },
-  { type: "mult", name: "Mult", target: "Producer Lv 6 (12h on the class)" },
-  { type: "maul", name: "Maul", target: "Roadie Lv 6 (12h on the class)" },
-  { type: "inverter", name: "Inverter", target: "Producer Lv 7 (17h on the class)" },
-  { type: "formant", name: "Formant", target: "Engineer Lv 7 (17h on the class)" },
-  { type: "noise", name: "Noise", target: "Engineer Lv 8 (23h on the class)" },
-];
+const ARRIVING: readonly (ModuleType | CableType)[] = ["reverb", "delay", "striker", "filter", "pulse", "mult", "maul", "inverter", "formant", "noise"];
+
+// Each one's target, read off the ladders (levels.ts): `Mixer opens (Lv 0)`,
+// `Roadie Lv 3 (3h on the class)`.
+function arrivalTarget(type: ModuleType | CableType): string {
+  const at = arrivalOf(type);
+  if (!at) throw new Error(`pace runner: ${type} arrives on no ladder`);
+  return at.level === 0 ? `${title(at.habitClass)} opens (Lv 0)` : `${title(at.habitClass)} Lv ${at.level} (${at.hours}h on the class)`;
+}
+
+const ARRIVALS = ARRIVING.map((type) => ({ type, name: isCableType(type) ? cableName(type) : moduleName(type as ModuleType), target: arrivalTarget(type) }));
 
 const arrived = (type: ModuleType | CableType) => (s: GameState) => {
   const grants = grantsOf(s);
@@ -102,7 +101,7 @@ export const PROGRESSION_MILESTONES: MilestoneProbe[] = [
   ...ARRIVALS.map((a) => ({ id: `arrives:${a.type}`, label: `${a.name} arrives`, target: a.target, reached: arrived(a.type) })),
   { id: "first-prestige", label: "First prestige (Sketch gate)", target: "8–10h, Demo by 15h", reached: prestigedAtLeast(1) },
   // Demo begins at the first prestige (spec chunk 07, issue #67).
-  { id: "arc:demo", label: "Demo begins", target: "the first prestige, by 15h", reached: (s) => s.game.board.arc !== "sketch" },
+  { id: "arc:demo", label: "Demo begins", target: "the first prestige, by 15h", reached: demoBegun },
   { id: "second-era-ends", label: "Second era ends", target: "4–8h after the first (spec 06)", reached: prestigedAtLeast(2) },
   { id: "third-era-ends", label: "Third era ends", target: "4–8h after the second (spec 06)", reached: prestigedAtLeast(3) },
   { id: "gate:obsidian", label: "Obsidian conquered (Demo gate)", target: "55–60h", reached: kindConquered("obsidian") },
@@ -201,7 +200,7 @@ export function prestigeWhenWorthwhile(turn: PaceTurn): void {
   lastAretePerHour.set(turn, { prestiges: state.game.prestiges, perHour });
   if (perHour === 0 || perHour > before || !prestigeAvailable(state)) return;
   const targets = goalWalls(state);
-  if (state.game.board.arc !== "sketch" && targets && secondsToFall(state, targets) <= eraHours * 3600) return;
+  if (demoBegun(state) && targets && secondsToFall(state, targets) <= eraHours * 3600) return;
   must(turn.apply({ type: "prestige" }), "prestiging");
   buyCheapestOf(turn, masterFaders);
 }
@@ -233,7 +232,17 @@ export function takeBreatherInFull(turn: PaceTurn): void {
 // is chunk 05's, once damage leads to a milestone.
 // With `keep`, a candidate whose resulting state it rejects is dropped:
 // the fight layout uses it so the ν/s pass never slows the wall's fall.
-export function placeAllowanceGreedily(turn: PaceTurn, keep?: (state: GameState) => boolean): void {
+// The runner's optional plays (chunk 07 review), off by default.
+export interface RunnerOptions {
+  // Swap a cross-category oscillator onto a full board with its pattern
+  // closed in the same step. Off by default: with it, the run stacks a
+  // Formant's channel, a Guard Plate's, a Filter's and a Reverb's on one
+  // cell, the fader economy runs away (docs/build-log.md, chunk 07 review)
+  // and auto-buy's one-level-at-a-time runs make a 250-hour run take hours.
+  crossCategorySwaps?: boolean;
+}
+
+export function placeAllowanceGreedily(turn: PaceTurn, keep?: (state: GameState) => boolean, options: RunnerOptions = {}): void {
   while (applyBest(turn, oscillatorCandidates(turn.state), true, keep));
   while (applyBest(turn, modulatorCandidates(turn.state), true, keep));
   while (applyBest(turn, effectCandidates(turn.state), false, keep));
@@ -243,6 +252,58 @@ export function placeAllowanceGreedily(turn: PaceTurn, keep?: (state: GameState)
   // neighbour, a Delay relaying a patched modulator), so Effects go again.
   while (applyBest(turn, effectCandidates(turn.state), false, keep));
   while (applyBest(turn, closingCandidates(turn.state), false, keep));
+  // A cross-category oscillator closed in one step (chunk 07 review): on
+  // a full board one placed alone resonates with nothing, so the greedy
+  // pass never puts it down for the closing step to finish.
+  if (options.crossCategorySwaps) while (applyBest(turn, crossCategoryCandidates(turn.state), false, keep));
+}
+
+// Each arrived cross-category oscillator on each owned cell (lifting an
+// oscillator already there), each with every way the closing step finds
+// to complete its pattern from there.
+function crossCategoryCandidates(state: GameState): Candidate[] {
+  const board = state.game.board;
+  const grants = grantsOf(state);
+  const types = grants.arrived.filter((m) => isOscillator(m) && patternOf(m) !== null && crossCategory(patternOf(m)!));
+  const out: Candidate[] = [];
+  for (const module of types) {
+    for (const cell of board.open) {
+      const held = moduleAt(board, cell);
+      if (held && (held.module === module || !isOscillator(held.module))) continue;
+      const prefix: Action[] = [...(held ? [{ type: "removeModule", cell } as Action] : []), { type: "placeModule", module, cell }];
+      let placed: GameState = state;
+      let refused = false;
+      for (const action of prefix) {
+        const result = apply(placed, action);
+        if (!result.ok) refused = true;
+        placed = result.state;
+        if (refused) break;
+      }
+      if (refused) continue;
+      for (const closing of closingCandidates(placed)) {
+        // Only the closing of the one just placed.
+        if (!closesAt(closing, cell)) continue;
+        out.push([...prefix, ...closing]);
+      }
+    }
+  }
+  return out;
+}
+
+// Whether a closing run is for the oscillator on `cell`: a cable in ends
+// there, or (with no cable needed) a partner lands beside it.
+function closesAt(closing: Candidate, cell: Cell): boolean {
+  return closing.some((action) => {
+    switch (action.type) {
+      case "patchCable":
+      case "repatchCable":
+        return sameCell(action.target, cell);
+      case "placeModule":
+        return distance(action.cell, cell) === 1;
+      default:
+        return false;
+    }
+  });
 }
 
 // Whether a pattern asks for more than oscillators: a partner from another
@@ -540,14 +601,14 @@ function emptyOwnedCells(state: GameState): Cell[] {
 // placement, a Patch, Mult or Inverter, an Arm swapped for another type,
 // or an Effect; then the Arms no modulator feeds are lifted, and the rest
 // of the allowance goes down by ν/s, as before.
-function fightLayout(state: GameState, now: number, targets: readonly Cell[]): Plan {
+function fightLayout(state: GameState, now: number, targets: readonly Cell[], options: RunnerOptions, prefer?: ArmType): Plan {
   const plan = clearedPlan(state, now);
   const grants = grantsOf(plan.state);
   const room = Math.min(grants.allowance.arm, grants.allowance.modulator);
   let placed = 0;
   for (const cell of emptyOwnedCells(plan.state)) {
     if (placed >= room) break;
-    const arm = heaviestArmFor(plan.state, cell, targets);
+    const arm = (prefer && armOn(cell, prefer, targets)) || heaviestArmFor(plan.state, cell, targets);
     if (!arm) continue;
     plan.applyAll(arm);
     placed++;
@@ -585,8 +646,26 @@ function fightLayout(state: GameState, now: number, targets: readonly Cell[]): P
     if (arm.role === "strike" && !gt(arm.chargeReceived, 0)) must(plan.apply({ type: "removeModule", cell: arm.cell }), "lifting an unfed Arm");
   }
   const fought = secondsToFall(plan.state, targets);
-  placeAllowanceGreedily(plan, (s) => !(secondsToFall(s, targets) > fought));
+  placeAllowanceGreedily(plan, (s) => !(secondsToFall(s, targets) > fought), options);
   return plan;
+}
+
+// The fight layout that brings the Goal's walls down soonest, ties by
+// ν/s: the heaviest-per-charge Arm on every bordering cell, or one striking
+// type on all of them (chunk 07 review). The greedy feeder step builds on
+// the Arms it starts with, and a Striker only pays once modulators border
+// it, which a Maul-first start never lays out.
+function bestFight(state: GameState, now: number, targets: readonly Cell[], options: RunnerOptions): Plan {
+  let best = fightLayout(state, now, targets, options);
+  const heavy = new Set(best.state.game.board.placements.map((p) => p.module));
+  for (const arm of strikingArms(state)) {
+    // A start the heaviest Arm already made needs no second try.
+    if (heavy.size > 0 && [...heavy].every((m) => !isArm(m) || m === arm)) continue;
+    const plan = fightLayout(state, now, targets, options, arm);
+    const [a, b] = [secondsToFall(plan.state, targets), secondsToFall(best.state, targets)];
+    if (a < b || (a === b && gt(plan.state.game.rates.total, best.state.game.rates.total))) best = plan;
+  }
+  return best;
 }
 
 // The arrived striking Arms (issue #77): every Arm that doesn't guard.
@@ -683,9 +762,9 @@ function feederCandidates(state: GameState, targets: readonly Cell[]): Candidate
 
 // The layout that makes the most ν/s: the greedy placement from an empty
 // board.
-function rateLayout(state: GameState, now: number): Plan {
+function rateLayout(state: GameState, now: number, options: RunnerOptions): Plan {
   const plan = clearedPlan(state, now);
-  placeAllowanceGreedily(plan);
+  placeAllowanceGreedily(plan, undefined, options);
   return plan;
 }
 
@@ -708,7 +787,7 @@ function layoutKey(state: GameState): string {
 
 const plannedFor = new WeakMap<PaceTurn, string>();
 
-export function followGoal(turn: PaceTurn): void {
+export function followGoal(turn: PaceTurn, options: RunnerOptions = {}): void {
   const state = turn.state;
   const key = layoutKey(state);
   if (plannedFor.get(turn) === key) return;
@@ -716,17 +795,17 @@ export function followGoal(turn: PaceTurn): void {
   const targets = goalWalls(state);
   let plan: Plan | null = null;
   if (targets && targets.length > 0) {
-    const fight = fightLayout(state, turn.now, targets);
+    const fight = bestFight(state, turn.now, targets, options);
     const time = secondsToFall(fight.state, targets);
     const held = secondsToFall(state, targets);
     if (time < held || (time === held && Number.isFinite(time) && gt(fight.state.game.rates.total, state.game.rates.total))) plan = fight;
     if (Number.isFinite(held) && !plan) return;
   }
   if (!plan) {
-    const nu = rateLayout(state, turn.now);
+    const nu = rateLayout(state, turn.now, options);
     // Fill any allowance onto the board as it stands, the cheaper move.
     const kept = new Plan(state, turn.now);
-    placeAllowanceGreedily(kept);
+    placeAllowanceGreedily(kept, undefined, options);
     plan = gt(nu.state.game.rates.total, kept.state.game.rates.total) ? nu : kept;
   }
   for (const action of plan.actions) must(turn.apply(action), `the pace runner's ${action.type}`);
@@ -794,6 +873,16 @@ export interface PaceReport {
   // Every stretch longer than DRY_STRETCH_HOURS with no new milestone,
   // including the one from the last milestone to the end of the run.
   dryStretches: DryStretch[];
+  // How the run used the Demo kit (chunk 07 review): for each arriving
+  // type and cable type, when it was first on the board and for how many
+  // credited hours it was on it at a session's start.
+  kit: KitRow[];
+}
+
+export interface KitRow {
+  name: string;
+  firstHours: number | null;
+  hoursOnBoard: number;
 }
 
 export const DRY_STRETCH_HOURS = 2;
@@ -873,6 +962,20 @@ export function runPace(script: PaceScript): PaceReport {
     }
   };
 
+  // The Demo kit on the board at each session's start.
+  const kitFirst = new Map<string, number>();
+  const kitSessions = new Map<string, number>();
+  const observeKit = () => {
+    const board = state.game.board;
+    const hours = creditedHoursOf(state);
+    for (const { type } of ARRIVALS) {
+      const on = board.placements.some((p) => p.module === type) || board.cables.some((c) => c.type === type);
+      if (!on) continue;
+      if (!kitFirst.has(type)) kitFirst.set(type, hours);
+      kitSessions.set(type, (kitSessions.get(type) ?? 0) + 1);
+    }
+  };
+
   let sessions = 0;
   observe();
   // A fresh start is upgrade mode: the player lays out the allowance
@@ -882,6 +985,7 @@ export function runPace(script: PaceScript): PaceReport {
   while (creditedHoursOf(state) < script.creditedHours) {
     if (sessions >= MAX_SESSIONS) throw new Error("pace runner: no credited progress");
     habitsForOpenClasses(turn);
+    observeKit();
     must(turn.apply({ type: "startSession", habitId: nextHabitId(state, sessions), target: sessionSeconds, now }), "starting a session");
     // Flow runs a minute at a time, and the milestones are read after
     // each, so a conquest mid-session is reported within the minute.
@@ -930,6 +1034,7 @@ export function runPace(script: PaceScript): PaceReport {
     breathersTaken,
     eras,
     dryStretches: dryStretches([...reachedAt.values()], creditedHours),
+    kit: ARRIVALS.map(({ type, name }) => ({ name, firstHours: kitFirst.get(type) ?? null, hoursOnBoard: ((kitSessions.get(type) ?? 0) * sessionSeconds) / 3600 })),
   };
 }
 
@@ -988,6 +1093,10 @@ export function formatPaceReport(report: PaceReport): string {
   if (report.dryStretches.length === 0) out.push(`No stretch over ${DRY_STRETCH_HOURS}h without a new milestone.`);
   for (const d of report.dryStretches) {
     out.push(`DRY ${hours(d.fromHours)}–${hours(d.toHours)}: ${hours(d.toHours - d.fromHours)} with no new milestone`);
+  }
+  if (report.kit.length > 0) {
+    out.push("", "Demo kit on the board (first placed · credited hours on the board):");
+    for (const k of report.kit) out.push(`  ${k.name.padEnd(8)} ${k.firstHours === null ? "never placed" : `${hours(k.firstHours)} · ${hours(k.hoursOnBoard)}`}`);
   }
   return out.join("\n");
 }

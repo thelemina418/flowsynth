@@ -3,11 +3,12 @@ import { normalizeIntentions } from "./intentions";
 import { normalizeHabitColor } from "./habits";
 import { SAVE_VERSION } from "./constants";
 import { D, fromSave, gte, isNum, lte, NumFault, toSave, type Num } from "./num";
-import { ARCS, cellKind, isOpen, openingBoard } from "./board";
-import { SCHIST_CELL, wallAt } from "./map";
+import { ARCS, cellKind, openingBoard } from "./board";
+import { wallAt } from "./map";
+import { openMixer } from "./conquest";
 import { cellKey, isFacing, LIFETIME_RADIUS, ring, type Cell } from "./hex";
 import { channelBaseOf, hasFacing, isEffect, isModuleCategory, isModuleType } from "./modules";
-import { isCableType, newCableRefusal, type CableRoom } from "./cables";
+import { cableWith, isCableType, legCount, newCableRefusal, type CableRoom } from "./cables";
 import { grantsOf } from "./levels";
 import { emptyEncyclopedia, isEntryId, revealEntries } from "./encyclopedia";
 import { computeBoardRates } from "./rates";
@@ -417,9 +418,9 @@ function readNested(records: Record<string, unknown>, game: Record<string, unkno
   const openClasses = Array.isArray(game.openClasses)
     ? game.openClasses.map(readClass).filter((c): c is HabitClass => c !== null)
     : fresh.game.openClasses;
-  // A board with the marked Schist conquered has Mixer open (issue #68),
-  // so a conquest from before Mixer existed still counts.
-  if (!openClasses.includes("mixer") && isOpen(board, SCHIST_CELL)) openClasses.push("mixer");
+  // A board with the marked Schist conquered has Mixer open (issue #68):
+  // conquest's own rule, so a conquest from before Mixer existed counts.
+  openMixer({ board, openClasses });
   // The allowance and arrived types are derived from class credit (issue
   // #38): a saved `allowance`, `arrived`, `cableAllowance` or
   // `arrivedCables` is ignored.
@@ -517,7 +518,10 @@ function readCell(value: unknown): Cell | null {
 // invented one.
 //
 // The arc reads Demo when the save holds a prestige and says Sketch
-// (spec chunk 07, issue #67): a chunk-06 save's ended eras count.
+// (spec chunk 07, issue #67): a chunk-06 save's ended eras count. This is
+// the one place the prestige count, not `demoBegun` (era.ts), decides
+// Demo: a save from before arcs carries no arc to read, and the first
+// prestige is what begins Demo.
 function readBoard(raw: unknown, prestiges: number): Board {
   const opening = openingBoard();
   if (prestiges >= 1) opening.arc = "demo";
@@ -596,17 +600,11 @@ function readCables(raw: unknown, game: CableRoom): Cable[] {
   for (const item of raw) {
     if (!isRecord(item) || !isCableType(item.type)) continue;
     const source = readCell(item.source);
-    const target = readCell(item.target);
-    if (source === null || target === null) continue;
-    // A Mult's second leg (issue #71); a missing or malformed one drops it.
-    let cable: Cable;
-    if (item.type === "mult") {
-      const second = readCell(item.second);
-      if (second === null) continue;
-      cable = { type: "mult", source, target, second };
-    } else {
-      cable = { type: item.type, source, target };
-    }
+    // Its legs, as many as the type runs (a Mult's `second`, issue #71);
+    // a missing or malformed one drops it.
+    const legs = (legCount(item.type) === 2 ? [item.target, item.second] : [item.target]).map(readCell);
+    if (source === null || legs.some((leg) => leg === null)) continue;
+    const cable = cableWith(item.type, source, legs as Cell[])!;
     if (newCableRefusal(reading, cable) === null) cables.push(cable);
   }
   return cables;

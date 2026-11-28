@@ -85,7 +85,8 @@ interface ModuleSpec {
   // (issue #41): Release wakes.
   breatherBase?: number;
   pattern: Pattern | null;
-  // A facing the player turns in upgrade mode (issue #31).
+  // A facing the player turns in upgrade mode (issue #31). A striking
+  // Arm's comes from its Strike (`walls: "faced"`), never from this.
   faces?: true;
   // A modulator's output and reach (issue #32).
   output?: Output;
@@ -162,21 +163,21 @@ const MODULES: Record<ModuleType, ModuleSpec> = {
   },
   // Arms (issue #53) make neither ν nor charge. The Blade turns the charge
   // it receives into 10× damage on the wall it faces.
-  blade: { category: "arm", name: "Blade", base: 0, pattern: null, faces: true, strike: { perCharge: 10, walls: "faced" }, channelBase: 500 },
+  blade: { category: "arm", name: "Blade", base: 0, pattern: null, strike: { perCharge: 10, walls: "faced" }, channelBase: 500 },
   // The Guard Plate (issue #54) has no facing. Bordering a wall, it
   // cancels pressure on its neighbours; charge delivered to it is wasted.
   guardPlate: { category: "arm", name: "Guard Plate", base: 0, pattern: null, guards: true, channelBase: 3000 },
   // The Striker (Roadie Lv 3, issue #73) strikes the wall it faces for 6 ×
   // its charge: what it receives plus the full output of every modulator
   // bordering it. Channel base improvised.
-  striker: { category: "arm", name: "Striker", base: 0, pattern: null, faces: true, strike: { perCharge: 6, walls: "faced", feed: "adjacent" }, channelBase: 8000 },
+  striker: { category: "arm", name: "Striker", base: 0, pattern: null, strike: { perCharge: 6, walls: "faced", feed: "adjacent" }, channelBase: 8000 },
   // The Pulse (Roadie Lv 4, issue #73) has no facing: 3 × charge received
   // to every wall it borders, each. Channel base improvised.
   pulse: { category: "arm", name: "Pulse", base: 0, pattern: null, strike: { perCharge: 3, walls: "bordering" }, channelBase: 20000 },
   // The Maul (Roadie Lv 6, issue #74) strikes the wall it faces for 25 ×
   // charge received and, while it deals damage, halves that wall's regen.
   // Channel base 6e4 (improvised).
-  maul: { category: "arm", name: "Maul", base: 0, pattern: null, faces: true, strike: { perCharge: 25, walls: "faced", halvesRegen: true }, channelBase: 60000 },
+  maul: { category: "arm", name: "Maul", base: 0, pattern: null, strike: { perCharge: 25, walls: "faced", halvesRegen: true }, channelBase: 60000 },
   // Effects (issue #68) make neither ν nor charge, and work on any open
   // cell. The Reverb has no facing: a ring-1 field, ×1.2 at level 0.
   reverb: { category: "effect", name: "Reverb", base: 0, pattern: null, effect: { role: "field", lift: 0.2 }, channelBase: 5000 },
@@ -264,8 +265,11 @@ export function breatherBaseRate(module: ModuleType): number {
   return MODULES[module].breatherBase ?? MODULES[module].base;
 }
 
+// A striking Arm faces exactly when it strikes the faced wall (the Blade,
+// Striker and Maul), so its row says that once, in its Strike.
 export function hasFacing(module: ModuleType): boolean {
-  return MODULES[module].faces === true;
+  const spec = MODULES[module];
+  return spec.faces === true || spec.strike?.walls === "faced";
 }
 
 export function patternOf(module: ModuleType): Pattern | null {

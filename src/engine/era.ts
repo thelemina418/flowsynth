@@ -24,6 +24,15 @@ export function hasPrestiged(state: GameState): boolean {
   return state.game.prestiges > 0;
 }
 
+// Whether Demo has begun (spec chunk 07, issue #67): the board's arc is
+// past Sketch. The one test every Demo grant asks (Auto, the pace runner's
+// Demo play). The first prestige is what moves the arc; only the save
+// reader, rebuilding the arc for a save written before arcs existed,
+// reads the prestige count instead (save.ts `readBoard`).
+export function demoBegun(state: GameState): boolean {
+  return state.game.board.arc !== "sketch";
+}
+
 // The Arete the board shows beside ν: the balance from the first prestige
 // on, null before it.
 export function shownArete(state: GameState): Num | null {
@@ -50,7 +59,7 @@ export function prestige(state: GameState): ActionResult {
   const game = state.game;
   game.arete = requireNotNaN(add(game.arete, prestigeGainOf(state)), "Arete");
   game.prestiges++;
-  if (game.board.arc === "sketch") game.board.arc = "demo";
+  if (!demoBegun(state)) game.board.arc = "demo";
   game.nous = D(0);
   game.eraNous = D(0);
   game.console.channels = {};

@@ -14,7 +14,7 @@ const NE: Cell = { q: 1, r: -1 };
 const E: Cell = { q: 1, r: 0 };
 const SW: Cell = { q: -1, r: 1 };
 
-// The Sketch board owned, Engineer Lv 8 (Formant and Noise arrived),
+// The Sketch board owned, Engineer Lv 8 (Formant and Noise long arrived),
 // Roadie and Mixer open.
 function board(): GameState {
   const s = fresh();

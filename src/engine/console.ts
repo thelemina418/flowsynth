@@ -1,4 +1,4 @@
-import { hasPrestiged } from "./era";
+import { demoBegun, hasPrestiged } from "./era";
 import { grantsOf } from "./levels";
 import { categoryOf, channelBaseOf, moduleName } from "./modules";
 import { add, D, div, floor, gt, log10, lt, lte, max, mul, pow, sub, type Num } from "./num";
@@ -337,7 +337,7 @@ export function buyFader(state: GameState, fader: FaderId, buyMax = false): Fade
 
 // Whether the Auto toggle is on the console: from Demo on.
 export function autoBuyShown(state: GameState): boolean {
-  return state.game.board.arc !== "sketch";
+  return demoBegun(state);
 }
 
 // The `setAutoBuy` action: a preference, accepted in any mode once Demo

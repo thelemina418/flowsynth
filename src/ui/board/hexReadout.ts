@@ -1,11 +1,11 @@
 import { cellKind, wallHp } from "../../engine/board";
-import { FACING_NAMES, ring, sameCell, type Cell } from "../../engine/hex";
+import { FACING_NAMES, ring, sameCell, type Cell, type Facing } from "../../engine/hex";
 import { className } from "../../engine/habits";
 import { modifierName, wallOf } from "../../engine/map";
 import { categoryName, categoryOf, moduleName, takesCharge } from "../../engine/modules";
 import { cableFrom, moduleAt } from "../../engine/placement";
 import { eq, fmtHp, fmtPercent, fmtRate, gt, mul } from "../../engine/num";
-import { legDamage, legShare } from "../../engine/cables";
+import { cableName, legCharges, legCount, legDamage, legShare } from "../../engine/cables";
 import { wallRateAt } from "../../engine/rates";
 import type { ArmRate, Board, BoardRates, EffectRate, ModulatorRate, ModuleType, OscillatorRate, OscillatorType, ReachHolds } from "../../engine/types";
 
@@ -70,7 +70,7 @@ function wallLines(board: Board, rates: BoardRates, cell: Cell): DetailLine[] {
   ];
   if (wall.modifier !== null) lines.push({ text: modifierName(wall.modifier) });
   // A Filter facing it cancels its pressure on every module (issue #70).
-  const on = rate.filtered ? " · cancelled by Filter" : rate.pressed === 0 ? "" : ` on ${modules(rate.pressed)}`;
+  const on = rate.filtered ? " · filtered" : rate.pressed === 0 ? "" : ` on ${modules(rate.pressed)}`;
   lines.push({ text: `Pressure ${fmtPercent(rate.pressure)}%${on}` });
   if (gt(rate.damage, 0)) lines.push({ text: `Taking ${fmtRate(rate.damage)}/s`, effect: true });
   return lines;
@@ -85,18 +85,18 @@ function modules(count: number): string {
 // output and the oscillators its reach charges, nearest first (issue #32),
 // or, once patched, its Patch's target (issue #33).
 function modulatorLines(board: Board, m: ModulatorRate): DetailLine[] {
-  const facing = m.facing === null ? "" : ` · facing ${FACING_NAMES[m.facing]}`;
-  const name = { text: nameLine(m.module) + facing };
+  const name = { text: facedName(m.module, m.facing) };
   const cable = cableFrom(board, m.cell);
-  if (cable?.type === "mult") {
+  if (cable && legCount(cable.type) === 2) {
     // A Mult (issue #71) names both legs' targets and what each carries.
     const legs = m.deliveries.map(({ cell, holds }) => targetName(cell, holds)).join(", ");
-    return [name, { text: `${fmtRate(m.output)} charge/s · Mult → ${legs} · ${fmtRate(mul(m.output, legShare("mult")))} each`, effect: true }];
+    return [name, { text: `${fmtRate(m.output)} charge/s · ${cableName(cable.type)} → ${legs} · ${fmtRate(mul(m.output, legShare(cable.type)))} each`, effect: true }];
   }
-  if (cable?.type === "inverter") {
+  if (cable && !legCharges(cable.type)) {
     // An Inverter (issue #72) names its wall and the damage it deals there.
     const { cell, holds } = m.deliveries[0]!;
-    return [name, { text: `${fmtRate(m.output)} charge/s · Inverter → ${targetName(cell, holds)} · ${fmtRate(mul(m.output, legDamage("inverter")))}/s`, effect: true }];
+    const dealt = mul(mul(m.output, legShare(cable.type)), legDamage(cable.type));
+    return [name, { text: `${fmtRate(m.output)} charge/s · ${cableName(cable.type)} → ${targetName(cell, holds)} · ${fmtRate(dealt)}/s`, effect: true }];
   }
   if (cable) {
     const { cell, holds } = m.deliveries[0]!;
@@ -113,8 +113,8 @@ function modulatorLines(board: Board, m: ModulatorRate): DetailLine[] {
 // shields from pressure, while it borders a wall (issue #54).
 function armLines(a: ArmRate): DetailLine[] {
   if (a.role === "guard") {
-    const effect = a.active ? `Cancels pressure on ${modules(a.shields)}` : "No wall in reach";
-    return [{ text: nameLine(a.module) }, { text: effect, effect: true }];
+    if (!a.active) return idle(nameLine(a.module), NO_WALL);
+    return [{ text: nameLine(a.module) }, { text: `Cancels pressure on ${modules(a.shields)}`, effect: true }];
   }
   // One wall by name, several by count (the Pulse, issue #73), with the
   // damage each takes.
@@ -122,10 +122,9 @@ function armLines(a: ArmRate): DetailLine[] {
   const target = a.struck.length === 1 ? wallOf(first!.cell).name : `${a.struck.length} walls`;
   // A dealing Maul names the regen it halves (issue #74).
   const halves = a.halves ? " · regen ÷2" : "";
-  const effect = first ? `${moduleName(a.module)} · ${fmtRate(first.damage)}/s → ${target}${halves}` : "No wall in reach";
-  const facing = a.facing === null ? "" : ` · facing ${FACING_NAMES[a.facing]}`;
+  const effect = first ? `${moduleName(a.module)} · ${fmtRate(first.damage)}/s → ${target}${halves}` : NO_WALL;
   return [
-    { text: nameLine(a.module) + facing },
+    { text: facedName(a.module, a.facing) },
     { text: `${fmtRate(a.chargeReceived)} charge/s received` },
     { text: effect, effect: true },
   ];
@@ -142,10 +141,10 @@ function effectLines(e: EffectRate): DetailLine[] {
     case "field":
       return [{ text: `${moduleName(e.module)} · ×${fmtRate(e.lift)} · ${e.lifted.length} in field`, effect: true }];
     case "echo":
-      if (e.from === null) return [{ text: `${nameLine(e.module)} · facing ${FACING_NAMES[e.facing]}` }, { text: "No modulator behind", effect: true }];
+      if (e.from === null) return idle(facedName(e.module, e.facing), "No modulator behind");
       return [{ text: `${moduleName(e.module)} · ${fmtRate(e.copy)} charge/s → ${landingName(e.landing, e.holds)}`, effect: true }];
     case "filter":
-      if (!e.facesWall) return [{ text: `${nameLine(e.module)} · facing ${FACING_NAMES[e.facing]}` }, { text: "No wall in reach", effect: true }];
+      if (!e.facesWall) return idle(facedName(e.module, e.facing), NO_WALL);
       return [{ text: `${moduleName(e.module)} · ${wallOf(e.faces).name} · ${e.relieved} relieved`, effect: true }];
   }
 }
@@ -169,6 +168,18 @@ function targetName(cell: Cell, holds: ReachHolds): string {
 
 function nameLine(module: ModuleType): string {
   return `${moduleName(module)} · ${categoryName(categoryOf(module))}`;
+}
+
+// The name line with its facing in compass words, for a module that has one.
+function facedName(module: ModuleType, facing: Facing | null): string {
+  return facing === null ? nameLine(module) : `${nameLine(module)} · facing ${FACING_NAMES[facing]}`;
+}
+
+// What a module with nothing to act on says, under its name line.
+const NO_WALL = "No wall in reach";
+
+function idle(name: string, effect: string): DetailLine[] {
+  return [{ text: name }, { text: effect, effect: true }];
 }
 
 function oscillatorLines(o: OscillatorRate): DetailLine[] {
