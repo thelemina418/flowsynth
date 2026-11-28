@@ -3,7 +3,7 @@ import { prestigeIsGoal } from "./goal";
 import { grantsOf } from "./levels";
 import { modifierName } from "./map";
 import { gt } from "./num";
-import type { CableType, EncyclopediaState, EntryId, GameState, OscillatorType } from "./types";
+import type { CableType, EncyclopediaState, EntryId, GameState, ModuleType } from "./types";
 
 export type { EntryId };
 
@@ -37,7 +37,7 @@ export function lineText(line: Line): string {
   return typeof line === "string" ? line : line.text;
 }
 
-const arrived = (module: OscillatorType) => (s: GameState) => grantsOf(s).arrived.includes(module);
+const arrived = (module: ModuleType) => (s: GameState) => grantsOf(s).arrived.includes(module);
 const cableArrived = (cable: CableType) => (s: GameState) => grantsOf(s).arrivedCables.includes(cable);
 
 export const ENTRIES: readonly AuthoredEntry[] = [
@@ -139,6 +139,7 @@ export const ENTRIES: readonly AuthoredEntry[] = [
       "Effects make no ν and no charge · any open cell",
       "Reverb · ×1.2 on every module beside it",
       "Two fields on one module · the strongest counts",
+      { text: "Delay · copies the modulator behind it 2 cells ahead", when: arrived("delay") },
     ],
     revealed: (s) => s.game.openClasses.includes("mixer"),
   },

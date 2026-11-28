@@ -252,8 +252,8 @@ export type ModulatorType = "flywheel" | "pulsewell";
 export type ArmType = "blade" | "guardPlate";
 
 // The Effect types (mechanics-sketch.md, Effects): Mixer's Reverb (issue
-// #68). Delay and Filter are chunk 07's later tickets.
-export type EffectType = "reverb";
+// #68) and Delay (issue #69). Filter is a later chunk 07 ticket.
+export type EffectType = "reverb" | "delay";
 
 // Every module type.
 export type ModuleType = OscillatorType | ModulatorType | ArmType | EffectType;
@@ -414,7 +414,24 @@ export interface FieldRate {
   lifted: Cell[];
 }
 
-export type EffectRate = FieldRate;
+// An echo (the Delay, issue #69): the modulator on `source` (the cell
+// behind it) copied onto `landing` (2 steps ahead) as `copy` charge/s,
+// its full output × the Delay's channel × the Effects bus. `from` is null
+// and `copy` 0 when no modulator sits behind it. `holds` is what the
+// landing cell holds, as a delivery reads it.
+export interface EchoRate {
+  cell: Cell;
+  role: "echo";
+  module: EffectType;
+  facing: Facing;
+  source: Cell;
+  from: ModulatorType | null;
+  landing: Cell;
+  holds: ReachHolds;
+  copy: Num;
+}
+
+export type EffectRate = FieldRate | EchoRate;
 
 // The board's rates (issue #26): one pure computation of the layout and
 // the credited Producer time, cached on the game state. Recomputed after

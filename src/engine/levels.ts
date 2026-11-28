@@ -94,9 +94,8 @@ const LADDERS: Record<HabitClass, Ladder> = {
   roadie: { start: [{ kind: "type", module: "blade" }, ARM], levels: [ARM, { kind: "type", module: "guardPlate" }], after: () => ARM },
   // Lv 0 the Reverb and 1 Effect, Lv 1 +1 Effect, Lv 2 the Delay, Lv 3
   // +1, Lv 4 the Filter, then +1 Effect each (issue #68, improvised). The
-  // Delay (#69) and the Filter (#70) land in their own tickets: until
-  // then their milestone levels grant nothing.
-  mixer: { start: [{ kind: "type", module: "reverb" }, EFFECT], levels: [EFFECT, null, EFFECT, null], after: () => EFFECT },
+  // Filter (#70) lands in its own ticket: until then Lv 4 grants nothing.
+  mixer: { start: [{ kind: "type", module: "reverb" }, EFFECT], levels: [EFFECT, { kind: "type", module: "delay" }, EFFECT, null], after: () => EFFECT },
 };
 
 // Everything Lv `level` (≥ 1) grants: its own grant, then what arrives

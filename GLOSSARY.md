@@ -40,6 +40,10 @@ _Avoid_: Booster, infusor, buff
 The 6 neighbours of a Reverb. Every oscillator, modulator and striking Arm in a field is lifted: its ν, charge output or damage is multiplied by the field's lift (×1.2 at level 0). A module in two fields takes the strongest, never a product. Walls, empty cells and other Effects are never lifted.
 _Avoid_: Aura, buff, area
 
+**Copy**:
+What a Delay lands on the cell 2 steps ahead of it: the full output of the modulator directly behind it (opposite its facing), × the Delay's channel and the Effects bus, on top of that modulator's own reach or cable. A copy is delivered like any other charge (to an oscillator or a striking Arm, or as damage at 1:1 to a wall that isn't `Only Arm damage`) and is wasted on an empty or dark cell. A copy is never a source, so a Delay behind a Delay copies nothing.
+_Avoid_: Echo (as the noun; `echo` is the role's code name), relay, mirror
+
 **Arm**:
 A category of combat modules that work only from cells bordering a wall.
 _Avoid_: Weapon (as the category name), creature, gear
