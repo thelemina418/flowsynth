@@ -102,3 +102,14 @@ An Arm must sit on a cell that borders a wall. If it doesn't, it does nothing an
 - Away time is reconciled by the existing trust accounting and honesty report (ADR-0019).
 - A session with at least 10 credited minutes banks a breather. At most one is held, and a newer one replaces it. Starting a flow session does not consume it.
 - Breather length is credited time ÷ 5, from a 5-minute minimum to a 15-minute maximum. During it the board runs ×2 and breather oscillators wake. Walls take double damage, and their regen doesn't double. It pays out only if completed, and its result appears the next time the app is opened.
+
+## Demo
+
+### Cables (Producer)
+
+| Type | Arrives | Carries | Rules |
+|---|---|---|---|
+| Mult | Alongside Producer Lv 6's Modulator | 0.6 × the modulator's output on each of two legs, delivered like a Patch (charge to an oscillator or a striking Arm, damage at 1:1 to a wall) | One cable allowance. Each leg obeys the cable rules (length 3, no crossing another cable, no dark cell, no `Only Arm damage` wall). The two legs share a jack and never count as crossing each other. Both legs on one cell is refused. Replaces the modulator's reach, like a Patch |
+
+- Either leg is re-aimed on its own (its own plug); unplugging removes both.
+- **Grants alongside a level.** A class level can bring a type or a cable type *alongside* its own grant (+1 allowance, or a type). New arrivals never take a level's place, so the ladder doesn't shift and a save at a high level never loses allowance it has placed. The Mult is the first; later Demo types use the same form.

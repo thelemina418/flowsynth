@@ -48,7 +48,7 @@ _Avoid_: Wire, spacer, conduit, connector, link
 A cable that carries a modulator's charge to one module, in place of that output's fixed reach.
 
 **Mult**:
-A cable that splits one output to two targets at reduced strength.
+A cable that splits one output to two targets at reduced strength: each leg carries 0.6 × the output. It arrives alongside Producer Lv 6 and uses one cable allowance.
 
 **Inverter**:
 A cable that turns a modulator's output against a wall.
