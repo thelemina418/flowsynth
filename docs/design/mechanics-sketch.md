@@ -63,11 +63,13 @@ An Arm must sit on a cell that borders a wall. If it doesn't, it does nothing an
 | Basalt | ring 1 | 6e3 | 1 | 8% |
 | Flint | ring 1–2 | 6e4 | 10 | 10% |
 | Schist | ring 2 | 3e6 | 15 | 12% |
-| Gneiss | ring 2–3 | 3e7 | 2e3 | 15% |
-| Obsidian | ring 3 | 1e9 | 5e4 | 20% |
+| Gneiss | ring 2–3 | 3e7 | 500 | 15% |
+| Obsidian | ring 3 | 2.2e7 | 1e4 | 20% |
 | Granite | ring 3–4 | 1e11 | 3e6 | 25% |
 | Quartz | ring 4 | 1e13 | 2e8 | 30% |
 | Corundum | ring 4–5 | 1e16 | 1e11 | 40% |
+
+- Gneiss and Obsidian were tuned by the pace runner in chunk 07 (issue #77), from 3e7 / 2e3 and 1e9 / 5e4. Demo eras end every 2.5–3.3 h and each prestige zeroes the faders that feed a fight, so a Demo wall has to fall inside one era's fight. Obsidian's HP is now below Gneiss's: its 1e4 regen is what makes it the harder wall, beyond a Blade's reach until the Maul (25×, halving the regen to 5e3) arrives.
 
 - Damage and regen apply only during flow and breathers. Nothing happens to a wall in upgrade mode.
 - Pressure from several walls on one module stacks additively, capped at 60%.
@@ -79,7 +81,7 @@ An Arm must sit on a cell that borders a wall. If it doesn't, it does nothing an
 - **Channel faders**: one per type the player has. Each level multiplies that type's output (ν for oscillators, charge for modulators, damage for Arms) by ×1.1.
 - **Bus faders**: one per category. Each level multiplies the whole category by ×1.05.
 - Tuned by the pace runner (issue #64): channel ×1.25 and bus ×1.1 made era ν grow faster than the square of the era's hours, so Arete per hour (`sqrt` of era ν) never stopped rising and no second era ended; with the Guard Plate's fader stacked on an oscillator's own, ν diverged within hours. At ×1.1 and ×1.05 an era's growth settles under that, and an era ends soon after its first Arete.
-- Cost is `base × 1.6^level`. Channel bases: Sine 10, Triangle 15, Flywheel 25, Square 200, Saw 1 500, Release 10 000, Pulsewell 2 000, Blade 500, Guard Plate 3 000, Reverb 5 000, Delay 20 000, Filter 20 000, Formant 40 000, Noise 300 000. Bus bases: 5 000 for each category, Effects included (it shows once Mixer opens, between Modulators and Arms).
+- Cost is `base × 1.6^level`. Channel bases: Sine 10, Triangle 15, Flywheel 25, Square 200, Saw 1 500, Release 10 000, Pulsewell 2 000, Blade 500, Guard Plate 3 000, Striker 8 000, Pulse 20 000, Maul 60 000, Reverb 5 000, Delay 20 000, Filter 20 000, Formant 40 000, Noise 300 000. Bus bases: 5 000 for each category, Effects included (it shows once Mixer opens, between Modulators and Arms).
 - The Reverb's fader: each level multiplies the field's extra lift (0.2) by ×1.1, so level 1 lifts ×1.22.
 - The Release's fader raises its breather ν only; its flow ν stays 0.
 - The Guard Plate's fader: each level multiplies the ν of the oscillators an active Plate shields (beside it, and pressed by a wall but for the Plate) by ×1.1. A shielded oscillator takes the strongest guarding neighbour's multiplier, never a product.
