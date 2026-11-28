@@ -5,6 +5,7 @@ import { entriesOf } from "./encyclopedia";
 import { grantsOf } from "./levels";
 import { deserialize, serialize } from "./save";
 import { SCHIST_CELL } from "./map";
+import { wallRateAt } from "./rates";
 import type { Cell } from "./hex";
 import type { EchoRate, GameState, ModuleType, StrikeRate } from "./types";
 
@@ -193,6 +194,29 @@ describe("a Delay's copy onto a Blade", () => {
     const blade = s.game.rates.arms[0] as StrikeRate;
     expect(blade.chargeReceived.toNumber()).toBeCloseTo(1, 12);
     expect(blade.damage.toNumber()).toBeCloseTo(10, 12);
+  });
+});
+
+describe("a Delay's copy onto a Maul", () => {
+  it("is charge the Maul strikes with at 25 ×, halving the faced wall's regen", () => {
+    // The Blade case's layout with a Maul (Roadie Lv 6, issue #74) on
+    // (1,−1) facing the Flint (2,−2).
+    const FAR = { q: -2, r: 2 };
+    const FLINT = { q: 2, r: -2 };
+    const s = mixer(1.5, [SHALE, FAR]);
+    openRoadie(s);
+    s.records.classCredit.roadie = 12 * HOUR;
+    const unstruck = wallRateAt(s.game.rates, FLINT).regen;
+    place(s, "flywheel", FAR);
+    place(s, "delay", SHALE);
+    place(s, "maul", NE);
+    const maul = s.game.rates.arms.find((a) => same(a.cell, NE)) as StrikeRate;
+    expect(maul.chargeReceived.toNumber()).toBeCloseTo(1, 12);
+    expect(maul.damage.toNumber()).toBeCloseTo(25, 12);
+    expect(maul.halves).toBe(true);
+    const flint = wallRateAt(s.game.rates, FLINT);
+    expect(flint.damage.toNumber()).toBeCloseTo(25, 12);
+    expect(flint.regen.toNumber()).toBeCloseTo(unstruck.toNumber() / 2, 12);
   });
 });
 
