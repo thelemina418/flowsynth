@@ -47,6 +47,7 @@ export function unplacedOf(state: GameState): Record<ModuleCategory, number> {
     oscillator: Math.max(0, allowance.oscillator - placedCount(board, "oscillator")),
     modulator: Math.max(0, allowance.modulator - placedCount(board, "modulator")),
     arm: Math.max(0, allowance.arm - placedCount(board, "arm")),
+    effect: Math.max(0, allowance.effect - placedCount(board, "effect")),
   };
 }
 

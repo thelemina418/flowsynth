@@ -3,10 +3,10 @@ import { normalizeIntentions } from "./intentions";
 import { normalizeHabitColor } from "./habits";
 import { SAVE_VERSION } from "./constants";
 import { D, fromSave, gte, isNum, lte, NumFault, toSave, type Num } from "./num";
-import { ARCS, cellKind, openingBoard } from "./board";
-import { wallAt } from "./map";
+import { ARCS, cellKind, isOpen, openingBoard } from "./board";
+import { SCHIST_CELL, wallAt } from "./map";
 import { cellKey, isFacing, LIFETIME_RADIUS, ring, type Cell } from "./hex";
-import { channelBaseOf, hasFacing, isModuleCategory, isModuleType } from "./modules";
+import { channelBaseOf, hasFacing, isEffect, isModuleCategory, isModuleType } from "./modules";
 import { isCableType, newCableRefusal, type CableRoom } from "./cables";
 import { grantsOf } from "./levels";
 import { emptyEncyclopedia, isEntryId, revealEntries } from "./encyclopedia";
@@ -417,10 +417,16 @@ function readNested(records: Record<string, unknown>, game: Record<string, unkno
   const openClasses = Array.isArray(game.openClasses)
     ? game.openClasses.map(readClass).filter((c): c is HabitClass => c !== null)
     : fresh.game.openClasses;
+  // A board with the marked Schist conquered has Mixer open (issue #68),
+  // so a conquest from before Mixer existed still counts.
+  if (!openClasses.includes("mixer") && isOpen(board, SCHIST_CELL)) openClasses.push("mixer");
   // The allowance and arrived types are derived from class credit (issue
   // #38): a saved `allowance`, `arrived`, `cableAllowance` or
   // `arrivedCables` is ignored.
-  const { cableAllowance, arrivedCables } = grantsOf({ records: { ...fresh.records, classCredit }, game: { ...fresh.game, openClasses } });
+  const { cableAllowance, arrivedCables, arrived } = grantsOf({ records: { ...fresh.records, classCredit }, game: { ...fresh.game, openClasses } });
+  // An Effect whose type hasn't arrived (Mixer isn't open) returns to
+  // unplaced, as a live placement would refuse it (issue #68).
+  board.placements = board.placements.filter((p) => !isEffect(p.module) || arrived.includes(p.module));
   board.cables = readCables(isRecord(game.board) ? game.board.cables : undefined, { board, cableAllowance, arrivedCables });
   const console = readConsole(game.console);
   const nous = readLostable(game.nous);

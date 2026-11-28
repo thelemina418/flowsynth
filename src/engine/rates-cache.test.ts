@@ -222,6 +222,20 @@ describe("recomputing the board's rates", () => {
     expect(isOpen(s.game.board, { q: 0, r: -1 })).toBe(true);
   });
 
+  it("recomputes once for a Reverb placement, and never for a refused one (issue #68)", () => {
+    const s = acceptanceLayout();
+    s.game.board.open.push({ q: -1, r: 1 }, { q: -2, r: 1 });
+    s.game.openClasses.push("mixer");
+    counted.mockClear();
+    applyIn(s, { type: "placeModule", module: "reverb", cell: { q: -1, r: 1 } });
+    expect(counted).toHaveBeenCalledTimes(1);
+    expect(s.game.rates.effects).toHaveLength(1);
+    counted.mockClear();
+    // Mixer Lv 0 allows 1 Effect.
+    applyIn(s, { type: "placeModule", module: "reverb", cell: { q: -2, r: 1 } });
+    expect(counted).not.toHaveBeenCalled();
+  });
+
   it("recomputes once for a fader purchase or a max purchase, and never for a refused one (issue #58)", () => {
     const s = acceptanceLayout();
     s.game.nous = D(60);

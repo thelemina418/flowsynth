@@ -540,3 +540,18 @@ DRY 27.2h–250.0h: 222.8h with no new milestone
 
 - **Guard Plate shielding is the Plate's channel alone.** The Arms bus multiplies every Blade's damage, as the spec says, but no longer the Plate's shielding (`rates.ts`). A shielded oscillator's path is now S^0.51, not S^0.61, so the latent divergence noted above is weaker. `npm run pace` was re-run afterwards: every headline number is unchanged (first prestige 9.2 h, eras 2–3 at 4.2 h, marked Schist 6.3 h, era 24 open at 138.3 h, era ν 1.03e15). So the Arms bus on shielding never moved the runner. No number was retuned.
 - **Smaller fixes.** The console is drawn read-only beneath the breather's calm screen. The prestige confirmation shows its `Prestige` title and the spec's `Resets   ν · fader levels` / `Keeps   …` columns. The Hex detail's faders figure joins the legs line as `×N faders`. Fader levels are written in the ν number format, and every readout reserves room for an uncapped level and an uncapped Drive's Arete cost. The Arete lane reserves the ν lane's figure width.
+
+## Chunk 07: Demo
+
+Issues #67–#77 (parent #66), on `integration/spec-07-demo`.
+
+### Built
+
+- **Mixer opens, and the Reverb (#68).** The conquest that makes the marked Schist an open cell opens Mixer (`openMixer` in `conquest.ts`), and the save reader opens it the same way, so a chunk-06 save with the Schist conquered loads with Mixer open. `ModuleCategory` gains `effect`. An Effect is a catalogue row with an `effect` capability keyed by role (`modules.ts`); the rates, the Hex detail and the board branch on the role, never the type. `BoardRates.effects` holds one `EffectRate` per placed Effect, a union discriminated by role. The Reverb is the `field` role: its 6 neighbours holding an oscillator, a modulator or a striking Arm are lifted by `1 + 0.2 × channel × bus`, the strongest field winning. Fields are computed first in the pass, and the lift multiplies modulator output (before deliveries), strike damage and oscillator ν (the new `reverb` leg). The tray gains an `Effects <n>` group, the console a Reverb channel (5e3) and an Effects bus (between Modulators and Arms), and the Encyclopedia an `effects` entry and `Mixer · Effects`. A selected Reverb draws a dashed field outline. Its Hex detail reads `Reverb · ×1.2 · 2 in field`.
+
+### Improvised
+
+- **Effect hue and glyph (#68).** The retired booster cyan `#1f95b5`, as the spec proposed. The Reverb's glyph is a source with two rings of echo either side.
+- **Mixer Lv 2 and Lv 4 grant nothing yet (#68).** They're the Delay's and Filter's milestones, which land in #69 and #70. The +1 Effect levels (1, 3, 5+) are in place, so those tickets swap a `null` for a type grant without moving any allowance.
+- **The Hex detail of a Reverb is one line (#68).** It's the spec's `name · number · effect` line verbatim, with no separate `Reverb · Effect` name line: the hue and glyph carry the category.
+- **An Effect whose type hasn't arrived is dropped on load (#68)**, before cables are read.
