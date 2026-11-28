@@ -7,7 +7,7 @@ import { cableFrom, moduleAt } from "../../engine/placement";
 import { eq, fmtHp, fmtPercent, fmtRate, gt, mul } from "../../engine/num";
 import { legDamage, legShare } from "../../engine/cables";
 import { wallRateAt } from "../../engine/rates";
-import type { ArmRate, Board, BoardRates, ModulatorRate, ModuleType, OscillatorRate, OscillatorType, ReachHolds } from "../../engine/types";
+import type { ArmRate, Board, BoardRates, EffectRate, ModulatorRate, ModuleType, OscillatorRate, OscillatorType, ReachHolds } from "../../engine/types";
 
 // The Hex detail's readout (issue #27; philosophy.md, Words rule 2): the
 // full readout of one clicked cell, in `name · number · effect` lines. It
@@ -44,6 +44,8 @@ export function hexDetail(board: Board, rates: BoardRates, cell: Cell): DetailLi
   if (modulator) return modulatorLines(board, modulator);
   const arm = rates.arms.find((a) => sameCell(a.cell, cell));
   if (arm) return armLines(arm);
+  const effect = rates.effects.find((e) => sameCell(e.cell, cell));
+  if (effect) return effectLines(effect);
   const placed = moduleAt(board, cell);
   if (!placed) return [{ text: "Open cell" }];
   return [{ text: nameLine(placed.module) }];
@@ -118,6 +120,15 @@ function armLines(a: ArmRate): DetailLine[] {
   ];
 }
 
+// An Effect reads by its role (issue #68), as one `name · number ·
+// effect` line. A field names its lift and how many modules it lifts.
+function effectLines(e: EffectRate): DetailLine[] {
+  switch (e.role) {
+    case "field":
+      return [{ text: `${moduleName(e.module)} · ×${fmtRate(e.lift)} · ${e.lifted.length} in field`, effect: true }];
+  }
+}
+
 // A Patch's target: an open cell, a module, or a wall by its name (issue
 // #34). A dark cell is refused as a target.
 function targetName(cell: Cell, holds: ReachHolds): string {
@@ -154,6 +165,8 @@ function oscillatorLines(o: OscillatorRate): DetailLine[] {
   if (gt(o.chargeReceived, 0)) legs.push(`×${fmtRate(o.charge)} charge`);
   // What the console raises it by, while that isn't ×1 (issue #58).
   if (!eq(o.faders, 1)) legs.push(`×${fmtRate(o.faders)} faders`);
+  // The strongest Reverb field it stands in, while there is one (#68).
+  if (!eq(o.reverb, 1)) legs.push(`×${fmtRate(o.reverb)} reverb`);
   if (gt(o.pressure, 0)) legs.push(`−${fmtPercent(o.pressure)}% pressure`);
   if (legs.length > 1) lines.push({ text: legs.join(" · ") });
   lines.push({ text: `${fmtRate(o.rate)} ν/s` });

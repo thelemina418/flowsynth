@@ -173,6 +173,10 @@
    pointer as a Flywheel, and no jack. */
 .module[data-category="arm"] .module-face { stroke: var(--hue-arm); }
 
+/* An Effect (issue #68): the Effect hue. A Reverb has no facing and no
+   jack. */
+.module[data-category="effect"] .module-face { stroke: var(--hue-effect); }
+
 .module-pointer {
   fill: var(--ink);
   stroke: var(--panel-deep);
@@ -255,6 +259,18 @@
   stroke-width: 1.6;
   stroke-linejoin: round;
   filter: drop-shadow(0 1px 0 var(--panel-deep));
+}
+
+/* A selected Reverb's field (issue #68): a quiet dashed ring round its 6
+   neighbours in the Effect hue. Static, so reduced motion needs nothing. */
+.field {
+  fill: none;
+  stroke: var(--hue-effect);
+  stroke-width: 1.2;
+  stroke-dasharray: 4 3;
+  stroke-opacity: 0.8;
+  stroke-linejoin: round;
+  pointer-events: none;
 }
 
 .resonance[data-pulse] { animation: resonance-pulse 3.2s ease-in-out infinite; }

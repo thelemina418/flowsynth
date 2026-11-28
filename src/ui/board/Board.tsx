@@ -6,6 +6,7 @@ import {
   corners,
   LIFETIME_RADIUS,
   lifetimeCells,
+  neighbours,
   ring,
   sameCell,
   screenNeighbour,
@@ -23,7 +24,7 @@ import { startDrag } from "./drag";
 import { Cords, type Aim } from "./Cords";
 import { ModuleFace } from "./ModuleFace";
 import type { Placing, Target } from "./placing";
-import { Resonances } from "./Resonances";
+import { outlinePath, Resonances } from "./Resonances";
 import { round } from "./svg";
 
 // The board (spec chunk 02, issue #24): the lifetime board drawn as
@@ -271,6 +272,9 @@ export function Board({ board, rates, flowing, placing, inspected, onCell, onPlu
   const shown = pick?.from === "cell" ? pick.cell : inspected;
   const modulator = shown ? rates.modulators.find((m) => sameCell(m.cell, shown)) : undefined;
   const reach = new Set(modulator?.deliveries.map((d) => cellKey(d.cell)));
+  // A Reverb there outlines its field, its 6 neighbours, quietly and only
+  // while selected (issue #68): calm by default.
+  const field = shown ? rates.effects.find((e) => e.role === "field" && sameCell(e.cell, shown)) : undefined;
   const onKeyDown = (event: KeyboardEvent) => {
     const direction = ARROWS[event.key];
     const from = event.target instanceof Element ? event.target.closest("[data-cell]")?.getAttribute("data-cell") : null;
@@ -321,6 +325,15 @@ export function Board({ board, rates, flowing, placing, inspected, onCell, onPlu
         onDrop={onDrop}
       />
       <Outlines reach={reach} targets={targets} picked={picked} />
+      {field && (
+        <path
+          class="field"
+          aria-hidden="true"
+          data-field={cellKey(field.cell)}
+          data-category="effect"
+          d={outlinePath(neighbours(field.cell).filter((n) => ring(n) <= LIFETIME_RADIUS), SIZE)}
+        />
+      )}
       <Resonances rates={rates} flowing={flowing} size={SIZE} />
     </svg>
   );
