@@ -79,7 +79,7 @@ An Arm must sit on a cell that borders a wall. If it doesn't, it does nothing an
 - **Channel faders**: one per type the player has. Each level multiplies that type's output (ν for oscillators, charge for modulators, damage for Arms) by ×1.1.
 - **Bus faders**: one per category. Each level multiplies the whole category by ×1.05.
 - Tuned by the pace runner (issue #64): channel ×1.25 and bus ×1.1 made era ν grow faster than the square of the era's hours, so Arete per hour (`sqrt` of era ν) never stopped rising and no second era ended; with the Guard Plate's fader stacked on an oscillator's own, ν diverged within hours. At ×1.1 and ×1.05 an era's growth settles under that, and an era ends soon after its first Arete.
-- Cost is `base × 1.6^level`. Channel bases: Sine 10, Triangle 15, Flywheel 25, Square 200, Saw 1 500, Release 10 000, Pulsewell 2 000, Blade 500, Guard Plate 3 000, Reverb 5 000, Filter 20 000, Formant 40 000, Noise 300 000. Bus bases: 5 000 for each category, Effects included (it shows once Mixer opens, between Modulators and Arms).
+- Cost is `base × 1.6^level`. Channel bases: Sine 10, Triangle 15, Flywheel 25, Square 200, Saw 1 500, Release 10 000, Pulsewell 2 000, Blade 500, Guard Plate 3 000, Reverb 5 000, Delay 20 000, Filter 20 000, Formant 40 000, Noise 300 000. Bus bases: 5 000 for each category, Effects included (it shows once Mixer opens, between Modulators and Arms).
 - The Reverb's fader: each level multiplies the field's extra lift (0.2) by ×1.1, so level 1 lifts ×1.22.
 - The Release's fader raises its breather ν only; its flow ν stays 0.
 - The Guard Plate's fader: each level multiplies the ν of the oscillators an active Plate shields (beside it, and pressed by a wall but for the Plate) by ×1.1. A shielded oscillator takes the strongest guarding neighbour's multiplier, never a product.
@@ -143,13 +143,15 @@ Mixer opens when a conquest makes the marked Schist an open cell, which can be i
 | Type | Arrives | Effect |
 |---|---|---|
 | Reverb | Mixer Lv 0 | No facing. Lifts every oscillator, modulator and striking Arm among its 6 neighbours (its **field**) by `1 + 0.2 × channel(reverb) × bus(effect)`, ×1.2 at level 0 |
+| Delay | Mixer Lv 2 | Faced, turned in upgrade mode. When the cell behind it (opposite its facing) holds a modulator, the cell 2 steps ahead gets a **copy**: that modulator's full output (after faders and field) × `channel(delay) × bus(effect)`, on top of its own reach or cable |
 | Filter | Mixer Lv 4 | Faces one bordering cell. When it's a wall, that wall presses on no module: its pressure leaves every bordering module's sum (the rest still add up and are capped at 60%), and its `pressed` count reads 0. `Pressure ×2` is cancelled outright. Facing anything else it does nothing (`No wall in reach`) |
 
-- **Ladder (improvised):** Lv 0 the Reverb and 1 Effect allowance, Lv 1 +1 Effect, Lv 2 the Delay, Lv 3 +1, Lv 4 the Filter, then +1 Effect each. Until the Delay lands, Lv 2 grants nothing.
+- **Ladder (improvised):** Lv 0 the Reverb and 1 Effect allowance, Lv 1 +1 Effect, Lv 2 the Delay, Lv 3 +1, Lv 4 the Filter, then +1 Effect each.
+- **A Delay's copy** is a delivery like a Patch leg: charge to an oscillator or a striking Arm, damage at 1:1 to a wall (none to an `Only Arm damage` wall), wasted on an empty or dark cell. Copies are never sources: only a placed modulator behind a Delay is copied, so a Delay behind a Delay copies nothing. With no modulator behind, the Delay is idle (`No modulator behind`). The board draws a dotted Effect-hue line from the source to the landing cell while it copies; the Hex detail reads `Delay · 1.0 charge/s → Triangle` (a wall by name, `Open cell`, or `Dark cell`).
 - **The Filter's fader** (channel base 2e4): each oscillator a Filter relieves (one bordering the wall it faces) has its ν × `channel(filter)`, the strongest relieving Filter's, never a product. The channel alone: the Effects bus doesn't reach it (as the Guard Plate's shielding ignores the Arms bus). What a Filter relieves doesn't look at Guard Plates, so an oscillator both shielded and relieved takes both channels. Wall HP, regen and modifier are never touched. The wall's Hex detail reads `Pressure 16% · cancelled by Filter`; the Filter's reads `Filter · Basalt · 1 relieved`. The board draws the edge the Filter shares with its wall in the Effect hue, always (it's state, not a selection).
 - The lift multiplies an oscillator's ν (its `reverb` leg, flow and breather), a modulator's output before its deliveries (so reach, Patches, each Mult leg's 0.6 share and wall damage all see it), and a striking Arm's damage. A guarding Arm, a wall, an empty cell and another Effect are never lifted.
 - A module in two fields takes the strongest lift, never a product (as the Guard Plate's shielding).
-- The rates compute fields first, then modulators × lift, then Arms, then oscillators.
+- The rates compute fields first, then modulators × lift, then the Delays' copies, then Arms, then oscillators.
 
 ### Arms (Roadie)
 

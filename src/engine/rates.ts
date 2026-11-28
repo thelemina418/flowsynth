@@ -148,6 +148,15 @@ function effectRates(board: Board, console: ConsoleState): { effects: EffectRate
         effects.push({ cell, role: "field", module, lift, lifted });
         break;
       }
+      case "echo": {
+        // Its geometry only: the copy needs the modulators' outputs, so
+        // `echoCopies` fills it after the modulator pass (issue #69).
+        const facing = placement.facing ?? 0;
+        const source = addCell(cell, DIRECTIONS[(facing + 3) % 6]!);
+        const landing = Array.from({ length: spec.steps }).reduce<Cell>((at) => addCell(at, DIRECTIONS[facing]!), cell);
+        effects.push({ cell, role: "echo", module, facing, source, from: null, landing, holds: holdsAt(board, landing), copy: D(0) });
+        break;
+      }
       case "filter": {
         // It relieves the oscillators bordering the wall it faces, which
         // that wall would press on but for it; its channel alone (the
@@ -167,8 +176,36 @@ function effectRates(board: Board, console: ConsoleState): { effects: EffectRate
   return { effects, lifts, filtered: filteredWalls(effects), relief };
 }
 
+// The Delays' copies (issue #69), once every modulator's output is known:
+// a modulator behind an echo lands its full output × the Delay's channel
+// × the Effects bus on the landing cell, as one more delivery: charge to
+// a cell that takes it, damage at 1:1 to a wall that isn't `Only Arm
+// damage`, nothing elsewhere. Copies are never sources, so only a placed
+// modulator behind it counts.
+function echoCopies(
+  effects: readonly EffectRate[],
+  modulators: readonly ModulatorRate[],
+  console: ConsoleState,
+  received: Map<string, Num>,
+  damage: Map<string, { cell: Cell; damage: Num }>,
+): EffectRate[] {
+  return effects.map((effect) => {
+    if (effect.role !== "echo") return effect;
+    const behind = modulators.find((m) => sameCell(m.cell, effect.source));
+    if (!behind) return effect;
+    const copy = mul(behind.output, faderMultiplier(console, effect.module));
+    const key = cellKey(effect.landing);
+    if (effect.holds === "wall" && wallOf(effect.landing).modifier !== "armOnly") {
+      const wall = damage.get(key) ?? { cell: effect.landing, damage: D(0) };
+      damage.set(key, { ...wall, damage: add(wall.damage, copy) });
+    }
+    if (takesCharge(effect.holds)) received.set(key, add(received.get(key) ?? 0, copy));
+    return { ...effect, from: behind.module, copy };
+  });
+}
+
 export function computeBoardRates(board: Board, producerSeconds: number, console: ConsoleState = emptyConsole()): BoardRates {
-  const { effects, lifts, filtered, relief } = effectRates(board, console);
+  const { effects: placed, lifts, filtered, relief } = effectRates(board, console);
   const liftOn = (cell: Cell): Num => lifts.get(cellKey(cell)) ?? D(1);
   // Every module in a reach (or at a Patch's target) receives the full
   // output; only an oscillator or a Blade takes anything from it, and
@@ -213,6 +250,8 @@ export function computeBoardRates(board: Board, producerSeconds: number, console
       deliveries,
     });
   }
+  // The Delays' copies land before the Arms read their charge (issue #69).
+  const effects = echoCopies(placed, modulators, console, received, damage);
   // Arms (issue #53): a striking Arm deals its damage per charge × its
   // charge to each wall it strikes, by its capability (modules.ts,
   // Strike; issue #73): the faced cell when that is a wall (the Blade,

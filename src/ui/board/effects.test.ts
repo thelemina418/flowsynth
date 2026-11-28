@@ -2,10 +2,11 @@
 import { h, render } from "preact";
 import { act } from "preact/test-utils";
 import { afterEach, describe, expect, it } from "vitest";
-import { ownCells } from "../../engine/fixtures";
+import { applyIn, fresh, ownCells } from "../../engine/fixtures";
 import { SCHIST_CELL } from "../../engine/map";
 import { createInitialState } from "../../engine/state";
-import type { GameState } from "../../engine/types";
+import type { Cell } from "../../engine/hex";
+import type { GameState, ModuleType } from "../../engine/types";
 import { memorySaveStorage } from "../shared-save";
 import { App } from "../shell/App";
 import { Shell } from "../shell/shell";
@@ -119,5 +120,51 @@ describe("a placed Reverb", () => {
     click(cell("0,0"));
     // Shale is owned, so Basalt (−1,0) ×2 and Basalt (0,−1) press 24%.
     expect(lines()).toContain("1.0 ν/s base · ×1.2 reverb · −24% pressure");
+  });
+});
+
+describe("a placed Delay (issue #69)", () => {
+  // Mixer at Lv 2 and (2,−2) owned: a Flywheel on Shale facing NE, a
+  // Delay at the centre facing NE, a Triangle 2 steps ahead on (2,−2).
+  function relayed(): GameState {
+    const s = fresh();
+    s.records.sessionsCompleted = 1;
+    ownCells(s, [{ q: -1, r: 1 }, SCHIST_CELL, { q: 2, r: -2 }]);
+    s.game.openClasses.push("mixer");
+    s.records.classCredit.mixer = 1.5 * 3600;
+    const placements: [ModuleType, Cell][] = [["flywheel", { q: -1, r: 1 }], ["triangle", { q: 2, r: -2 }], ["delay", { q: 0, r: 0 }]];
+    for (const [module, at] of placements) expect(applyIn(s, { type: "placeModule", module, cell: at }).ok).toBe(true);
+    return s;
+  }
+  const echo = () => host.querySelector("[data-echo]");
+
+  it("wears the Effect category and its glyph, with a facing pointer and no jack", () => {
+    mount(relayed());
+    const face = cell("0,0").querySelector('[data-module="delay"]')!;
+    expect(face.getAttribute("data-category")).toBe("effect");
+    expect(face.querySelector('[data-glyph="delay"]')).not.toBeNull();
+    expect(cell("0,0").querySelector("[data-facing]")).not.toBeNull();
+    expect(face.querySelector("[data-jack]")).toBeNull();
+  });
+
+  it("draws its line from the Flywheel behind it to the landing cell", () => {
+    mount(relayed());
+    expect(echo()!.getAttribute("data-echo")).toBe("0,0");
+    expect(echo()!.getAttribute("data-from")).toBe("-1,1");
+    expect(echo()!.getAttribute("data-landing")).toBe("2,-2");
+    expect(echo()!.getAttribute("data-category")).toBe("effect");
+  });
+
+  it("draws no line with no modulator behind it", () => {
+    const s = relayed();
+    expect(applyIn(s, { type: "rotateModule", cell: { q: 0, r: 0 }, turn: "clockwise" }).ok).toBe(true);
+    mount(s);
+    expect(echo()).toBeNull();
+  });
+
+  it("reads its copy and where it lands in the Hex detail", () => {
+    mount(relayed());
+    click(cell("0,0"));
+    expect(lines()).toEqual(["Delay · 1.0 charge/s → Triangle"]);
   });
 });

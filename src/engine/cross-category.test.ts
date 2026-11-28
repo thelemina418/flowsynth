@@ -94,6 +94,33 @@ describe("Formant: beside an Effect, with a cable in", () => {
     expect(formant.resonance.toNumber()).toBe(3.5);
   });
 
+  it("a Delay is an Effect partner too: beside one with a Patch in, it resonates ×3.5", () => {
+    // Mixer Lv 2 (1.5 h): the Delay has arrived.
+    const s = board({ mixer: 1.5 });
+    place(s, "formant", O);
+    place(s, "delay", E);
+    place(s, "flywheel", SW);
+    must(s, { type: "patchCable", cable: "patch", source: SW, target: O });
+    const formant = rateAt(s, O);
+    expect(partnersOf(formant)).toEqual(["delay@1,0"]);
+    expect(formant.resonance.toNumber()).toBe(3.5);
+  });
+
+  it("a Delay's copy landing on it isn't a cable in: beside a Reverb, it doesn't resonate", () => {
+    // A Flywheel on SW faces NE; a Delay on O facing NE copies it onto
+    // (2,−2), two cells ahead, past the Flywheel's own reach.
+    const s = board({ mixer: 1.5 });
+    const ahead: Cell = { q: 2, r: -2 };
+    place(s, "formant", ahead);
+    place(s, "reverb", { q: 2, r: -1 });
+    place(s, "flywheel", SW);
+    place(s, "delay", O);
+    const formant = rateAt(s, ahead);
+    expect(formant.chargeReceived.toNumber()).toBeGreaterThan(0);
+    expect(formant.instances).toEqual([]);
+    expect(formant.resonance.toNumber()).toBe(1);
+  });
+
   it("with only plain reach charging it, it doesn't resonate", () => {
     const s = board();
     place(s, "formant", O);

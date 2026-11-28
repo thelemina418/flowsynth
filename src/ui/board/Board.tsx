@@ -22,6 +22,7 @@ import type { Leg } from "../../engine/cables";
 import type { Board as BoardState, BoardRates, HabitClass, Placement } from "../../engine/types";
 import { startDrag } from "./drag";
 import { Cords, type Aim } from "./Cords";
+import { Echoes } from "./Echoes";
 import { ModuleFace } from "./ModuleFace";
 import type { Placing, Target } from "./placing";
 import { outlinePath, Resonances } from "./Resonances";
@@ -351,6 +352,7 @@ export function Board({ board, rates, flowing, placing, inspected, onCell, onPlu
       {filters.map((f) => (
         <path key={cellKey(f.cell)} class="filter-mark" aria-hidden="true" data-filtered={cellKey(f.faces)} data-category="effect" d={sharedEdge(f.cell, f.facing)} />
       ))}
+      <Echoes rates={rates} size={SIZE} />
       <Resonances rates={rates} flowing={flowing} size={SIZE} />
     </svg>
   );
