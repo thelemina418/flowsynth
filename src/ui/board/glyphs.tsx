@@ -25,6 +25,9 @@ const PATHS: Record<ModuleType, string> = {
   guardPlate: "M -6 -4 L 6 -4 L 6 0 L 0 4 L -6 0 Z M 0 -4 L 0 4",
   // A striker's hammer: a shaft ending in a square head (issue #73).
   striker: "M -9 0 L 3 0 M 3 -4 L 9 -4 L 9 4 L 3 4 Z",
+  // A maul: a short shaft ending in a broad head crossed through, heavier
+  // than the Striker's (issue #74).
+  maul: "M -9 0 L -2 0 M -2 -4 L 9 -4 L 9 4 L -2 4 Z M -2 -4 L 9 4 M -2 4 L 9 -4",
   // A burst: a centre bar with a chevron out to each side, for the Arm
   // that strikes every wall around it (issue #73).
   pulse: "M 0 -4 L 0 4 M -4 -4 L -9 0 L -4 4 M 4 -4 L 9 0 L 4 4",

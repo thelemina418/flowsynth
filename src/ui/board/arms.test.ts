@@ -193,3 +193,20 @@ describe("the Striker and the Pulse on the board", () => {
     expect(facing("0,0")).toBeUndefined();
   });
 });
+
+// Roadie at Lv 6 (12 credited hours) brings the Maul (issue #74).
+describe("the Maul on the board", () => {
+  it("wears the Arm category, its glyph and a facing pointer, with no jack", () => {
+    const s = roadie();
+    s.records.classCredit.roadie = 12 * 3600;
+    mount(s);
+    click(entry("Maul"));
+    click(cell("0,0"));
+    const face = cell("0,0").querySelector('[data-module="maul"]')!;
+    expect(face.getAttribute("data-category")).toBe("arm");
+    expect(face.querySelector('[data-glyph="maul"]')).not.toBeNull();
+    expect(face.textContent).toBe("Maul");
+    expect(facing("0,0")).toBe("NE");
+    expect(face.querySelector("[data-jack]")).toBeNull();
+  });
+});

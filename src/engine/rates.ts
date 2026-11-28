@@ -66,13 +66,16 @@ function wallPressure(cell: Cell): number {
 // owner of a wall's full HP, pressure and pressed count. An oscillator is
 // pressed while its pressure leg isn't identity, so one a Guard Plate
 // shields isn't counted, and nor is a modulator or an Arm. A wall a
-// Filter faces presses on nothing, so it counts none (issue #70).
-function wallRateOf(cell: Cell, damage: Num, oscillators: readonly OscillatorRate[], filteredWalls: ReadonlySet<string>): WallRate {
+// Filter faces presses on nothing, so it counts none (issue #70). A wall a
+// dealing Maul strikes regenerates at half (issue #74), once however many
+// Mauls strike it.
+function wallRateOf(cell: Cell, damage: Num, oscillators: readonly OscillatorRate[], filteredWalls: ReadonlySet<string>, halved: boolean): WallRate {
   const wall = wallOf(cell);
   const around = neighbours(cell);
   const filtered = filteredWalls.has(cellKey(cell));
   const pressed = filtered ? 0 : oscillators.filter((o) => gt(o.pressure, 0) && around.some((n) => sameCell(n, o.cell))).length;
-  return { cell, damage, regen: wall.regen, net: sub(damage, wall.regen), full: wall.hp, pressure: wallPressure(cell), pressed, filtered };
+  const regen = halved ? div(wall.regen, 2) : wall.regen;
+  return { cell, damage, regen, net: sub(damage, regen), full: wall.hp, pressure: wallPressure(cell), pressed, filtered };
 }
 
 // The walls a Filter faces (issue #70), by cell key.
@@ -82,9 +85,10 @@ function filteredWalls(effects: readonly EffectRate[]): Set<string> {
 
 // Any wall's rate from the cached rates: its `rates.walls` entry while it
 // takes damage, otherwise the same reading at no damage. The Hex detail
-// reads a wall through this.
+// reads a wall through this. A wall a Maul halves takes damage, so it's
+// always among `rates.walls`.
 export function wallRateAt(rates: BoardRates, cell: Cell): WallRate {
-  return rates.walls.find((w) => sameCell(w.cell, cell)) ?? wallRateOf({ q: cell.q, r: cell.r }, D(0), rates.oscillators, filteredWalls(rates.effects));
+  return rates.walls.find((w) => sameCell(w.cell, cell)) ?? wallRateOf({ q: cell.q, r: cell.r }, D(0), rates.oscillators, filteredWalls(rates.effects), false);
 }
 
 // Whether a cell holds an oscillator that a bordering wall would press on,
@@ -265,6 +269,8 @@ export function computeBoardRates(board: Board, producerSeconds: number, console
   // shielding — the strongest guarding neighbour's multiplier, never a
   // product.
   const shielding = new Map<string, Num>();
+  // The walls a dealing Maul strikes (issue #74): their regen reads half.
+  const halved = new Set<string>();
   for (const placement of board.placements) {
     const module = placement.module;
     if (!isArm(module)) continue;
@@ -298,9 +304,12 @@ export function computeBoardRates(board: Board, producerSeconds: number, console
       const key = cellKey(hit.cell);
       const wall = damage.get(key) ?? { cell: hit.cell, damage: D(0) };
       damage.set(key, { ...wall, damage: add(wall.damage, hit.damage) });
+      if (strike.halvesRegen) halved.add(key);
     }
     const total = struck.reduce<Num>((sum, hit) => add(sum, hit.damage), D(0));
-    arms.push({ cell, role: "strike", module, facing, chargeReceived, struck, damage: total });
+    // A Maul halves only while it deals damage.
+    const halves = strike.halvesRegen === true && gt(total, 0);
+    arms.push({ cell, role: "strike", module, facing, chargeReceived, struck, damage: total, halves });
   }
   const oscillators: OscillatorRate[] = [];
   let total = D(0);
@@ -348,7 +357,7 @@ export function computeBoardRates(board: Board, producerSeconds: number, console
     total = add(total, rate);
     breatherSum = add(breatherSum, breatherRate);
   }
-  const walls: WallRate[] = [...damage.values()].map(({ cell, damage }) => wallRateOf(cell, damage, oscillators, filtered));
+  const walls: WallRate[] = [...damage.values()].map(({ cell, damage }) => wallRateOf(cell, damage, oscillators, filtered, halved.has(cellKey(cell))));
   // The board runs ×2 in a breather (issue #41).
   return { oscillators, modulators, arms, effects, walls, total, breatherTotal: mul(2, breatherSum) };
 }
