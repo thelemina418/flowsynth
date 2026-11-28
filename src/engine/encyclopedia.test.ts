@@ -112,6 +112,27 @@ describe("Encyclopedia reveals", () => {
     expect(ids(s)).toContain("release");
   });
 
+  it("Formant and Noise arrive with Engineer Lv 7 and Lv 8, each with its pattern (issue #75)", () => {
+    const s = fresh();
+    giveOscillators(s, { arrive: ["formant"] });
+    expect(applyIn(s, { type: "selectHabit", id: null }).ok).toBe(true);
+    expect(ids(s)).toContain("formant");
+    expect(ids(s)).not.toContain("noise");
+    giveOscillators(s, { arrive: ["noise"] });
+    expect(applyIn(s, { type: "selectHabit", id: null }).ok).toBe(true);
+    const entry = (id: string) => entriesOf(s).find((e) => e.id === id)!;
+    expect(entry("formant")).toEqual({
+      id: "formant",
+      title: "Formant",
+      lines: ["Base · 3 ν/s", "Pattern · an Effect on one neighbour, and a cable ending on it", "Patch or Mult leg · reach doesn't count", "R · 2.5", "Engineer Lv 7"],
+    });
+    expect(entry("noise")).toEqual({
+      id: "noise",
+      title: "Noise",
+      lines: ["Base · 4 ν/s", "Pattern · an Arm and a modulator on two neighbours that border each other", "R · 3", "Engineer Lv 8"],
+    });
+  });
+
   it("a flow advance is a commit too", () => {
     const s = fresh();
     begin(s, 1500, 0);

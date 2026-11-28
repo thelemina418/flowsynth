@@ -82,6 +82,19 @@ export const ENTRIES: readonly AuthoredEntry[] = [
     lines: ["Flow · 0 ν/s", "Breather · 6 ν/s", "No pattern", "Engineer Lv 6"],
     revealed: arrived("release"),
   },
+  // The cross-category types (issue #75).
+  {
+    id: "formant",
+    title: "Formant",
+    lines: ["Base · 3 ν/s", "Pattern · an Effect on one neighbour, and a cable ending on it", "Patch or Mult leg · reach doesn't count", "R · 2.5", "Engineer Lv 7"],
+    revealed: arrived("formant"),
+  },
+  {
+    id: "noise",
+    title: "Noise",
+    lines: ["Base · 4 ν/s", "Pattern · an Arm and a modulator on two neighbours that border each other", "R · 3", "Engineer Lv 8"],
+    revealed: arrived("noise"),
+  },
   {
     id: "charge",
     title: "Charge",
@@ -144,12 +157,13 @@ export const ENTRIES: readonly AuthoredEntry[] = [
   {
     id: "effects",
     title: "Effects",
-    // One line per Effect type (issue #68): Delay and Filter add theirs.
+    // One line per Effect type (issue #68): the Filter (#70) and Delay add theirs.
     lines: [
       "Mixer's craft · opened by conquering the marked Schist",
       "Effects make no ν and no charge · any open cell",
       "Reverb · ×1.2 on every module beside it",
       "Two fields on one module · the strongest counts",
+      { text: "Filter · the wall it faces presses on nothing", when: (s) => grantsOf(s).arrived.includes("filter") },
     ],
     revealed: (s) => s.game.openClasses.includes("mixer"),
   },
