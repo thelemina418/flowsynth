@@ -326,3 +326,35 @@ describe("the Hex detail of a Reverb and what it lifts (issue #68)", () => {
     ]);
   });
 });
+
+describe("the Hex detail of a Delay (issue #69)", () => {
+  // Mixer at Lv 2, Shale (−1,1), the marked Schist and (2,−2) owned. A
+  // Delay at the centre facing NE, a Triangle 2 steps ahead on (2,−2),
+  // and `behind` on Shale.
+  function delayed(behind: ModuleType | null): GameState {
+    let s = laid([]);
+    s.game.board.open.push({ q: -1, r: 1 }, { q: -2, r: 1 }, { q: 2, r: -2 });
+    s.game.openClasses.push("mixer");
+    s.records.classCredit.mixer = 1.5 * 3600;
+    const placements: [ModuleType, Cell][] = [["triangle", { q: 2, r: -2 }], ["delay", { q: 0, r: 0 }]];
+    if (behind) placements.push([behind, { q: -1, r: 1 }]);
+    for (const [module, cell] of placements) {
+      const result = apply(s, { type: "placeModule", module, cell });
+      expect(result.ok, result.reason).toBe(true);
+      s = result.state;
+    }
+    return s;
+  }
+
+  it("relaying a Flywheel, it reads the copy and where it lands", () => {
+    expect(read(delayed("flywheel"), { q: 0, r: 0 })).toEqual([{ text: "Delay · 1.0 charge/s → Triangle", effect: true }]);
+  });
+
+  it("with no modulator behind, it says so", () => {
+    expect(read(delayed(null), { q: 0, r: 0 })).toEqual([{ text: "Delay · Effect · facing NE" }, { text: "No modulator behind", effect: true }]);
+  });
+
+  it("with an oscillator behind, it is idle too", () => {
+    expect(read(delayed("sine"), { q: 0, r: 0 })[1]).toEqual({ text: "No modulator behind", effect: true });
+  });
+});

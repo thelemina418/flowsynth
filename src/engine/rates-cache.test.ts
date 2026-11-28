@@ -271,6 +271,25 @@ describe("recomputing the board's rates", () => {
     expect(counted).not.toHaveBeenCalled();
   });
 
+  it("recomputes once for a Delay's rotation, and never for a refused one (issue #69)", () => {
+    const s = acceptanceLayout();
+    s.game.board.open.push({ q: -2, r: 1 });
+    s.game.openClasses.push("mixer");
+    // Mixer Lv 2 (1.5 h) brings the Delay.
+    s.records.classCredit.mixer = 1.5 * 3600;
+    applyIn(s, { type: "removeModule", cell: { q: 0, r: 1 } });
+    applyIn(s, { type: "placeModule", module: "delay", cell: { q: 0, r: 1 } });
+    counted.mockClear();
+    applyIn(s, { type: "rotateModule", cell: { q: 0, r: 1 }, turn: "clockwise" });
+    expect(counted).toHaveBeenCalledTimes(1);
+    expect(s.game.rates.effects[0]).toMatchObject({ role: "echo", facing: 1 });
+    counted.mockClear();
+    giveHabit(s, "Piano");
+    begin(s, null, 0);
+    applyIn(s, { type: "rotateModule", cell: { q: 0, r: 1 }, turn: "clockwise" });
+    expect(counted).not.toHaveBeenCalled();
+  });
+
   it("recomputes once for a fader purchase or a max purchase, and never for a refused one (issue #58)", () => {
     const s = acceptanceLayout();
     s.game.nous = D(60);

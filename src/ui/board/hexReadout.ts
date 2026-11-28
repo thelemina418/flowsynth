@@ -130,17 +130,28 @@ function armLines(a: ArmRate): DetailLine[] {
 }
 
 // An Effect reads by its role (issue #68), as one `name · number ·
-// effect` line. A field names its lift and how many modules it lifts. A
-// filter names the wall it faces and how many oscillators it relieves, or,
-// facing no wall, its facing and that it does nothing (issue #70).
+// effect` line. A field names its lift and how many modules it lifts. An
+// echo names its copy and where it lands (issue #69); idle, it names its
+// facing and says it has no modulator behind. A filter names the wall it
+// faces and how many oscillators it relieves, or, facing no wall, its
+// facing and that it does nothing (issue #70).
 function effectLines(e: EffectRate): DetailLine[] {
   switch (e.role) {
     case "field":
       return [{ text: `${moduleName(e.module)} · ×${fmtRate(e.lift)} · ${e.lifted.length} in field`, effect: true }];
+    case "echo":
+      if (e.from === null) return [{ text: `${nameLine(e.module)} · facing ${FACING_NAMES[e.facing]}` }, { text: "No modulator behind", effect: true }];
+      return [{ text: `${moduleName(e.module)} · ${fmtRate(e.copy)} charge/s → ${landingName(e.landing, e.holds)}`, effect: true }];
     case "filter":
       if (!e.facesWall) return [{ text: `${nameLine(e.module)} · facing ${FACING_NAMES[e.facing]}` }, { text: "No wall in reach", effect: true }];
       return [{ text: `${moduleName(e.module)} · ${wallOf(e.faces).name} · ${e.relieved} relieved`, effect: true }];
   }
+}
+
+// Where a copy lands: a Patch's target names, and a dark cell, which a
+// copy can land on and waste.
+function landingName(cell: Cell, holds: ReachHolds): string {
+  return holds === "dark" ? "Dark cell" : targetName(cell, holds);
 }
 
 // A Patch's target: an open cell, a module, or a wall by its name (issue

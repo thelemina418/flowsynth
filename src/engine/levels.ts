@@ -102,10 +102,9 @@ const LADDERS: Record<HabitClass, Ladder> = {
     alongside: { 3: [{ kind: "type", module: "striker" }], 4: [{ kind: "type", module: "pulse" }] },
   },
   // Lv 0 the Reverb and 1 Effect, Lv 1 +1 Effect, Lv 2 the Delay, Lv 3
-  // +1, Lv 4 the Filter (issue #70), then +1 Effect each (issue #68,
-  // improvised). The Delay (#69) lands in its own ticket: until then Lv 2
-  // grants nothing.
-  mixer: { start: [{ kind: "type", module: "reverb" }, EFFECT], levels: [EFFECT, null, EFFECT, { kind: "type", module: "filter" }], after: () => EFFECT },
+  // +1, Lv 4 the Filter, then +1 Effect each (issue #68, improvised). The
+  // Delay landed in issue #69 and the Filter in issue #70.
+  mixer: { start: [{ kind: "type", module: "reverb" }, EFFECT], levels: [EFFECT, { kind: "type", module: "delay" }, EFFECT, { kind: "type", module: "filter" }], after: () => EFFECT },
 };
 
 // Everything Lv `level` (≥ 1) grants: its own grant, then what arrives
