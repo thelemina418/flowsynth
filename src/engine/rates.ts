@@ -4,6 +4,7 @@ import { add, D, div, gt, ln, max, min, mul, pow, sub, type Num } from "./num";
 import { armRole, baseRate, breatherBaseRate, damagePerCharge, hasFacing, isArm, isModulator, isOscillator, outputOf, patternOf, reachOf, takesCharge } from "./modules";
 import { channelMultiplier, driveMultiplier, emptyConsole, faderMultiplier } from "./console";
 import { wallOf } from "./map";
+import { legShare, legsOf } from "./cables";
 import { cableFrom, moduleAt } from "./placement";
 import { instancesOf } from "./resonance";
 import type { ArmRate, Board, BoardRates, ConsoleState, ChargeDelivery, ModulatorRate, ModulatorType, OscillatorRate, Placement, ReachHolds, WallRate } from "./types";
@@ -120,22 +121,25 @@ export function computeBoardRates(board: Board, producerSeconds: number, console
     const module = placement.module;
     if (!isModulator(module)) continue;
     const output = modulatorOutput(module, producerSeconds, console);
-    // A patched modulator delivers to its cable's target alone, in place
-    // of its reach (issue #33).
+    // A patched modulator delivers to its cable's legs alone, in place of
+    // its reach (issue #33): a Patch its whole output to one target, a Mult
+    // 0.6 × output on each of its two legs (issue #71).
     const cable = cableFrom(board, placement.cell);
-    const cells = cable ? [{ q: cable.target.q, r: cable.target.r }] : reachCells(placement);
+    const cells = cable ? legsOf(cable).map((cell) => ({ q: cell.q, r: cell.r })) : reachCells(placement);
+    const each = cable ? mul(output, legShare(cable.type)) : output;
     const deliveries: ChargeDelivery[] = cells.map((cell) => ({ cell, holds: holdsAt(board, cell) }));
-    // A Patch into an `Only Arm damage` wall deals nothing (the route
-    // rule refuses one, issue #48).
-    if (cable && deliveries[0]!.holds === "wall" && wallOf(cable.target).modifier !== "armOnly") {
-      const key = cellKey(cable.target);
-      const wall = damage.get(key) ?? { cell: { q: cable.target.q, r: cable.target.r }, damage: D(0) };
-      damage.set(key, { ...wall, damage: add(wall.damage, output) });
-    }
     for (const delivery of deliveries) {
+      // A cable leg into a wall deals its share as damage at 1:1, except
+      // into an `Only Arm damage` wall (the route rule refuses one, issue
+      // #48); reach onto a wall does nothing.
+      if (cable && delivery.holds === "wall" && wallOf(delivery.cell).modifier !== "armOnly") {
+        const key = cellKey(delivery.cell);
+        const wall = damage.get(key) ?? { cell: delivery.cell, damage: D(0) };
+        damage.set(key, { ...wall, damage: add(wall.damage, each) });
+      }
       if (!takesCharge(delivery.holds)) continue;
       const key = cellKey(delivery.cell);
-      received.set(key, add(received.get(key) ?? 0, output));
+      received.set(key, add(received.get(key) ?? 0, each));
     }
     modulators.push({
       cell: { q: placement.cell.q, r: placement.cell.r },

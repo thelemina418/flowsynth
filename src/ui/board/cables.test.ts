@@ -215,6 +215,59 @@ describe("a placed cable's plug", () => {
   });
 });
 
+describe("a Mult (issue #71)", () => {
+  // Producer Lv 6 brings the Mult; every Sketch cell owned.
+  const multReady = (s: GameState) => {
+    ownCells(s, cellsWithin(2));
+    s.records.classCredit.producer = 12 * 3600;
+  };
+  const multEntry = () => host.querySelector<HTMLButtonElement>('.tray button[data-cable="mult"]')!;
+  const plug = (leg: number) => host.querySelector(`[data-plug="0,0"][data-leg="${leg}"]`)!;
+
+  it("patches in four clicks, the second leg's outlines reading the first, and draws two cords from one jack", () => {
+    const shell = mount();
+    show(shell, laid([...PAIR, { type: "placeModule", module: "triangle", cell: { q: 1, r: 0 } }], (s) => {
+      multReady(s);
+      s.records.classCredit.engineer = 0.5 * 3600;
+    }));
+    expect(multEntry().textContent).toBe("3 Mult cables");
+    click(multEntry());
+    click(cell("0,0"));
+    click(cell("0,1"));
+    // The first leg is held: no cable yet, and its cell is no target for the second.
+    expect(shell.state.value.game.board.cables).toEqual([]);
+    expect(host.querySelectorAll(".cord[data-would-be]").length).toBeGreaterThanOrEqual(1);
+    expect(cell("0,1").getAttribute("data-target")).toBe("invalid");
+    expect(cell("1,0").getAttribute("data-target")).toBe("valid");
+    click(cell("1,0"));
+    expect(shell.state.value.game.board.cables).toEqual([{ type: "mult", source: { q: 0, r: 0 }, target: { q: 0, r: 1 }, second: { q: 1, r: 0 } }]);
+    expect(cords()).toHaveLength(2);
+    expect(cords().map((c) => c.getAttribute("data-cord"))).toEqual(["0,0", "0,0"]);
+    expect(plug(0)).not.toBeNull();
+    expect(plug(1)).not.toBeNull();
+    click(cell("0,0"));
+    expect([...host.querySelectorAll(".hex-detail-line")].map((l) => l.textContent)).toEqual([
+      "Flywheel · Modulator · facing NE",
+      "2.2 charge/s · Mult → Triangle, Triangle · 1.32 each",
+    ]);
+  });
+
+  it("re-aims either leg from its own plug, and unplugs the whole Mult on the tray", () => {
+    const shell = mount();
+    show(shell, laid([...PAIR, { type: "patchCable", cable: "mult", source: { q: 0, r: 0 }, target: { q: 0, r: 1 }, second: { q: 1, r: 0 } }], multReady));
+    click(plug(1));
+    click(cell("1,-1"));
+    expect(shell.state.value.game.board.cables).toEqual([{ type: "mult", source: { q: 0, r: 0 }, target: { q: 0, r: 1 }, second: { q: 1, r: -1 } }]);
+    click(plug(0));
+    click(cell("-1,1"));
+    expect(shell.state.value.game.board.cables).toEqual([{ type: "mult", source: { q: 0, r: 0 }, target: { q: -1, r: 1 }, second: { q: 1, r: -1 } }]);
+    click(plug(1));
+    click(multEntry());
+    expect(shell.state.value.game.board.cables).toEqual([]);
+    expect(cords()).toHaveLength(0);
+  });
+});
+
 describe("beads", () => {
   const PATCHED: Action[] = [...PAIR, { type: "patchCable", cable: "patch", source: { q: 0, r: 0 }, target: { q: 0, r: 1 } }];
 

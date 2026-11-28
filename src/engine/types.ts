@@ -284,18 +284,17 @@ export interface WallHp {
   hp: Num;
 }
 
-// The cable types (GLOSSARY: Cable). Patch arrives at the start; Mult,
-// Inverter and Sync are later chunks'.
-export type CableType = "patch";
+// The cable types (GLOSSARY: Cable). Patch arrives at the start, Mult
+// alongside Producer Lv 6 (issue #71); Inverter and Sync are later.
+export type CableType = "patch" | "mult";
 
-// One cable (issue #33): from the jack of the modulator on `source` to the
-// `target` cell, within length 3 and crossing no other cable. A Patch
-// carries the source's whole output to the target in place of its reach.
-export interface Cable {
-  type: CableType;
-  source: Cell;
-  target: Cell;
-}
+// One cable (issue #33): from the jack of the modulator on `source` to its
+// legs' cells, each within length 3 and crossing no other cable. A Patch
+// carries the source's whole output to `target` in place of its reach; a
+// Mult (issue #71) splits it between `target` (leg 0) and `second` (leg 1).
+export type Cable =
+  | { type: "patch"; source: Cell; target: Cell }
+  | { type: "mult"; source: Cell; target: Cell; second: Cell };
 
 // One satisfied instance of an oscillator's pattern (issue #26): a distinct
 // set of partner cells, each with the module it holds.

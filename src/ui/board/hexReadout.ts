@@ -4,7 +4,8 @@ import { className } from "../../engine/habits";
 import { modifierName, wallOf } from "../../engine/map";
 import { categoryName, categoryOf, moduleName, takesCharge } from "../../engine/modules";
 import { cableFrom, moduleAt } from "../../engine/placement";
-import { eq, fmtHp, fmtPercent, fmtRate, gt } from "../../engine/num";
+import { eq, fmtHp, fmtPercent, fmtRate, gt, mul } from "../../engine/num";
+import { legShare } from "../../engine/cables";
 import { wallRateAt } from "../../engine/rates";
 import type { ArmRate, Board, BoardRates, ModulatorRate, ModuleType, OscillatorRate, OscillatorType, ReachHolds } from "../../engine/types";
 
@@ -80,7 +81,13 @@ function modules(count: number): string {
 function modulatorLines(board: Board, m: ModulatorRate): DetailLine[] {
   const facing = m.facing === null ? "" : ` · facing ${FACING_NAMES[m.facing]}`;
   const name = { text: nameLine(m.module) + facing };
-  if (cableFrom(board, m.cell)) {
+  const cable = cableFrom(board, m.cell);
+  if (cable?.type === "mult") {
+    // A Mult (issue #71) names both legs' targets and what each carries.
+    const legs = m.deliveries.map(({ cell, holds }) => targetName(cell, holds)).join(", ");
+    return [name, { text: `${fmtRate(m.output)} charge/s · Mult → ${legs} · ${fmtRate(mul(m.output, legShare("mult")))} each`, effect: true }];
+  }
+  if (cable) {
     const { cell, holds } = m.deliveries[0]!;
     return [name, { text: `${fmtRate(m.output)} charge/s · patched → ${targetName(cell, holds)}`, effect: true }];
   }

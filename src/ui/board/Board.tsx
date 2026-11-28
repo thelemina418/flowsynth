@@ -17,6 +17,7 @@ import {
 import { wallOf, type Modifier } from "../../engine/map";
 import { moduleName } from "../../engine/modules";
 import { moduleAt } from "../../engine/placement";
+import type { Leg } from "../../engine/cables";
 import type { Board as BoardState, BoardRates, HabitClass, Placement } from "../../engine/types";
 import { startDrag } from "./drag";
 import { Cords, type Aim } from "./Cords";
@@ -230,7 +231,7 @@ interface BoardProps {
   inspected: Cell | null;
   onCell: (cell: Cell) => void;
   // A click on a placed cable's plug (issue #33).
-  onPlug: (source: Cell) => void;
+  onPlug: (source: Cell, leg: Leg) => void;
   onDrop: (target: Element | null) => void;
 }
 
@@ -313,8 +314,10 @@ export function Board({ board, rates, flowing, placing, inspected, onCell, onPlu
         source={source}
         aim={source ? aim : null}
         aimTarget={aim ? targets.get(cellKey(aim.cell)) : undefined}
+        firstLeg={placing.firstLeg.value}
+        plugLeg={placing.plugLeg.value}
         onPlug={onPlug}
-        onPlugDrag={(from) => placing.pickPlug(from)}
+        onPlugDrag={(from, leg) => placing.pickPlug(from, leg)}
         onDrop={onDrop}
       />
       <Outlines reach={reach} targets={targets} picked={picked} />
