@@ -178,4 +178,17 @@ describe("Noise: an Arm and a modulator that border each other", () => {
     place(s, "flywheel", { q: 0, r: 1 });
     expect(partnersOf(rateAt(s, O))).toEqual(["flywheel@0,1 guardPlate@1,0"]);
   });
+
+  it("the Striker and the Pulse are Arms: each partners a modulator by category", () => {
+    // Roadie Lv 4 (5 h): the Striker and the Pulse have arrived.
+    for (const arm of ["striker", "pulse"] as const) {
+      const s = board({ roadie: 5 });
+      place(s, "noise", O);
+      place(s, arm, E);
+      place(s, "flywheel", NE);
+      const noise = rateAt(s, O);
+      expect(partnersOf(noise)).toEqual([`flywheel@1,-1 ${arm}@1,0`]);
+      expect(noise.resonance.toNumber()).toBe(4);
+    }
+  });
 });
