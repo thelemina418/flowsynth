@@ -1,6 +1,7 @@
 import { cellKey, sameCell, toPixel, type Cell, type Point } from "../../engine/hex";
 import { categoryOf } from "../../engine/modules";
 import { moduleAt } from "../../engine/placement";
+import { legsOf, type Leg } from "../../engine/cables";
 import type { Board, Cable } from "../../engine/types";
 import { startDrag } from "./drag";
 import type { Target } from "./placing";
@@ -19,6 +20,9 @@ import { round } from "./svg";
 // over the target cell's centre, so it is clipped to leave a disc there
 // (CLEAR): a click on the target's centre falls through to the cell and
 // inspects or picks it, and the rest of the circle stays the plug's.
+// A Mult (issue #71) is two cords from one jack, each leg with its own
+// plug (`data-leg`); while its first leg is held, a would-be cord runs to
+// it as well as to the aim.
 
 // Where the cord leaves the modulator: its jack, under the glyph
 // (ModuleFace.tsx).
@@ -129,49 +133,58 @@ interface CordsProps {
   source: Cell | null;
   aim: Aim | null;
   aimTarget: Target | undefined;
-  onPlug: (source: Cell) => void;
-  onPlugDrag: (source: Cell) => void;
+  // A held Mult's first leg, and the leg of a picked plug.
+  firstLeg: Cell | null;
+  plugLeg: Leg | null;
+  onPlug: (source: Cell, leg: Leg) => void;
+  onPlugDrag: (source: Cell, leg: Leg) => void;
   onDrop: (target: Element | null) => void;
 }
 
-export function Cords({ board, size, flowing, live, source, aim, aimTarget, onPlug, onPlugDrag, onDrop }: CordsProps) {
+export function Cords({ board, size, flowing, live, source, aim, aimTarget, firstLeg, plugLeg, onPlug, onPlugDrag, onDrop }: CordsProps) {
   const beads = flowing && !reducedMotion();
   const category = (cell: Cell) => {
     const placed = moduleAt(board, cell);
     return placed ? categoryOf(placed.module) : undefined;
   };
-  // A picked plug's cord follows the aim instead of its target.
-  const reaiming = (cable: Cable) => source !== null && aim !== null && sameCell(cable.source, source);
+  // A picked plug's cord follows the aim instead of its leg's target.
+  const reaiming = (cable: Cable, leg: number) => source !== null && aim !== null && plugLeg === leg && sameCell(cable.source, source);
   const wouldBe = source !== null && aim !== null ? curve(jackPoint(source, size), aim.point ?? plugPoint(source, aim.cell, size)) : null;
+  const held = source !== null && firstLeg !== null ? curve(jackPoint(source, size), plugPoint(source, firstLeg, size)) : null;
   return (
     <g class="cords">
-      {board.cables.map((cable) => {
-        if (reaiming(cable)) return null;
-        const key = cellKey(cable.source);
-        const clipId = `plug-clear-${cable.source.q}_${cable.source.r}`;
-        const plug = plugPoint(cable.source, cable.target, size);
-        const { d, length } = curve(jackPoint(cable.source, size), plug);
-        return (
-          <g key={key}>
-            <path class="cord" data-cord={key} data-category={category(cable.source)} d={d} />
-            {beads && <Beads d={d} length={length} />}
-            <g
-              class="plug"
-              data-plug={key}
-              data-category={category(cable.source)}
-              data-live={live ? "" : undefined}
-              onClick={live ? () => onPlug(cable.source) : undefined}
-              onPointerDown={live ? (event) => startDrag(event, { begin: () => onPlugDrag(cable.source), drop: onDrop }) : undefined}
-            >
-              <clipPath id={clipId}>
-                <path clip-rule="evenodd" d={clearedCentre(plug, toPixel(cable.target, size), size)} />
-              </clipPath>
-              <circle class="plug-hit" cx={round(plug.x)} cy={round(plug.y)} r={HIT} clip-path={`url(#${clipId})`} />
-              <circle class="plug-body" cx={round(plug.x)} cy={round(plug.y)} r="3.2" />
+      {board.cables.flatMap((cable) =>
+        legsOf(cable).map((target, index) => {
+          const leg = index as Leg;
+          if (reaiming(cable, leg)) return null;
+          const key = cellKey(cable.source);
+          const clipId = `plug-clear-${cable.source.q}_${cable.source.r}-${leg}`;
+          const plug = plugPoint(cable.source, target, size);
+          const { d, length } = curve(jackPoint(cable.source, size), plug);
+          return (
+            <g key={`${key}/${leg}`}>
+              <path class="cord" data-cord={key} data-category={category(cable.source)} d={d} />
+              {beads && <Beads d={d} length={length} />}
+              <g
+                class="plug"
+                data-plug={key}
+                data-leg={leg}
+                data-category={category(cable.source)}
+                data-live={live ? "" : undefined}
+                onClick={live ? () => onPlug(cable.source, leg) : undefined}
+                onPointerDown={live ? (event) => startDrag(event, { begin: () => onPlugDrag(cable.source, leg), drop: onDrop }) : undefined}
+              >
+                <clipPath id={clipId}>
+                  <path clip-rule="evenodd" d={clearedCentre(plug, toPixel(target, size), size)} />
+                </clipPath>
+                <circle class="plug-hit" cx={round(plug.x)} cy={round(plug.y)} r={HIT} clip-path={`url(#${clipId})`} />
+                <circle class="plug-body" cx={round(plug.x)} cy={round(plug.y)} r="3.2" />
+              </g>
             </g>
-          </g>
-        );
-      })}
+          );
+        }),
+      )}
+      {held && source && <path class="cord" data-would-be="" data-category={category(source)} d={held.d} />}
       {wouldBe && source && (
         <path class="cord" data-would-be="" data-category={category(source)} data-muted={aimTarget === "invalid" ? "" : undefined} d={wouldBe.d} />
       )}

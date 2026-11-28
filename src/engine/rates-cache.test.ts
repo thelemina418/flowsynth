@@ -121,6 +121,24 @@ describe("recomputing the board's rates", () => {
     expect(counted).not.toHaveBeenCalled();
   });
 
+  it("recomputes once each for a Mult patch, a leg re-aim and an unplug, and nothing for a refused one (issue #71)", () => {
+    const s = acceptanceLayout();
+    // Producer Lv 6 brings the Mult.
+    s.records.classCredit.producer = 12 * 3600;
+    applyIn(s, { type: "removeModule", cell: { q: 0, r: 1 } });
+    applyIn(s, { type: "placeModule", module: "flywheel", cell: { q: 0, r: 1 } });
+    counted.mockClear();
+    expect(applyIn(s, { type: "patchCable", cable: "mult", source: { q: 0, r: 1 }, target: { q: 1, r: 0 }, second: { q: 0, r: 0 } }).ok).toBe(true);
+    expect(counted).toHaveBeenCalledTimes(1);
+    expect(applyIn(s, { type: "repatchCable", source: { q: 0, r: 1 }, target: { q: 1, r: -1 }, leg: 1 }).ok).toBe(true);
+    expect(counted).toHaveBeenCalledTimes(2);
+    expect(applyIn(s, { type: "unplugCable", source: { q: 0, r: 1 } }).ok).toBe(true);
+    expect(counted).toHaveBeenCalledTimes(3);
+    counted.mockClear();
+    applyIn(s, { type: "patchCable", cable: "mult", source: { q: 0, r: 1 }, target: { q: 1, r: 0 }, second: { q: 1, r: 0 } });
+    expect(counted).not.toHaveBeenCalled();
+  });
+
   it("recomputes once when choosing a class credits Producer time, and nothing when the choice changes no Producer credit or is refused", () => {
     const s = acceptanceLayout();
     applyIn(s, { type: "removeModule", cell: { q: 0, r: 1 } });
@@ -237,6 +255,20 @@ describe("recomputing the board's rates", () => {
     expect(s.game.board.walls).toEqual([]);
     expect(isOpen(s.game.board, { q: -1, r: 1 })).toBe(true);
     expect(isOpen(s.game.board, { q: 0, r: -1 })).toBe(true);
+  });
+
+  it("recomputes once for a Reverb placement, and never for a refused one (issue #68)", () => {
+    const s = acceptanceLayout();
+    s.game.board.open.push({ q: -1, r: 1 }, { q: -2, r: 1 });
+    s.game.openClasses.push("mixer");
+    counted.mockClear();
+    applyIn(s, { type: "placeModule", module: "reverb", cell: { q: -1, r: 1 } });
+    expect(counted).toHaveBeenCalledTimes(1);
+    expect(s.game.rates.effects).toHaveLength(1);
+    counted.mockClear();
+    // Mixer Lv 0 allows 1 Effect.
+    applyIn(s, { type: "placeModule", module: "reverb", cell: { q: -2, r: 1 } });
+    expect(counted).not.toHaveBeenCalled();
   });
 
   it("recomputes once for a fader purchase or a max purchase, and never for a refused one (issue #58)", () => {

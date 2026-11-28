@@ -149,6 +149,22 @@ describe("Encyclopedia reveals", () => {
     expect(walls.lines).toContain("Some walls carry a rule · Pressure ×2 · Only Arm damage");
   });
 
+  it("Cables gains its Mult line when the Mult arrives at Producer Lv 6 (issue #71)", () => {
+    const s = fresh();
+    place(s, "flywheel", O);
+    expect(applyIn(s, { type: "patchCable", cable: "patch", source: O, target: E }).ok).toBe(true);
+    const mult = "Mult · 0.6 × output on each of two legs, for one cable";
+    expect(entriesOf(s).find((e) => e.id === "cables")!.lines).not.toContain(mult);
+    s.records.classCredit.producer = 12 * 3600;
+    expect(entriesOf(s).find((e) => e.id === "cables")!.lines).toEqual([
+      "Patch · a modulator's whole output to one target, in place of its reach",
+      mult,
+      "Length · 3 at most",
+      "Cables never cross",
+      "Allowance · Producer levels",
+    ]);
+  });
+
   it("an upgrade-mode advance stays deep-equal", () => {
     const s = fresh();
     expect(advance(s, 3600, "upgrade").state).toEqual(s);

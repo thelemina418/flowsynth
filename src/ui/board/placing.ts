@@ -1,6 +1,6 @@
 import { computed, signal, type ReadonlySignal } from "@preact/signals";
 import type { Action, ApplyResult } from "../../engine/apply";
-import { cableRefusal, jackRefusal } from "../../engine/cables";
+import { cableRefusal, firstLegRefusal, jackRefusal, legCount, type Leg } from "../../engine/cables";
 import { cellKey, lifetimeCells, sameCell, type Cell } from "../../engine/hex";
 import { grantsOf } from "../../engine/levels";
 import { hasFacing } from "../../engine/modules";
@@ -18,13 +18,17 @@ import type { CableType, GameState, ModuleType } from "../../engine/types";
 // a modulator's jack (`jack`), then a target. A placed cable is picked by
 // its plug (`plug`), then re-aimed at a new target or unplugged on the
 // tray. Its outlines read the engine's `cableRefusal` the same way.
+//
+// A Mult (issue #71) takes one click more: after the jack, its first leg's
+// cell is held (`first`), and the click after that places the second leg
+// and patches both. Each leg has its own plug, picked with its `leg`.
 
 export type Pick =
   | { from: "tray"; module: ModuleType }
   | { from: "cell"; cell: Cell }
   | { from: "cable"; cable: CableType }
-  | { from: "jack"; cable: CableType; source: Cell }
-  | { from: "plug"; source: Cell };
+  | { from: "jack"; cable: CableType; source: Cell; first?: Cell }
+  | { from: "plug"; source: Cell; leg: Leg };
 
 export type Target = "valid" | "invalid";
 
@@ -51,6 +55,18 @@ export class Placing {
   readonly source = computed<Cell | null>(() => {
     const pick = this.pick.value;
     return pick?.from === "jack" || pick?.from === "plug" ? pick.source : null;
+  });
+
+  // A held Mult's first leg, placed while its second is still to come.
+  readonly firstLeg = computed<Cell | null>(() => {
+    const pick = this.pick.value;
+    return pick?.from === "jack" ? (pick.first ?? null) : null;
+  });
+
+  // The leg of the plug being re-aimed, while one is picked.
+  readonly plugLeg = computed<Leg | null>(() => {
+    const pick = this.pick.value;
+    return pick?.from === "plug" ? pick.leg : null;
   });
 
   constructor(
@@ -141,6 +157,13 @@ export class Placing {
       this.clear();
       return;
     }
+    if (pick.from === "jack" && needsFirstLeg(pick)) {
+      // A Mult's third click: its first leg is held, not yet patched.
+      const refused = firstLegRefusal(this.state.value, pick.cable, pick.source, cell);
+      if (refused === null) this.held.value = { ...pick, first: { q: cell.q, r: cell.r } };
+      this.note.value = refused;
+      return;
+    }
     if (pick.from === "cell" && sameCell(pick.cell, cell)) {
       // A click on the picked modulator turns it and keeps the pick
       // (issue #31); on any other module it drops the pick.
@@ -165,18 +188,20 @@ export class Placing {
     this.held.value = { from: "cell", cell: { q: cell.q, r: cell.r } };
   }
 
-  // A placed cable's plug (issue #33): a click picks it, or lets it go
-  // when it is already picked; a drag picks it on its start.
-  clickPlug(source: Cell): void {
+  // A placed cable's plug (issue #33), one per leg (issue #71): a click
+  // picks it, or lets it go when it is already picked; a drag picks it on
+  // its start.
+  clickPlug(source: Cell, leg: Leg = 0): void {
     const pick = this.pick.value;
-    if (pick?.from === "plug" && sameCell(pick.source, source)) this.clear();
-    else this.pickPlug(source);
+    if (pick?.from === "plug" && sameCell(pick.source, source) && pick.leg === leg) this.clear();
+    else this.pickPlug(source, leg);
   }
 
-  pickPlug(source: Cell): void {
-    if (this.locked.value || !cableFrom(this.state.value.game.board, source)) return;
+  pickPlug(source: Cell, leg: Leg = 0): void {
+    const cable = cableFrom(this.state.value.game.board, source);
+    if (this.locked.value || !cable || leg >= legCount(cable.type)) return;
     this.note.value = null;
-    this.held.value = { from: "plug", source: { q: source.q, r: source.r } };
+    this.held.value = { from: "plug", source: { q: source.q, r: source.r }, leg };
   }
 
   // Turns the module on the cell (issue #31): the picked modulator by click
@@ -211,13 +236,20 @@ export class Placing {
 // entry takes none until a jack is plugged.
 type OntoAction = Extract<Action, { type: "placeModule" | "moveModule" | "patchCable" | "repatchCable" }>;
 
+// A held Mult whose first leg isn't placed yet.
+function needsFirstLeg(pick: Extract<Pick, { from: "jack" }>): boolean {
+  return legCount(pick.cable) === 2 && pick.first === undefined;
+}
+
 function actionOnto(pick: Pick, cell: Cell): OntoAction | null {
   switch (pick.from) {
     case "tray": return { type: "placeModule", module: pick.module, cell };
     case "cell": return { type: "moveModule", from: pick.cell, to: cell };
     case "cable": return null;
-    case "jack": return { type: "patchCable", cable: pick.cable, source: pick.source, target: cell };
-    case "plug": return { type: "repatchCable", source: pick.source, target: cell };
+    case "jack":
+      if (pick.first) return { type: "patchCable", cable: pick.cable, source: pick.source, target: pick.first, second: cell };
+      return { type: "patchCable", cable: pick.cable, source: pick.source, target: cell };
+    case "plug": return { type: "repatchCable", source: pick.source, target: cell, leg: pick.leg };
   }
 }
 
@@ -225,6 +257,7 @@ function actionOnto(pick: Pick, cell: Cell): OntoAction | null {
 // `apply` runs first, or, with the cable entry held, whether that cell's
 // jack can take a cable.
 function refusalOnto(state: GameState, pick: Pick, cell: Cell): string | null {
+  if (pick.from === "jack" && needsFirstLeg(pick)) return firstLegRefusal(state, pick.cable, pick.source, cell);
   const action = actionOnto(pick, cell);
   if (action === null) return jackRefusal(state.game.board, cell);
   switch (action.type) {

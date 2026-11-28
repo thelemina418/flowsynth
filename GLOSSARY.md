@@ -36,6 +36,10 @@ _Avoid_: Generator, LFO (as the category name), source
 A category of modules that act at a distance or across an area, e.g. Delay, Reverb, Filter.
 _Avoid_: Booster, infusor, buff
 
+**Field**:
+The 6 neighbours of a Reverb. Every oscillator, modulator and striking Arm in a field is lifted: its ν, charge output or damage is multiplied by the field's lift (×1.2 at level 0). A module in two fields takes the strongest, never a product. Walls, empty cells and other Effects are never lifted.
+_Avoid_: Aura, buff, area
+
 **Arm**:
 A category of combat modules that work only from cells bordering a wall.
 _Avoid_: Weapon (as the category name), creature, gear
@@ -48,7 +52,7 @@ _Avoid_: Wire, spacer, conduit, connector, link
 A cable that carries a modulator's charge to one module, in place of that output's fixed reach.
 
 **Mult**:
-A cable that splits one output to two targets at reduced strength.
+A cable that splits one output to two targets at reduced strength: each leg carries 0.6 × the output. It arrives alongside Producer Lv 6 and uses one cable allowance.
 
 **Inverter**:
 A cable that turns a modulator's output against a wall.
