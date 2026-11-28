@@ -44,6 +44,13 @@ _Avoid_: Aura, buff, area
 A category of combat modules that work only from cells bordering a wall.
 _Avoid_: Weapon (as the category name), creature, gear
 
+**Striker**:
+An Arm with a facing that strikes the wall it faces for 6 × its charge: what it receives, plus the full output of every modulator bordering it, with no reach or cable needed. Feeding it leaves those modulators' own deliveries alone. It arrives alongside Roadie Lv 3.
+
+**Pulse**:
+An Arm with no facing that deals 3 × the charge it receives to every wall it borders, each. It arrives alongside Roadie Lv 4.
+_Avoid_: Pulsewell (the modulator), which is a different type
+
 **Cable**:
 A link from one module's output jack to another module within a maximum length. A cable occupies no cell and may not cross another cable. Cable types are Patch, Mult, Inverter and Sync. Cables belong to the Producer class.
 _Avoid_: Wire, spacer, conduit, connector, link

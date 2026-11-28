@@ -1,7 +1,7 @@
 import { cellKind } from "./board";
 import { addCell, cellKey, DIRECTIONS, neighbours, sameCell, type Cell } from "./hex";
 import { add, D, div, gt, ln, max, min, mul, pow, sub, type Num } from "./num";
-import { armRole, baseRate, breatherBaseRate, damagePerCharge, effectOf, hasFacing, isArm, isEffect, isModulator, isOscillator, outputOf, patternOf, reachOf, takesCharge } from "./modules";
+import { armRole, baseRate, breatherBaseRate, effectOf, hasFacing, isArm, isEffect, isModulator, isOscillator, outputOf, patternOf, reachOf, strikeOf, takesCharge } from "./modules";
 import { channelMultiplier, driveMultiplier, emptyConsole, faderMultiplier } from "./console";
 import { wallOf } from "./map";
 import { legCharges, legDamage, legShare, legsOf } from "./cables";
@@ -189,9 +189,11 @@ export function computeBoardRates(board: Board, producerSeconds: number, console
       deliveries,
     });
   }
-  // Arms (issue #53): a striking Arm (the Blade) deals its damage per
-  // charge × the charge it receives to the cell it faces, when that cell
-  // is a wall; otherwise it does nothing. A guarding Arm (the Guard Plate)
+  // Arms (issue #53): a striking Arm deals its damage per charge × its
+  // charge to each wall it strikes, by its capability (modules.ts,
+  // Strike; issue #73): the faced cell when that is a wall (the Blade,
+  // the Striker), or every bordering wall (the Pulse). Away from a wall it
+  // does nothing. A guarding Arm (the Guard Plate)
   // bordering a wall guards its neighbours from pressure (issue #54).
   const arms: ArmRate[] = [];
   const guarded = new Set<string>();
@@ -215,19 +217,27 @@ export function computeBoardRates(board: Board, producerSeconds: number, console
       arms.push({ cell, role: "guard", module, active, shields });
       continue;
     }
-    const facing = placement.facing ?? 0;
-    const faces = addCell(placement.cell, DIRECTIONS[facing]!);
-    const facesWall = cellKind(board, faces) === "wall";
-    const chargeReceived = received.get(cellKey(placement.cell)) ?? D(0);
-    // Its channel fader (issue #59) times the Arms bus (issue #60), times
-    // a field's lift (issue #68).
-    const dealt = facesWall ? mul(mul(mul(damagePerCharge(module), chargeReceived), faderMultiplier(console, module)), liftOn(cell)) : D(0);
-    if (facesWall && gt(dealt, 0)) {
-      const key = cellKey(faces);
-      const wall = damage.get(key) ?? { cell: faces, damage: D(0) };
-      damage.set(key, { ...wall, damage: add(wall.damage, dealt) });
+    const strike = strikeOf(module);
+    const facing = hasFacing(module) ? (placement.facing ?? 0) : null;
+    // A Striker (issue #73) also takes the full output of every modulator
+    // bordering it, which leaves their own deliveries alone.
+    const bordering = neighbours(cell);
+    const feeders = strike.feed === "adjacent" ? modulators.filter((m) => bordering.some((n) => sameCell(n, m.cell))) : [];
+    const chargeReceived = feeders.reduce<Num>((sum, m) => add(sum, m.output), received.get(cellKey(cell)) ?? D(0));
+    // The faced cell, or every neighbour (the Pulse): those that are walls.
+    const walls = strike.walls === "faced" ? [addCell(cell, DIRECTIONS[facing ?? 0]!)] : bordering;
+    // Its damage per charge × charge, times its channel fader (issue #59)
+    // and the Arms bus (issue #60), times a field's lift (issue #68), to
+    // each wall it strikes.
+    const each = mul(mul(mul(strike.perCharge, chargeReceived), faderMultiplier(console, module)), liftOn(cell));
+    const struck = walls.filter((n) => cellKind(board, n) === "wall").map((n) => ({ cell: { q: n.q, r: n.r }, damage: each }));
+    for (const hit of gt(each, 0) ? struck : []) {
+      const key = cellKey(hit.cell);
+      const wall = damage.get(key) ?? { cell: hit.cell, damage: D(0) };
+      damage.set(key, { ...wall, damage: add(wall.damage, hit.damage) });
     }
-    arms.push({ cell, role: "strike", module, facing, chargeReceived, faces, facesWall, damage: dealt });
+    const total = struck.reduce<Num>((sum, hit) => add(sum, hit.damage), D(0));
+    arms.push({ cell, role: "strike", module, facing, chargeReceived, struck, damage: total });
   }
   const oscillators: OscillatorRate[] = [];
   let total = D(0);
