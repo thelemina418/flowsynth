@@ -91,8 +91,14 @@ const LADDERS: Record<HabitClass, Ladder> = {
     alongside: { 6: [{ kind: "cableType", cable: "mult" }], 7: [{ kind: "cableType", cable: "inverter" }] },
   },
   // Lv 0 the Blade and 1 Arm, Lv 1 +1 Arm, Lv 2 the Guard Plate (issue
-  // #54), then +1 Arm each (issue #53).
-  roadie: { start: [{ kind: "type", module: "blade" }, ARM], levels: [ARM, { kind: "type", module: "guardPlate" }], after: () => ARM },
+  // #54), then +1 Arm each (issue #53). The Striker arrives with Lv 3's
+  // Arm and the Pulse with Lv 4's (issue #73).
+  roadie: {
+    start: [{ kind: "type", module: "blade" }, ARM],
+    levels: [ARM, { kind: "type", module: "guardPlate" }],
+    after: () => ARM,
+    alongside: { 3: [{ kind: "type", module: "striker" }], 4: [{ kind: "type", module: "pulse" }] },
+  },
   // Lv 0 the Reverb and 1 Effect, Lv 1 +1 Effect, Lv 2 the Delay, Lv 3
   // +1, Lv 4 the Filter, then +1 Effect each (issue #68, improvised). The
   // Delay (#69) and the Filter (#70) land in their own tickets: until

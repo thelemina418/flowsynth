@@ -136,3 +136,16 @@ Mixer opens when a conquest makes the marked Schist an open cell, which can be i
 - The lift multiplies an oscillator's ν (its `reverb` leg, flow and breather), a modulator's output before its deliveries (so reach, Patches, each Mult leg's 0.6 share and wall damage all see it), and a striking Arm's damage. A guarding Arm, a wall, an empty cell and another Effect are never lifted.
 - A module in two fields takes the strongest lift, never a product (as the Guard Plate's shielding).
 - The rates compute fields first, then modulators × lift, then Arms, then oscillators.
+
+### Arms (Roadie)
+
+| Type | Arrives | Effect |
+|---|---|---|
+| Striker | Alongside Roadie Lv 3's Arm | Faced. Deals 6 × charge to the wall it faces, where charge is what it receives (reach, Patch, Mult leg) plus the full output of every modulator bordering it |
+| Pulse | Alongside Roadie Lv 4's Arm | No facing. Deals 3 × charge received to every wall it borders, each |
+
+- The Striker's adjacency feed needs no reach or cable and takes nothing from the modulator: its reach or cable still delivers in full. A modulator patched into a Striker it borders counts twice, once fed and once delivered.
+- Both work only from a cell bordering a wall, like every Arm. Away from one (or, for the Striker, facing an open cell) the Hex detail reads `No wall in reach` and they deal nothing.
+- Each has a channel fader (bases 8 000 and 20 000, improvised); its channel, the Arms bus and Reverb multiply its damage.
+- Hex detail: `Striker · Arm · facing NW`, `1.4 charge/s received`, then the effect line `Striker · 8.4/s → Basalt`. A Pulse striking several walls reads the damage to each: `Pulse · 4.2/s → 4 walls`. The Blade's effect line now reads the same way (`Blade · 14.0/s → Basalt`).
+- An Arm's strike is a capability on its catalogue row (damage per charge, the walls it strikes: faced or bordering, and an optional adjacency feed), so the rates, the Hex detail and the pace runner branch on the role, never the type.
