@@ -248,8 +248,8 @@ export type OscillatorType = "sine" | "triangle" | "square" | "saw" | "release";
 export type ModulatorType = "flywheel" | "pulsewell";
 
 // The Arm types (mechanics-sketch.md, Arms): Roadie's Blade (issue #53)
-// and Guard Plate (issue #54).
-export type ArmType = "blade" | "guardPlate";
+// and Guard Plate (issue #54), the Striker and the Pulse (issue #73).
+export type ArmType = "blade" | "guardPlate" | "striker" | "pulse";
 
 // Every module type.
 export type ModuleType = OscillatorType | ModulatorType | ArmType;
@@ -363,20 +363,26 @@ export interface WallRate {
   pressed: number;
 }
 
+// One wall a striking Arm deals damage to, and how much.
+export interface WallStrike {
+  cell: Cell;
+  damage: Num;
+}
+
 // One placed Arm, by the role its type's capabilities give it
-// (modules.ts): a striking Arm (the Blade, issue #53) or a guarding one
-// (the Guard Plate, issue #54). A striking Arm carries the charge/s it
-// receives, the cell its facing points at, whether that cell is a wall,
-// and the damage it deals there (its damage per charge × charge received,
-// or 0).
+// (modules.ts): a striking Arm (the Blade, issue #53; the Striker and the
+// Pulse, issue #73) or a guarding one (the Guard Plate, issue #54). A
+// striking Arm carries its facing (null for the facing-free Pulse), the
+// charge/s it takes (what it receives, plus a Striker's bordering
+// modulators' output), the walls it strikes with the damage to each, in
+// direction order (none away from a wall), and their sum.
 export interface StrikeRate {
   cell: Cell;
   role: "strike";
   module: ArmType;
-  facing: Facing;
+  facing: Facing | null;
   chargeReceived: Num;
-  faces: Cell;
-  facesWall: boolean;
+  struck: WallStrike[];
   damage: Num;
 }
 
