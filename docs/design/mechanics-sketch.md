@@ -111,13 +111,16 @@ Chunk 07 (`docs/spec/07-demo.md`, issue #66). What ships, and what was improvise
 - **Demo begins at the first prestige.** The prestige sets the arc from Sketch to Demo; a later prestige leaves it alone. The max radius becomes 3, so ring 3's Gneiss and Obsidian walls stand on the map with their kind, HP and modifiers, and press on the ring-2 cells bordering them. Rings 4–5 stay dark. The prestige's one recompute covers the new pressure. The arc is the one exception to "a prestige leaves the board as it was": placements, facings, cables, open cells and wall HP stay.
 - A save with a prestige whose arc still reads Sketch (a chunk-06 save) loads in Demo.
 - **The Demo Goal**: `Prestige` when available, then `Conquer Gneiss` (any Gneiss cell open), then `Conquer Obsidian` (any Obsidian cell open), then blank. The Sketch list is unchanged.
+- **Auto (console auto-buy, #76).** From Demo on, an `Auto` toggle heads the console's channel row; in Sketch it is absent and `setAutoBuy` is refused. It is off until turned on, and saved (`console.autoBuy`; absent reads off). The action is accepted in any mode, as a preference. With it on, one auto-buy run (`autoBuy`, `console.ts`) buys the cheapest affordable channel or bus fader, ties in console order, a level at a time, until none is affordable, and then the rates are recomputed once (never, when nothing was bought). It never buys a master fader. A run happens inside `apply` at each entry into upgrade mode: a session's end, a breather ended early, a completed breather's result dismissed (a breather completes inside `advance`, which never buys), a prestige (which leaves no ν, so it buys nothing in practice), and turning Auto on in upgrade mode. Turned on in flow, it buys nothing until the session ends. Manual clicks keep working. The Encyclopedia's Prestige entry carries its console line.
 
 ### Cables (Producer)
 
 | Type | Arrives | Carries | Rules |
 |---|---|---|---|
 | Mult | Alongside Producer Lv 6's Modulator | 0.6 × the modulator's output on each of two legs, delivered like a Patch (charge to an oscillator or a striking Arm, damage at 1:1 to a wall) | One cable allowance. Each leg obeys the cable rules (length 3, no crossing another cable, no dark cell, no `Only Arm damage` wall). The two legs share a jack and never count as crossing each other. Both legs on one cell is refused. Replaces the modulator's reach, like a Patch |
+| Inverter | Alongside Producer Lv 7's cable | 5 × the modulator's output as damage to the wall it ends on, and nothing else (no charge) | One cable allowance, one leg, the usual cable rules. It ends only on a wall (`An Inverter ends on a wall.`), for a patch, a re-aim and a saved cable alike, and an `Only Arm damage` wall refuses it like any cable. Replaces the modulator's reach, like a Patch |
 
+- The board draws an Inverter as a Patch's cord with its own jack glyph: the schematic inverter (a small triangle and bubble) just out of the jack, pointing down the cord, in the cord's hue. Its Hex detail reads `2.7 charge/s · Inverter → Shale · 13.5/s`.
 - Either leg is re-aimed on its own (its own plug); unplugging removes both.
 - **Grants alongside a level.** A class level can bring a type or a cable type *alongside* its own grant (+1 allowance, or a type). New arrivals never take a level's place, so the ladder doesn't shift and a save at a high level never loses allowance it has placed. The Mult is the first; later Demo types use the same form.
 
@@ -135,3 +138,16 @@ Mixer opens when a conquest makes the marked Schist an open cell, which can be i
 - The lift multiplies an oscillator's ν (its `reverb` leg, flow and breather), a modulator's output before its deliveries (so reach, Patches, each Mult leg's 0.6 share and wall damage all see it), and a striking Arm's damage. A guarding Arm, a wall, an empty cell and another Effect are never lifted.
 - A module in two fields takes the strongest lift, never a product (as the Guard Plate's shielding).
 - The rates compute fields first, then modulators × lift, then the Delays' copies, then Arms, then oscillators.
+
+### Arms (Roadie)
+
+| Type | Arrives | Effect |
+|---|---|---|
+| Striker | Alongside Roadie Lv 3's Arm | Faced. Deals 6 × charge to the wall it faces, where charge is what it receives (reach, Patch, Mult leg) plus the full output of every modulator bordering it |
+| Pulse | Alongside Roadie Lv 4's Arm | No facing. Deals 3 × charge received to every wall it borders, each |
+
+- The Striker's adjacency feed needs no reach or cable and takes nothing from the modulator: its reach or cable still delivers in full. A modulator patched into a Striker it borders counts twice, once fed and once delivered.
+- Both work only from a cell bordering a wall, like every Arm. Away from one (or, for the Striker, facing an open cell) the Hex detail reads `No wall in reach` and they deal nothing.
+- Each has a channel fader (bases 8 000 and 20 000, improvised); its channel, the Arms bus and Reverb multiply its damage.
+- Hex detail: `Striker · Arm · facing NW`, `1.4 charge/s received`, then the effect line `Striker · 8.4/s → Basalt`. A Pulse striking several walls reads the damage to each: `Pulse · 4.2/s → 4 walls`. The Blade's effect line now reads the same way (`Blade · 14.0/s → Basalt`).
+- An Arm's strike is a capability on its catalogue row (damage per charge, the walls it strikes: faced or bordering, and an optional adjacency feed), so the rates, the Hex detail and the pace runner branch on the role, never the type.

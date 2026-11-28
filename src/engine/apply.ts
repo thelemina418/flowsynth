@@ -4,7 +4,7 @@ import { dismissSummary, endSession, pauseSession, recordSummaryReflection, resu
 import { addPracticeLog, archiveHabit, chooseHabitClass, createHabit, reattuneHabit, renameHabit, selectHabit, setHabitColor } from "./habits";
 import { createIntention, deleteIntention, editIntention, retainIntentionChoice, rollIntentionOccurrences } from "./intentions";
 import { readEntry, revealEntries } from "./encyclopedia";
-import { buyFader, discloseConsole, type FaderId } from "./console";
+import { autoBuy, buyFader, discloseConsole, setAutoBuy, type FaderId } from "./console";
 import { prestige } from "./era";
 import { writeNote } from "./notes";
 import { recable, type CableAction } from "./cables";
@@ -52,6 +52,9 @@ export type Action =
   // The console (issue #58), in upgrade mode only: one level, or with
   // `max` as many as ν affords.
   | { type: "buyFader"; fader: FaderId; max?: boolean }
+  // The console's Auto toggle (issue #76), from Demo on, in any mode: a
+  // preference, not a purchase. Turning it on in upgrade mode buys at once.
+  | { type: "setAutoBuy"; on: boolean }
   // Prestige (issue #62), in upgrade mode at 1e6 era ν. The Arete is
   // worked out from the state at that moment, never carried in, so a
   // stale confirmation never banks an old amount.
@@ -97,7 +100,7 @@ function run(state: GameState, action: Action): Step {
     case "startSession": return startSession(state, action.habitId, action.target, action.now);
     case "pauseSession": return pauseSession(state);
     case "resumeSession": return resumeSession(state);
-    case "endSession": return relaid(state, endSession(state, action.now));
+    case "endSession": return relaid(state, entering(state, endSession(state, action.now)));
     case "signalTarget": return signalTarget(state);
     case "settleHonestyReport": return settleHonestyReport(state, action.outcome);
     case "reflect": {
@@ -107,10 +110,13 @@ function run(state: GameState, action: Action): Step {
       return recordSummaryReflection(state, part);
     }
     case "dismissSummary": return dismissSummary(state);
-    // Taking, completing or ending a breather recomputes nothing.
+    // Taking, completing or ending a breather recomputes nothing, unless
+    // Auto bought on the way back into upgrade mode. A breather completes
+    // inside `advance`, which never buys; the Auto run waits for the
+    // result's dismissal.
     case "takeBreather": return takeBreather(state, action.now);
-    case "endBreatherEarly": return endBreatherEarly(state);
-    case "dismissBreatherResult": return dismissBreatherResult(state);
+    case "endBreatherEarly": return autoRelaid(state, endBreatherEarly(state));
+    case "dismissBreatherResult": return autoRelaid(state, dismissBreatherResult(state));
     case "writeNote": return writeNote(state, action.text, action.now);
     case "readEntry": return readEntry(state, action.id);
     case "createIntention": {
@@ -130,8 +136,13 @@ function run(state: GameState, action: Action): Step {
       return relaid(state, relayout(state, action));
     case "buyFader":
       return relaid(state, buyFader(state, action.fader, action.max === true));
+    case "setAutoBuy": {
+      const set = setAutoBuy(state, action.on);
+      if (set.bought > 0) relaid(state, set);
+      return set.ok ? { ok: true } : { ok: false, reason: set.reason! };
+    }
     case "prestige":
-      return relaid(state, prestige(state));
+      return relaid(state, entering(state, prestige(state)));
     case "patchCable":
     case "repatchCable":
     case "unplugCable":
@@ -146,6 +157,20 @@ function run(state: GameState, action: Action): Step {
 // nothing.
 function relaid(state: GameState, step: Step): Step {
   if (step.ok) state.game.rates = computeBoardRates(state.game.board, state.records.classCredit.producer, state.game.console);
+  return step;
+}
+
+// An entry into upgrade mode (issue #76): with Auto on, the console buys
+// the cheapest faders before the caller's one recompute.
+function entering(state: GameState, step: Step): Step {
+  if (step.ok && state.game.console.autoBuy) autoBuy(state);
+  return step;
+}
+
+// An entry into upgrade mode that otherwise recomputes nothing: the rates
+// are recomputed once only when Auto bought a level.
+function autoRelaid(state: GameState, step: Step): Step {
+  if (step.ok && state.game.console.autoBuy && autoBuy(state) > 0) relaid(state, step);
   return step;
 }
 

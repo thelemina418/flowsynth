@@ -75,7 +75,7 @@ export function App({ shell }: { shell: Shell }) {
           arete={arete}
           placing={shell.placing}
           inspected={shell.inspected}
-          console={<Console state={state} live={game.mode === "upgrade"} onBuy={(fader, max) => shell.buyFader(fader, max)} />}
+          console={<Console state={state} live={game.mode === "upgrade"} onBuy={(fader, max) => shell.buyFader(fader, max)} onAutoBuy={(on) => shell.setAutoBuy(on)} />}
         />
       )}
       {screen.kind === "ready" && prestigeGoal && shell.confirmingPrestige.value && (

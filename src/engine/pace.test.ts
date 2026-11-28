@@ -392,6 +392,16 @@ describe("buying faders", () => {
     expect(turn.state.game.console.channels).toEqual({ sine: 2, triangle: 2, flywheel: 1 });
     expect(turn.state.game.nous.toNumber()).toBeCloseTo(10, 6);
   });
+
+  it("in Demo turns the console's Auto on, whose run buys the same levels (issue #76)", () => {
+    const start = createInitialState();
+    start.game.board.arc = "demo";
+    start.game.nous = D(100);
+    const turn = turnOn(start);
+    buyCheapestFader(turn);
+    expect(turn.state.game.console.autoBuy).toBe(true);
+    expect(turn.state.game.console.channels).toEqual({ sine: 2, triangle: 2, flywheel: 1 });
+  });
 });
 
 // An era `hours` credited hours into the run, at `arete` squared times the
