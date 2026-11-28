@@ -86,8 +86,9 @@ const LADDERS: Record<HabitClass, Ladder> = {
     // Lv 6 is the 5th non-milestone level (index 4): even indices are
     // Modulators.
     after: (level) => ((level - 2) % 2 === 0 ? MODULATOR : CABLE),
-    // The Mult arrives with Lv 6's Modulator (issue #71).
-    alongside: { 6: [{ kind: "cableType", cable: "mult" }] },
+    // The Mult arrives with Lv 6's Modulator (issue #71), the Inverter
+    // with Lv 7's cable (issue #72).
+    alongside: { 6: [{ kind: "cableType", cable: "mult" }], 7: [{ kind: "cableType", cable: "inverter" }] },
   },
   // Lv 0 the Blade and 1 Arm, Lv 1 +1 Arm, Lv 2 the Guard Plate (issue
   // #54), then +1 Arm each (issue #53).
