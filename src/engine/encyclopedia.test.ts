@@ -186,6 +186,24 @@ describe("Encyclopedia reveals", () => {
     ]);
   });
 
+  it("Cables gains its Inverter line when the Inverter arrives at Producer Lv 7 (issue #72)", () => {
+    const s = fresh();
+    place(s, "flywheel", O);
+    expect(applyIn(s, { type: "patchCable", cable: "patch", source: O, target: E }).ok).toBe(true);
+    const inverter = "Inverter · 5 × output as damage to one wall, in place of its reach";
+    s.records.classCredit.producer = 16.99 * 3600;
+    expect(entriesOf(s).find((e) => e.id === "cables")!.lines).not.toContain(inverter);
+    s.records.classCredit.producer = 17 * 3600;
+    expect(entriesOf(s).find((e) => e.id === "cables")!.lines).toEqual([
+      "Patch · a modulator's whole output to one target, in place of its reach",
+      "Mult · 0.6 × output on each of two legs, for one cable",
+      inverter,
+      "Length · 3 at most",
+      "Cables never cross",
+      "Allowance · Producer levels",
+    ]);
+  });
+
   it("an upgrade-mode advance stays deep-equal", () => {
     const s = fresh();
     expect(advance(s, 3600, "upgrade").state).toEqual(s);

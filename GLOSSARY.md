@@ -55,7 +55,7 @@ A cable that carries a modulator's charge to one module, in place of that output
 A cable that splits one output to two targets at reduced strength: each leg carries 0.6 × the output. It arrives alongside Producer Lv 6 and uses one cable allowance.
 
 **Inverter**:
-A cable that turns a modulator's output against a wall.
+A cable that turns a modulator's output against a wall: it ends only on a wall and deals 5 × the output there as damage, delivering no charge. It arrives alongside Producer Lv 7 and uses one cable allowance.
 
 **Sync**:
 A rare cable that makes two oscillators count as adjacent for one resonance pattern.
@@ -123,6 +123,10 @@ _Avoid_: Global row, shop, upgrade tree, module level, upgrade all
 **Fader**:
 One console upgrade. Its throw shows its level.
 _Avoid_: Upgrade button, perk, node
+
+**Auto**:
+The console's automation toggle, granted by Demo. While it is on, each return to upgrade mode buys the cheapest affordable channel or bus fader, a level at a time, until none is affordable. It never spends Arete.
+_Avoid_: Autobuyer, bot, auto-upgrade
 
 **Arete**:
 The prestige currency. It is earned when an era ends and spent on the master section.

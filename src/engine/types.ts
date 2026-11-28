@@ -290,15 +290,17 @@ export interface WallHp {
 }
 
 // The cable types (GLOSSARY: Cable). Patch arrives at the start, Mult
-// alongside Producer Lv 6 (issue #71); Inverter and Sync are later.
-export type CableType = "patch" | "mult";
+// alongside Producer Lv 6 (issue #71), Inverter alongside Lv 7 (issue
+// #72); Sync is later.
+export type CableType = "patch" | "mult" | "inverter";
 
 // One cable (issue #33): from the jack of the modulator on `source` to its
 // legs' cells, each within length 3 and crossing no other cable. A Patch
 // carries the source's whole output to `target` in place of its reach; a
-// Mult (issue #71) splits it between `target` (leg 0) and `second` (leg 1).
+// Mult (issue #71) splits it between `target` (leg 0) and `second` (leg 1);
+// an Inverter (issue #72) turns it against the wall on `target` as damage.
 export type Cable =
-  | { type: "patch"; source: Cell; target: Cell }
+  | { type: "patch" | "inverter"; source: Cell; target: Cell }
   | { type: "mult"; source: Cell; target: Cell; second: Cell };
 
 // One satisfied instance of an oscillator's pattern (issue #26): a distinct
@@ -451,6 +453,9 @@ export interface ConsoleState {
   // The master levels (issue #63): prestige never resets them.
   master: Partial<Record<MasterId, number>>;
   shown: { console: boolean; buses: boolean };
+  // The Auto toggle (issue #76): a preference, off until the player turns
+  // it on, and offered only from Demo on.
+  autoBuy: boolean;
 }
 
 // The game state.
