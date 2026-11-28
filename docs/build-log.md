@@ -556,6 +556,7 @@ Issues #67–#77 (parent #66), on `integration/spec-07-demo`.
 - **The Striker and the Pulse (#73).** Two striking Arms arrive alongside Roadie Lv 3 and Lv 4 (`levels.ts`, `alongside`). The Blade's `damagePerCharge` became a `strike` capability on the catalogue row (`modules.ts`, `Strike`: `perCharge`, `walls: "faced" | "bordering"`, `feed?: "adjacent"`). `StrikeRate` swaps `faces`/`facesWall` for `struck: WallStrike[]` (each wall and its damage) and `facing: Facing | null`; `damage` is the sum. The Striker adds every bordering modulator's rate `output` to what it receives; the Pulse hits each bordering wall for the full damage. Hex detail effect lines read `<Arm> · <damage>/s → <wall>` or `→ N walls`, the Blade's included. Glyphs: a hammer (Striker) and a two-way burst (Pulse). The Encyclopedia's Arms entry gains a line for each as it arrives. Channel bases improvised: 8e3, 2e4. Tests: `src/engine/striker-pulse.test.ts`, plus blocks in `hexReadout.test.ts` and `arms.test.ts`.
 - **The Maul (#74).** A faced striking Arm (`perCharge: 25`, `walls: "faced"`) arrives alongside Roadie Lv 6 (12 h), so no grant moves. `Strike` gains `halvesRegen?: true`; the Arms loop in `rates.ts` collects the walls a Maul deals damage to into a set, and `wallRateOf` reads `regen ÷ 2` for those, once per wall however many Mauls strike it. `net` reads the halved regen, so `advance`'s conquest timing and the breather's scaled walls follow with no change there. `StrikeRate` gains `halves` (true only while it deals damage), which the Hex detail turns into the effect line's ` · regen ÷2` suffix; the wall's own readout already reads `rate.regen`. Glyph: a short shaft with a broad head crossed through, told from the Striker's plain square head. The Encyclopedia's Arms entry gains `Maul · 25 × charge received to the wall it faces · halves its regen` on arrival. Channel base improvised: 6e4. Tests: `src/engine/maul.test.ts`, plus blocks in `hexReadout.test.ts` and `arms.test.ts`.
 - **The Filter (#70).** Mixer Lv 4 brings it (its ladder placeholder swapped for the type grant), with a channel at 2e4. It's the `filter` role, faced. `effectRates` records the wall each Filter faces and, per relieved oscillator, the strongest Filter channel; `pressureOn` skips filtered walls, and `wallRateOf` reads a filtered wall's `pressed` as 0 with a new `filtered` flag (its `pressure` stays what it would exert, for the readout). `FilterRate` carries the facing, faced cell, `facesWall` and `relieved`. The Hex detail reads `Filter · Basalt · 1 relieved`, or `Filter · Effect · facing SW` / `No wall in reach`; the wall reads `Pressure 16% · cancelled by Filter`. The board draws the shared edge with the faced wall (`.filter-mark`, `data-filtered`). The Effects entry gains a Filter line on arrival; GLOSSARY gains **Filter**.
+- **The pace runner plays Demo (#77).** All through `apply`, in `src/engine/pace.ts`. In Demo, `goalWalls` names the lit Gneiss walls nearest the owned cells (those an Arm could border, plain before modified), then the Obsidians; while the Goal reads `Prestige` it keeps naming the wall the list would name next, and nothing after the first Obsidian. The fight layout puts on each cell bordering the wall the striking Arm that hits it hardest per charge (perCharge × the target walls it strikes: the Maul once it arrives, the Blade before, a Pulse only where it borders several), and its feeder step now also tries swapping a placed Arm for another striking type, a Mult onto two of the fight's cells (from an unpatched modulator, or in place of a cable), the Inverter (proposed as a one-leg cable, as before), and every arrived Effect on every empty cell in every facing. The ν/s pass gains an Effect step (after modulators, and again after cables), Mult candidates onto two charge-taking cells within reach, and a closing step for the cross-category oscillators: for a Formant or Noise with no instance, each orientation of its pattern gets the partner category it asks for from the allowance (lifting an oscillator in the way) and, for `cabled`, a free modulator's Patch or a placed leg re-aimed. From Demo on, the prestige step holds the era while the Goal's wall is falling and will be down within the hours the era has already run. Auto was already on from Demo (#76). The layout key reads the Goal's walls and the prestige count instead of the Goal's words, so the Demo Goal flipping between `Prestige` and `Conquer …` no longer replans. Trials share prefixes (a placement, then each number of turns), so a faced type's six facings cost six applies, not 21. `resonance.ts` exports `patternCells` (a pattern's partner cells and rules per orientation) for the closing step. New probes: an arrival for each Demo type and cable type (`arrives:<type>`), `Mixer opens` targeted at the marked Schist (6–12 h), and `gate:obsidian` filled in (55–60 h). Gneiss and Obsidian were retuned (see Pace runner below). The channel-bases list in `mechanics-sketch.md` gains the Striker, Pulse and Maul.
 
 ### Improvised
 
@@ -571,4 +572,131 @@ Issues #67–#77 (parent #66), on `integration/spec-07-demo`.
 - **Where a completed breather's Auto run happens (#76).** A breather completes inside `advance`, which never buys, so the run waits for `dismissBreatherResult`, the `apply` that follows it. A prestige zeroes ν, so its run is wired but buys nothing.
 - **Auto's Encyclopedia line (#76).** There's no console entry, so the console line naming Auto sits in the Prestige entry, which is always revealed by Demo: `Console · Auto, from the first prestige · buys the cheapest channel or bus fader each time a session or breather ends`.
 - **Auto on the flow and breather screens (#76).** Drawn in its state but read-only there (those screens pass no handler), like the faders. The engine still accepts `setAutoBuy` in any mode.
-- **What a Filter relieves ignores Guard Plates (#70).** It's every oscillator bordering the faced wall, mirroring the Guard Plate, whose shielding ignores Filters; an oscillator both shielded and relieved takes both channels (different types, so not the "never a product" case). The Filter's fader is its channel alone, like the Guard Plate's. Its glyph is a wave cut off at a gate. The faced-wall mark is always drawn, not only while selected: it states a lasting change to the wall. An idle Filter's Hex detail adds a name-and-facing line so the player can see which way to turn it. The pace runner doesn't place Effects yet.
+- **What a Filter relieves ignores Guard Plates (#70).** It's every oscillator bordering the faced wall, mirroring the Guard Plate, whose shielding ignores Filters; an oscillator both shielded and relieved takes both channels (different types, so not the "never a product" case). The Filter's fader is its channel alone, like the Guard Plate's. Its glyph is a wave cut off at a gate. The faced-wall mark is always drawn, not only while selected: it states a lasting change to the wall. An idle Filter's Hex detail adds a name-and-facing line so the player can see which way to turn it. The pace runner doesn't place Effects yet (it does from #77).
+- **The runner's Demo heuristics (#77).** The spec names the shape (Effects where they lift the most ν, Arms on the Goal's wall, Mult and Inverter when they make it fall sooner, Formant and Noise where their patterns close); the rules are the runner's. Every Demo choice is a candidate scored like the old ones: by soonest fall in the fight layout, by ν/s in the ν pass. A Mult is never proposed from a brand-new modulator in a fight (the pairs multiplied the trials, and the runner found no fight where it beat a Patch into a Maul). The closing step never moves a placed partner over, only places one from the allowance: moving made a 250-hour run take over 20 minutes. Holding an era for a falling wall is Demo-only, so the Sketch eras are unchanged.
+- **Demo targets are only the walls an Arm could border (#77).** Weighing all 12 Gneisses in every trial made each replan seconds long. Farther walls come in as the nearer ones fall.
+
+### Pace runner
+
+`npm run pace` (250 credited hours) plays the whole Demo kit (#77). The full run takes about 2 min 20 s. The first versions took over 20 minutes and were cut down (shared trial prefixes, nearest walls only, no partner moves in the closing step, no replan when only the Goal's words change).
+
+#### Before tuning
+
+With the authored walls (Gneiss 3e7 HP / 2e3 regen, Obsidian 1e9 / 5e4) and the new runner, Gneiss fell at 57.9 h and Obsidian at 71.7 h. Demo eras ran 2.5–4.2 h. A trace of every visit showed why. The player owns 9 cells through most of Demo, and its ν/s stays in the hundreds, because every era rebuilds its faders from zero. A wall falls only once an era's faders feed the fight past its regen. Even then the next visit ends the era, the faders reset, and the wall regenerates whole while the board goes back to making ν.
+
+#### Tuning
+
+The tuning order was the walls' HP and regen first. Arrival levels and the new types' numbers are unchanged.
+
+| Gneiss HP / regen | Obsidian HP / regen | Era hold | First Gneiss | First Obsidian |
+|---|---|---|---|---|
+| 3e7 / 2e3 | 1e9 / 5e4 | no | 57.9 h | 71.7 h |
+| 3e7 / 500 | 1e9 / 5e4 | no | 23.7 h | 71.7 h |
+| 3e7 / 500 | 1e9 / 1e4 | no | 23.7 h | not by 80 h |
+| 3e7 / 500 | 5e7 / 5e3 | no | 23.7 h | 68.3 h |
+| 3e7 / 500 | 5e7 / 5e3 | yes | 19.4 h | 50.0 h |
+| 6e7 / 500 | 5e7 / 1e4 | yes | 23.3 h (era 2 ran 13.3 h) | 57.5 h |
+| 3e7 / 500 | 2e7 / 8e3 | yes | 19.4 h | 53.3 h |
+| 3e7 / 500 | 2e7 / 1e4 | yes | 19.4 h | 53.8 h |
+| 3e7 / 500 | **2.2e7 / 1e4** | yes | **19.4 h** | **54.0 h** |
+| 3e7 / 500 | 2.5e7 / 1e4 (also 3e7, 4e7, 5e7 / 1e4, and 2e7 / 1.2e4) | yes | 19.4 h | 61.0–61.7 h |
+
+- **The era hold** is a runner heuristic, not a number. From Demo on, the prestige step doesn't end an era while the Goal's wall is losing HP and will be down within the hours the era has already run. Without it, lower HP or regen made the fall later, not earlier: the fight starts late in an era and the prestige undoes it.
+- **Obsidian's fall is bimodal.** It lands in era 12 (the era held to 5 h) or in era 15, so 54.0 h is the closest setting to 55–60 h. Everything from 2.5e7 up lands at 61 h or later.
+- **Obsidian at 2.2e7 HP is below Gneiss's 3e7.** Its 1e4 regen is what makes it harder: a Blade's damage at that point (about 1e4/s) can't net against it. The Maul arrives at 52.0 h, halves the regen to 5e3 and deals 25× its charge, and it is the Maul that brings Obsidian down.
+- Recorded in `mechanics-sketch.md` (Walls).
+
+#### The run
+
+```
+Pace run: 300 sessions, 250.0h credited
+Board: 4 oscillators, 6 modulators, 2.26e24 ν/s, 6.88e16 charge/s — Sine (0,0), Sine (0,-3), Saw (0,-1), Saw (0,1), Flywheel (-2,1) facing SE, Reverb (-1,1), Filter (1,0) facing S, Reverb (0,-2), Filter (1,-1) facing N, Filter (-1,-2) facing S, Mult (-2,1) → (0,-1) · (0,1)
+Era ν: 8.56e28
+Classes: Engineer Lv 12, Producer Lv 12, Roadie Lv 12, Mixer Lv 12
+Breathers taken: 300
+Era 1: 10.0h, 1 Arete, ended at 10.0h
+Era 2: 10.0h, 1 Arete, ended at 20.0h
+Era 3: 5.0h, 1 Arete, ended at 25.0h
+Era 4: 3.3h, 1 Arete, ended at 28.3h
+Era 5: 3.3h, 1 Arete, ended at 31.7h
+Era 6: 3.3h, 1 Arete, ended at 35.0h
+Era 7: 3.3h, 1 Arete, ended at 38.3h
+Era 8: 3.3h, 1 Arete, ended at 41.7h
+Era 9: 3.3h, 1 Arete, ended at 45.0h
+Era 10: 2.5h, 1 Arete, ended at 47.5h
+Era 11: 2.5h, 1 Arete, ended at 50.0h
+Era 12: 5.0h, 2 Arete, ended at 55.0h
+Era 13: 2.5h, 1 Arete, ended at 57.5h
+Era 14: 2.5h, 1 Arete, ended at 60.0h
+Era 15: 3.3h, 2 Arete, ended at 63.3h
+Era 16: 3.3h, 2 Arete, ended at 66.7h
+Era 17: 183.3h so far
+
+Milestone                         Reached       Target
+--------------------------------  ------------  --------------------------------------------------
+Engineer opens                    0.0h          at the start (0h)
+Producer opens                    0.0h          at the start (0h)
+Roadie opens                      2.0h          first contact with Flint, by about 3h (spec 05)
+Mixer opens                       6.3h          the marked Schist, 6–12h
+First Shale conquered             0.2h          the first session or two, under about 1h (spec 05)
+First Basalt conquered            2.0h          Sketch, 0–15h (ring 1)
+First Flint conquered             2.5h          Sketch, 0–15h (rings 1–2)
+First Schist conquered            6.3h          Demo, 15–60h (rings 1–2)
+First Gneiss conquered            19.4h         Demo, 15–60h (rings 2–3)
+First Obsidian conquered          54.0h         Demo, by 60h (rings 2–3)
+First Granite conquered           not reached   Record, 60–140h (rings 3–4)
+First Quartz conquered            not reached   Record, 60–140h (rings 3–4)
+First Corundum conquered          not reached   Record, by 140h (rings 4–5)
+Marked Flint conquered            2.5h          after Roadie opens (Sketch, 0–15h)
+Marked Schist conquered           6.3h          about 8–12h (spec 05)
+Engineer level 5                  23.8h         8h on the class
+Producer level 5                  28.0h         8h on the class
+Roadie level 5                    35.5h         8h on the class
+Mixer level 5                     39.7h         8h on the class
+Reverb arrives                    6.3h          Mixer opens (Lv 0)
+Delay arrives                     13.2h         Mixer Lv 2 (1.5h on the class)
+Striker arrives                   15.5h         Roadie Lv 3 (3h on the class)
+Filter arrives                    26.7h         Mixer Lv 4 (5h on the class)
+Pulse arrives                     22.5h         Roadie Lv 4 (5h on the class)
+Mult arrives                      44.5h         Producer Lv 6 (12h on the class)
+Maul arrives                      52.0h         Roadie Lv 6 (12h on the class)
+Inverter arrives                  64.5h         Producer Lv 7 (17h on the class)
+Formant arrives                   60.3h         Engineer Lv 7 (17h on the class)
+Noise arrives                     83.8h         Engineer Lv 8 (23h on the class)
+First prestige (Sketch gate)      10.0h         8–10h, Demo by 15h
+Demo begins                       10.0h         the first prestige, by 15h
+Second era ends                   20.0h         4–8h after the first (spec 06)
+Third era ends                    25.0h         4–8h after the second (spec 06)
+Obsidian conquered (Demo gate)    54.0h         55–60h
+Corundum conquered (Record gate)  not reached*  140h
+Master finished (Encore opens)    not reached*  250h
+
+* the engine has no such fact yet
+
+DRY 2.5h–6.3h: 3.8h with no new milestone
+DRY 6.3h–10.0h: 3.7h with no new milestone
+DRY 10.0h–13.2h: 3.2h with no new milestone
+DRY 13.2h–15.5h: 2.3h with no new milestone
+DRY 15.5h–19.4h: 3.9h with no new milestone
+DRY 20.0h–22.5h: 2.5h with no new milestone
+DRY 28.0h–35.5h: 7.5h with no new milestone
+DRY 35.5h–39.7h: 4.2h with no new milestone
+DRY 39.7h–44.5h: 4.8h with no new milestone
+DRY 44.5h–52.0h: 7.5h with no new milestone
+DRY 52.0h–54.0h: 2.0h with no new milestone
+DRY 54.0h–60.3h: 6.3h with no new milestone
+DRY 60.3h–64.5h: 4.2h with no new milestone
+DRY 64.5h–83.8h: 19.3h with no new milestone
+DRY 83.8h–250.0h: 166.2h with no new milestone
+
+```
+
+#### Targets
+
+- **Obsidian at about 55–60 h: 54.0 h, an hour early.** The next setting up lands at 61 h (see Tuning).
+- **First Gneiss (Demo, 15–60 h): met, 19.4 h.** The Maul–Obsidian story above holds: Gneiss falls to Blades and Patches, and Obsidian waits for the Maul.
+- **Demo begins (the first prestige, by 15 h): met, 10.0 h. Mixer opens (the marked Schist, 6–12 h): met, 6.3 h**, at the marked Schist's conquest.
+- **Demo eras of about 4–8 h: not met.** Eras 2 and 3 run 10.0 h and 5.0 h, because the Gneiss fight trades ν for damage and the hold keeps the era open. Era 12 runs 5.0 h (held for Obsidian). Every other Demo era runs 2.5–3.3 h, one visit after its first Arete. That length comes from the prestige rule and the fader economy (chunk 06). The walls don't move it, and the arrival levels and type numbers weren't tried, since they don't reach it either.
+- **No dry stretch over 2 h from 15 h to the Obsidian: not met.** Six stretches over 2 h remain: 15.5–19.4 (3.9 h), 20.0–22.5 (2.5 h), 28.0–35.5 (7.5 h), 35.5–39.7 (4.2 h), 39.7–44.5 (4.8 h) and 44.5–52.0 (7.5 h). The 39 hours from 15 h to 54 h would need at least 19 milestones to have no gap over 2 h, and the run has 13. Arrival levels can't fix that: each class levels every 4–5 credited hours at a quarter of the credit, so moving an arrival only moves the gap. The pacing law says to add unlocks, not flatten costs. Those unlocks are a design choice left to the maintainer: further Effects, which the spec invites, or Demo walls that each open something.
+- **Which Demo pieces the run uses.** In the first 100 h it places the Reverb (from 6.7 h), the Filter (28.3 h), the Mult (45.0 h, splitting a Flywheel over two oscillators), Blades, the Maul (52.5 h, on Obsidian) and the Pulse (84.2 h). It never places the Striker, the Delay, the Formant, Noise or the Inverter, because something else always scores higher. The board is the reason: 9 cells until the first Gneiss and 10–14 after, and Demo walls give one cell each. Every heuristic proposes its piece, and the tests show it wins where it should: the Maul over the Blade, a Mult splitting a modulator, the Inverter when no Arm can border the wall, and a Formant's pattern closed by an Effect and a cable. On this board they rarely win. That's a finding for the design, not a runner gap: the Demo kit is wider than the board it has to fit on.
+- **After the Obsidian.** The Demo Goal is blank, nothing new arrives except Noise (83.8 h), and era 17 has not ended 183 h later. Its ν growth is back above t², so Arete per hour keeps rising (chunk 06's latent divergence). This belongs to Record (chunk 08).
