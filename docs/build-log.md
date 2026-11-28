@@ -540,3 +540,11 @@ DRY 27.2h–250.0h: 222.8h with no new milestone
 
 - **Guard Plate shielding is the Plate's channel alone.** The Arms bus multiplies every Blade's damage, as the spec says, but no longer the Plate's shielding (`rates.ts`). A shielded oscillator's path is now S^0.51, not S^0.61, so the latent divergence noted above is weaker. `npm run pace` was re-run afterwards: every headline number is unchanged (first prestige 9.2 h, eras 2–3 at 4.2 h, marked Schist 6.3 h, era 24 open at 138.3 h, era ν 1.03e15). So the Arms bus on shielding never moved the runner. No number was retuned.
 - **Smaller fixes.** The console is drawn read-only beneath the breather's calm screen. The prestige confirmation shows its `Prestige` title and the spec's `Resets   ν · fader levels` / `Keeps   …` columns. The Hex detail's faders figure joins the legs line as `×N faders`. Fader levels are written in the ν number format, and every readout reserves room for an uncapped level and an uncapped Drive's Arete cost. The Arete lane reserves the ν lane's figure width.
+
+## Chunk 07: Demo
+
+Issues #67–#77 (parent #66), on `integration/spec-07-demo`.
+
+### Built
+
+- **Demo begins at the first prestige (#67).** `prestige` (`era.ts`) moves `board.arc` from `sketch` to `demo`; a later prestige leaves it. Ring 3 lights through the existing radius table, and the prestige's one recompute picks up ring 3's pressure on ring 2. The Goal gains its Demo list (`goal.ts`): `Prestige`, `Conquer Gneiss`, `Conquer Obsidian`. On load (`save.ts`, `readBoard`), a Sketch arc with `prestiges ≥ 1` reads Demo, and so does the opening board such a save falls back to. The pace runner gains the `Demo begins` probe (`arc:demo`, target: the first prestige, by 15 h). Chunk 06's prestige tests now name the arc as the one board field a first prestige changes.
