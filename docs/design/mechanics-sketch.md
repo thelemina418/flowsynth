@@ -79,7 +79,7 @@ An Arm must sit on a cell that borders a wall. If it doesn't, it does nothing an
 - **Channel faders**: one per type the player has. Each level multiplies that type's output (ν for oscillators, charge for modulators, damage for Arms) by ×1.1.
 - **Bus faders**: one per category. Each level multiplies the whole category by ×1.05.
 - Tuned by the pace runner (issue #64): channel ×1.25 and bus ×1.1 made era ν grow faster than the square of the era's hours, so Arete per hour (`sqrt` of era ν) never stopped rising and no second era ended; with the Guard Plate's fader stacked on an oscillator's own, ν diverged within hours. At ×1.1 and ×1.05 an era's growth settles under that, and an era ends soon after its first Arete.
-- Cost is `base × 1.6^level`. Channel bases: Sine 10, Triangle 15, Flywheel 25, Square 200, Saw 1 500, Release 10 000, Pulsewell 2 000, Blade 500, Guard Plate 3 000, Reverb 5 000. Bus bases: 5 000 for each category, Effects included (it shows once Mixer opens, between Modulators and Arms).
+- Cost is `base × 1.6^level`. Channel bases: Sine 10, Triangle 15, Flywheel 25, Square 200, Saw 1 500, Release 10 000, Pulsewell 2 000, Blade 500, Guard Plate 3 000, Reverb 5 000, Formant 40 000, Noise 300 000. Bus bases: 5 000 for each category, Effects included (it shows once Mixer opens, between Modulators and Arms).
 - The Reverb's fader: each level multiplies the field's extra lift (0.2) by ×1.1, so level 1 lifts ×1.22.
 - The Release's fader raises its breather ν only; its flow ν stays 0.
 - The Guard Plate's fader: each level multiplies the ν of the oscillators an active Plate shields (beside it, and pressed by a wall but for the Plate) by ×1.1. A shielded oscillator takes the strongest guarding neighbour's multiplier, never a product.
@@ -112,6 +112,18 @@ Chunk 07 (`docs/spec/07-demo.md`, issue #66). What ships, and what was improvise
 - A save with a prestige whose arc still reads Sketch (a chunk-06 save) loads in Demo.
 - **The Demo Goal**: `Prestige` when available, then `Conquer Gneiss` (any Gneiss cell open), then `Conquer Obsidian` (any Obsidian cell open), then blank. The Sketch list is unchanged.
 - **Auto (console auto-buy, #76).** From Demo on, an `Auto` toggle heads the console's channel row; in Sketch it is absent and `setAutoBuy` is refused. It is off until turned on, and saved (`console.autoBuy`; absent reads off). The action is accepted in any mode, as a preference. With it on, one auto-buy run (`autoBuy`, `console.ts`) buys the cheapest affordable channel or bus fader, ties in console order, a level at a time, until none is affordable, and then the rates are recomputed once (never, when nothing was bought). It never buys a master fader. A run happens inside `apply` at each entry into upgrade mode: a session's end, a breather ended early, a completed breather's result dismissed (a breather completes inside `advance`, which never buys), a prestige (which leaves no ν, so it buys nothing in practice), and turning Auto on in upgrade mode. Turned on in flow, it buys nothing until the session ends. Manual clicks keep working. The Encyclopedia's Prestige entry carries its console line.
+
+### Cross-category oscillators (Engineer)
+
+| Type | Arrives | Base ν/s | Pattern | R | Channel base |
+|---|---|---|---|---|---|
+| Formant | Alongside Engineer Lv 7's Oscillator | 3 | **One neighbour holds an Effect**, and a **cable leg ends on it** (a Patch, or either Mult leg). Plain reach and a Delay's copy don't count | 2.5 | 4e4 |
+| Noise | Alongside Engineer Lv 8's Oscillator | 4 | **Two neighbours that border each other**, one holding an **Arm** and the other a **modulator**, either way round | 3.0 | 3e5 |
+
+- All numbers are improvised (issue #75).
+- Pattern data grew two fields, both read by the matcher and never by the type: a partner rule per path (Noise's Arm cell and modulator cell), and `cabled` (Formant). Without the cable a Formant has no instance at all; with it, each bordering Effect is one instance (two Effects: ×1 + 2.5 + 1.25).
+- A Guard Plate counts as an Arm partner for Noise, and a Reverb is never a modulator partner.
+- Resonance outlines join the oscillator and its partners as for every other type. The Hex detail reads `Resonating ×1 · beside Reverb` / `Not resonating · needs an Effect beside it and a cable in`, and `Resonating ×1 · between Blade–Flywheel` / `Not resonating · needs a touching Arm and modulator beside it`.
 
 ### Cables (Producer)
 

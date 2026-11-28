@@ -9,6 +9,11 @@ const PATHS: Record<ModuleType, string> = {
   square: "M -9 4 L -9 -4 L 0 -4 L 0 4 L 9 4 L 9 -4",
   saw: "M -9 4 L -1 -4 L -1 4 L 8 -4 L 8 4",
   release: "M -9 -4 Q -5 4 9 4",
+  // A voice's resonant peaks: two humps of falling height over a flat
+  // line (issue #75).
+  formant: "M -9 3 Q -6 -6 -3 3 Q 0.5 -1 3 3 L 9 3",
+  // A jagged run with no period (issue #75).
+  noise: "M -9 1 L -7 -3 L -5.5 3 L -3.5 -4 L -2 2 L 0 -1 L 1.5 4 L 3.5 -3 L 5 2 L 7 -2 L 9 1",
   // A disc on its axle.
   flywheel: "M -4 0 A 4 4 0 1 0 4 0 A 4 4 0 1 0 -4 0 M -9 0 L -4 0 M 4 0 L 9 0 M 0 -4 L 0 4",
   // A pulse rising out of a flat line and back (chunk 04 brings it on).
