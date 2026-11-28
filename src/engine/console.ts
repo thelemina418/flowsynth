@@ -1,7 +1,7 @@
 import { hasPrestiged } from "./era";
 import { grantsOf } from "./levels";
 import { categoryOf, channelBaseOf, moduleName } from "./modules";
-import { add, D, div, floor, gt, log10, lte, max, mul, pow, sub, type Num } from "./num";
+import { add, D, div, floor, gt, log10, lt, lte, max, mul, pow, sub, type Num } from "./num";
 import type { ConsoleState, GameState, MasterId, ModuleCategory, ModuleType } from "./types";
 
 // The console (spec chunk 06, issue #58; GLOSSARY: Console, Fader;
@@ -52,7 +52,7 @@ export function masterCap(id: MasterId): number | null {
 }
 
 export function emptyConsole(): ConsoleState {
-  return { channels: {}, buses: {}, master: {}, shown: { console: false, buses: false } };
+  return { channels: {}, buses: {}, master: {}, shown: { console: false, buses: false }, autoBuy: false };
 }
 
 // The channel faders the player has: one per arrived type with a channel
@@ -330,4 +330,47 @@ export function buyFader(state: GameState, fader: FaderId, buyMax = false): Fade
   state.game[kind.balance] = max(0, sub(state.game[kind.balance], cost));
   kind.setLevel(state.game.console, fader, level);
   return { ok: true };
+}
+
+// ── Auto-buy (spec chunk 07, issue #76) ───────────────────────────────────
+
+// Whether the Auto toggle is on the console: from Demo on.
+export function autoBuyShown(state: GameState): boolean {
+  return state.game.board.arc !== "sketch";
+}
+
+// The `setAutoBuy` action: a preference, accepted in any mode once Demo
+// has begun. Turning it on in upgrade mode runs an auto-buy at once; the
+// caller recomputes the rates when that bought anything.
+export function setAutoBuy(state: GameState, on: boolean): FaderPurchase & { bought: number } {
+  if (!autoBuyShown(state)) return { ok: false, reason: "Auto arrives with Demo.", bought: 0 };
+  state.game.console.autoBuy = on;
+  return { ok: true, bought: on ? autoBuy(state) : 0 };
+}
+
+// The cheapest affordable ν fader, channel or bus, on the console now;
+// ties keep the console's order. Never a master fader: Arete is spent by
+// hand.
+export function cheapestAffordableFader(state: GameState): FaderId | null {
+  let cheapest: { fader: FaderId; cost: Num } | null = null;
+  for (const fader of [...channelFaders(state), ...busFaders(state)]) {
+    if (!faderOn(state, fader) || !affordable(state, fader)) continue;
+    const cost = costOf(state, fader);
+    if (cheapest === null || lt(cost, cheapest.cost)) cheapest = { fader, cost };
+  }
+  return cheapest?.fader ?? null;
+}
+
+// One auto-buy run: the cheapest affordable fader, a level at a time,
+// until none is affordable. Upgrade mode only; anywhere else it buys
+// nothing. Returns the levels bought; the caller recomputes the rates once
+// when that is more than 0. The pace runner's fader step is this run.
+export function autoBuy(state: GameState): number {
+  if (state.game.mode !== "upgrade") return 0;
+  let bought = 0;
+  for (let fader = cheapestAffordableFader(state); fader !== null; fader = cheapestAffordableFader(state)) {
+    if (!buyFader(state, fader).ok) break;
+    bought++;
+  }
+  return bought;
 }

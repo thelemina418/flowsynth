@@ -116,6 +116,10 @@ _Avoid_: Global row, shop, upgrade tree, module level, upgrade all
 One console upgrade. Its throw shows its level.
 _Avoid_: Upgrade button, perk, node
 
+**Auto**:
+The console's automation toggle, granted by Demo. While it is on, each return to upgrade mode buys the cheapest affordable channel or bus fader, a level at a time, until none is affordable. It never spends Arete.
+_Avoid_: Autobuyer, bot, auto-upgrade
+
 **Arete**:
 The prestige currency. It is earned when an era ends and spent on the master section.
 _Avoid_: Prestige points

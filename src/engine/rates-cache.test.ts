@@ -87,6 +87,23 @@ describe("recomputing the board's rates", () => {
     expect(counted).not.toHaveBeenCalled();
   });
 
+  it("recomputes once for an auto-buy run of many levels, and never for one with nothing affordable (issue #76)", () => {
+    const s = fresh();
+    s.game.board.arc = "demo";
+    s.game.nous = D(100);
+    counted.mockClear();
+    applyIn(s, { type: "setAutoBuy", on: true });
+    expect(s.game.console.channels).toEqual({ sine: 2, triangle: 2, flywheel: 1 });
+    expect(counted).toHaveBeenCalledTimes(1);
+    counted.mockClear();
+    applyIn(s, { type: "setAutoBuy", on: false });
+    applyIn(s, { type: "setAutoBuy", on: true });
+    s.game.breather.banked = { seconds: 300 };
+    applyIn(s, { type: "takeBreather", now: 0 });
+    applyIn(s, { type: "endBreatherEarly" });
+    expect(counted).not.toHaveBeenCalled();
+  });
+
   it("recomputes once each for a patch, a repatch and an unplug, and nothing for a refused one (issue #33)", () => {
     const s = acceptanceLayout();
     applyIn(s, { type: "removeModule", cell: { q: 0, r: 1 } });
