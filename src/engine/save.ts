@@ -412,7 +412,7 @@ function readNested(records: Record<string, unknown>, game: Record<string, unkno
   if (mode !== "breather") breather.running = null;
   const intentions = records.intentions as GameState["records"]["intentions"];
   normalizeIntentions(intentions);
-  const board = readBoard(game.board);
+  const board = readBoard(game.board, readPrestiges(game.prestiges));
   const classCredit = readClassCredit(records.classCredit);
   const openClasses = Array.isArray(game.openClasses)
     ? game.openClasses.map(readClass).filter((c): c is HabitClass => c !== null)
@@ -506,8 +506,12 @@ function readCell(value: unknown): Cell | null {
 // has none and loads the opening board. Cells the lifetime board can't hold
 // are dropped; a board with no readable cell is the opening board, never an
 // invented one.
-function readBoard(raw: unknown): Board {
+//
+// The arc reads Demo when the save holds a prestige and says Sketch
+// (spec chunk 07, issue #67): a chunk-06 save's ended eras count.
+function readBoard(raw: unknown, prestiges: number): Board {
   const opening = openingBoard();
+  if (prestiges >= 1) opening.arc = "demo";
   if (!isRecord(raw) || !Array.isArray(raw.open)) return opening;
   const seen = new Set<string>();
   const open: Cell[] = [];
@@ -518,7 +522,8 @@ function readBoard(raw: unknown): Board {
     open.push(cell);
   }
   if (open.length === 0) return opening;
-  const arc = typeof raw.arc === "string" && (ARCS as readonly string[]).includes(raw.arc) ? (raw.arc as Arc) : opening.arc;
+  const saved = typeof raw.arc === "string" && (ARCS as readonly string[]).includes(raw.arc) ? (raw.arc as Arc) : opening.arc;
+  const arc: Arc = saved === "sketch" ? opening.arc : saved;
   const board: Board = { open, arc, placements: readPlacements(raw.placements, seen), cables: [], walls: [] };
   board.walls = readWalls(raw.walls, board);
   return board;

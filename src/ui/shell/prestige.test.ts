@@ -52,7 +52,6 @@ const arete = () => host.querySelector<HTMLElement>("[data-arete]");
 const button = (label: string) => [...dialog()!.querySelectorAll("button")].find((b) => b.textContent === label)!;
 const click = (el: HTMLElement) => act(() => void el.dispatchEvent(new MouseEvent("click", { bubbles: true })));
 const key = (k: string) => act(() => void document.dispatchEvent(new KeyboardEvent("keydown", { key: k, bubbles: true })));
-const board = () => host.querySelector("svg.board")!.outerHTML;
 
 describe("the Prestige Goal", () => {
   it("is a button that opens the confirmation; another Goal is plain text", () => {
@@ -117,18 +116,29 @@ describe("the confirmation", () => {
 });
 
 describe("confirming a prestige", () => {
-  it("ends the era: the board identical, ν 0, every fader at 0, the Goal no longer Prestige, Arete beside ν", () => {
+  it("ends the era: the board identical but for ring 3, ν 0, every fader at 0, the Goal no longer Prestige, Arete beside ν", () => {
     const shell = mount(readyToPrestige());
     expect(arete()).toBeNull();
-    const drawn = board();
+    const kindsOf = (ring: number) => new Set([...host.querySelectorAll(`[data-ring="${ring}"]`)].map((c) => c.getAttribute("data-kind")));
+    const inner = () => [...host.querySelectorAll("[data-cell]")].filter((c) => Number(c.getAttribute("data-ring")) <= 2).map((c) => c.outerHTML);
+    const drawn = inner();
+    expect(kindsOf(3)).toEqual(new Set(["dark"]));
     click(goal()!);
     click(button("Prestige"));
     expect(dialog()).toBeNull();
     expect(shell.state.value.game.prestiges).toBe(1);
-    expect(board()).toBe(drawn);
+    expect(inner()).toEqual(drawn);
+    // The first prestige moves the board into Demo (issue #67): ring 3's
+    // walls show with their kind, and rings 4–5 stay dark.
+    expect(kindsOf(3)).toEqual(new Set(["wall"]));
+    expect(kindsOf(4)).toEqual(new Set(["dark"]));
+    expect(kindsOf(5)).toEqual(new Set(["dark"]));
+    const ring3 = [...host.querySelectorAll('[data-ring="3"]')];
+    expect(ring3.map((c) => c.textContent).sort().join("")).toBe("GGGGGGGGGGGGOOOOOO");
+    expect(ring3.filter((c) => c.querySelector("[data-modifier]")).length).toBe(3);
     expect(host.querySelector(".nous-readout")!.textContent).toBe("ν 0");
     expect(arete()!.textContent).toBe("Arete 3");
-    expect(goal()).toBeNull();
+    expect(goal()!.textContent).toBe("Conquer Gneiss");
     const readouts = [...host.querySelectorAll("[data-console] .fader-readout")].map((r) => r.textContent);
     expect(readouts.length).toBeGreaterThan(0);
     for (const readout of readouts) expect(readout).toMatch(/ · 0 · /);
