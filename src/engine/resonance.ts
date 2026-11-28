@@ -55,6 +55,15 @@ function admits(rule: PartnerRule, placement: Placement): boolean {
   return categoryOf(placement.module) === rule.category;
 }
 
+// Each orientation of a pattern laid on `origin`: its partner cells in
+// path order, each with the rule its partner must satisfy. The pace
+// runner reads it to close a pattern (issue #77); the matcher's own walk
+// is the same.
+export function patternCells(board: Board, pattern: Pattern, origin: Cell): { cell: Cell; rule: PartnerRule }[][] {
+  return orientations(pattern).map((turn) =>
+    pattern.paths.map((path, index) => ({ cell: path.reduce((at, step) => adjacent(board, at, turn[step]!), origin), rule: ruleFor(pattern, index) })));
+}
+
 // The satisfied instances of the pattern of the oscillator `origin`. Two
 // orientations that land on the same partner cells are one instance.
 export function instancesOf(board: Board, origin: Placement): ResonanceInstance[] {
