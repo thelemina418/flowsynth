@@ -1,7 +1,7 @@
 import { advance } from "./advance";
 import { apply, type Action, type ApplyResult } from "./apply";
 import { createInitialState } from "./state";
-import { cableName } from "./cables";
+import { cableName, legCount, legsOf } from "./cables";
 import { cellKind, isOpen, wallHp } from "./board";
 import { addCell, cellKey, DIRECTIONS, distance, FACING_NAMES, lifetimeCells, neighbours, sameCell, type Cell } from "./hex";
 import { prestigeAvailable, prestigeGainOf } from "./era";
@@ -12,7 +12,7 @@ import { classLevel, grantsOf } from "./levels";
 import { hasFacing, isArm, isModulator, isOscillator, moduleName } from "./modules";
 import { affordable, busFaders, channelFaders, costOf, masterFaders, type FaderId } from "./console";
 import { add, D, fmt, fmtRate, gt, lt, type Num } from "./num";
-import type { AdvanceMode, AdvanceResult, Cable, GameState, HabitClass, ModuleType, Placement } from "./types";
+import type { AdvanceMode, AdvanceResult, Cable, CableType, GameState, HabitClass, ModuleType, Placement } from "./types";
 
 // The pace runner (spec chunk 01, `npm run pace`): a scripted reasonable
 // player driven only through `apply` and `advance`. It reports the credited
@@ -237,12 +237,18 @@ function oscillatorCandidates(state: GameState): Candidate[] {
     game.board.open.map((cell): Candidate => [{ type: "placeModule", module, cell }]));
 }
 
+// The arrived cables with one leg: the runner doesn't patch a Mult yet
+// (that's issue #77's), so it proposes none for `apply` to refuse.
+function oneLegCables(state: GameState): CableType[] {
+  return grantsOf(state).arrivedCables.filter((cable) => legCount(cable) === 1);
+}
+
 // Each arrived cable from each placed modulator to each cell of the
 // lifetime board; `apply` refuses what isn't a valid target.
 function cableCandidates(state: GameState): Candidate[] {
   const { game } = state;
   const sources = game.board.placements.filter((p) => !isOscillator(p.module)).map((p) => p.cell);
-  return grantsOf(state).arrivedCables.flatMap((cable) =>
+  return oneLegCables(state).flatMap((cable) =>
     sources.flatMap((source) =>
       lifetimeCells().map((target): Candidate => [{ type: "patchCable", cable, source, target }])));
 }
@@ -429,7 +435,7 @@ function feederCandidates(state: GameState): Candidate[] {
   const grants = grantsOf(state);
   const targetsFrom = (source: Cell) => lifetimeCells().filter((t) => distance(source, t) <= 3 && !sameCell(t, source));
   const patches = (source: Cell): Candidate[] =>
-    grants.arrivedCables.flatMap((cable) => targetsFrom(source).map((target): Candidate => [{ type: "patchCable", cable, source, target }]));
+    oneLegCables(state).flatMap((cable) => targetsFrom(source).map((target): Candidate => [{ type: "patchCable", cable, source, target }]));
   const out: Candidate[] = [];
   for (const module of grants.arrived.filter(isModulator)) {
     for (const cell of emptyOwnedCells(state)) {
@@ -682,7 +688,7 @@ export function runPace(script: PaceScript): PaceReport {
       module: p.module,
       ...(p.facing === undefined ? {} : { facing: p.facing }),
     })),
-    cables: state.game.board.cables.map((c) => ({ type: c.type, source: { ...c.source }, target: { ...c.target } })),
+    cables: state.game.board.cables.map((c) => structuredClone(c)),
     rate: state.game.rates.total,
     charge: state.game.rates.modulators.reduce((sum, m) => add(sum, m.output), D(0)),
     walls: state.game.rates.walls.map((w) => ({ name: wallOf(w.cell).name, cell: { ...w.cell }, damage: w.damage })),
@@ -720,7 +726,7 @@ export function formatPaceReport(report: PaceReport): string {
   const layout = [
     ...report.placements.map((p) =>
       `${moduleName(p.module)} (${cellKey(p.cell)})${p.facing === undefined ? "" : ` facing ${FACING_NAMES[p.facing]}`}`),
-    ...report.cables.map((c) => `${cableName(c.type)} (${cellKey(c.source)}) → (${cellKey(c.target)})`),
+    ...report.cables.map((c) => `${cableName(c.type)} (${cellKey(c.source)}) → ${legsOf(c).map((leg) => `(${cellKey(leg)})`).join(" · ")}`),
   ].join(", ");
   const oscillators = report.placements.filter((p) => isOscillator(p.module)).length;
   const modulators = report.placements.length - oscillators;

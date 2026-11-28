@@ -572,7 +572,8 @@ function readPlacements(raw: unknown, owned: Set<string>): Placement[] {
 // longer than 3, crosses a cable read before it, or is over the allowance,
 // is unplugged back to the allowance rather than failing the load: the
 // rules a new cable is patched by. A wall in the current arc is a target
-// like an open cell (issue #34). Returns the cables kept; `game` is read,
+// like an open cell (issue #34). A Mult whose second leg is missing or
+// fails a rule is dropped the same way (issue #71). Returns the cables kept; `game` is read,
 // never changed.
 function readCables(raw: unknown, game: CableRoom): Cable[] {
   if (!Array.isArray(raw)) return [];
@@ -583,7 +584,15 @@ function readCables(raw: unknown, game: CableRoom): Cable[] {
     const source = readCell(item.source);
     const target = readCell(item.target);
     if (source === null || target === null) continue;
-    const cable: Cable = { type: item.type, source, target };
+    // A Mult's second leg (issue #71); a missing or malformed one drops it.
+    let cable: Cable;
+    if (item.type === "mult") {
+      const second = readCell(item.second);
+      if (second === null) continue;
+      cable = { type: "mult", source, target, second };
+    } else {
+      cable = { type: item.type, source, target };
+    }
     if (newCableRefusal(reading, cable) === null) cables.push(cable);
   }
   return cables;
