@@ -110,7 +110,7 @@ describe("the Blade's Hex detail", () => {
   it("names its facing, the charge it receives, and the damage it deals to the wall it faces", () => {
     mount(fedBlade());
     click(cell("0,0"));
-    expect(lines()).toEqual(["Blade · Arm · facing NW", "1.4 charge/s received", "14.0/s to Basalt"]);
+    expect(lines()).toEqual(["Blade · Arm · facing NW", "1.4 charge/s received", "Blade · 14.0/s → Basalt"]);
   });
 
   it("facing an open cell, reads No wall in reach", () => {
@@ -159,5 +159,37 @@ describe("the Guard Plate", () => {
     mount(apply(s, { type: "placeModule", module: "guardPlate", cell: { q: 1, r: 0 } }).state);
     click(cell("1,0"));
     expect(lines()).toEqual(["Guard Plate · Arm", "No wall in reach"]);
+  });
+});
+
+// Roadie at Lv 4 (5 credited hours) brings the Striker and the Pulse
+// (issue #73).
+describe("the Striker and the Pulse on the board", () => {
+  function struck(): GameState {
+    const s = roadie();
+    s.records.classCredit.roadie = 5 * 3600;
+    return s;
+  }
+
+  it("the Striker wears the Arm category, its glyph and a facing pointer, with no jack", () => {
+    mount(struck());
+    click(entry("Striker"));
+    click(cell("0,0"));
+    const face = cell("0,0").querySelector('[data-module="striker"]')!;
+    expect(face.getAttribute("data-category")).toBe("arm");
+    expect(face.querySelector('[data-glyph="striker"]')).not.toBeNull();
+    expect(face.textContent).toBe("Striker");
+    expect(facing("0,0")).toBe("NE");
+    expect(face.querySelector("[data-jack]")).toBeNull();
+  });
+
+  it("the Pulse wears the Arm category and its glyph, with no facing pointer", () => {
+    mount(struck());
+    click(entry("Pulse"));
+    click(cell("0,0"));
+    const face = cell("0,0").querySelector('[data-module="pulse"]')!;
+    expect(face.getAttribute("data-category")).toBe("arm");
+    expect(face.querySelector('[data-glyph="pulse"]')).not.toBeNull();
+    expect(facing("0,0")).toBeUndefined();
   });
 });

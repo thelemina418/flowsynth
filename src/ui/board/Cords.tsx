@@ -23,6 +23,9 @@ import { round } from "./svg";
 // A Mult (issue #71) is two cords from one jack, each leg with its own
 // plug (`data-leg`); while its first leg is held, a would-be cord runs to
 // it as well as to the aim.
+// An Inverter (issue #72) is a Patch's cord with its own jack glyph: the
+// schematic inverter, a small triangle and bubble just out of the jack,
+// pointing down the cord, so it reads apart from a Patch without colour.
 
 // Where the cord leaves the modulator: its jack, under the glyph
 // (ModuleFace.tsx).
@@ -43,6 +46,12 @@ const SAG = 0.12;
 // Beads: viewBox units per second, and roughly one per this many units.
 const BEAD_SPEED = 9;
 const BEAD_GAP = 22;
+// The Inverter's glyph: how far out of the jack it starts, its length and
+// half-width, and its bubble's radius, in viewBox units.
+const GLYPH_START = 3.2;
+const GLYPH_LENGTH = 5;
+const GLYPH_HALF = 2.8;
+const BUBBLE = 1.1;
 
 export interface Aim {
   cell: Cell;
@@ -82,10 +91,15 @@ function clearedCentre(around: Point, centre: Point, size: number): string {
   return `M ${x0} ${y0} H ${x1} V ${y1} H ${x0} Z M ${right} A ${round(r)} ${round(r)} 0 1 0 ${left} A ${round(r)} ${round(r)} 0 1 0 ${right} Z`;
 }
 
+// A slack curve's control point: hung below the straight line's middle.
+function controlOf(a: Point, b: Point): Point {
+  const span = Math.hypot(b.x - a.x, b.y - a.y);
+  return { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 + 2 + span * SAG };
+}
+
 // A slack curve: one quadratic hung below the straight line.
 function curve(a: Point, b: Point): { d: string; length: number } {
-  const span = Math.hypot(b.x - a.x, b.y - a.y);
-  const control = { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 + 2 + span * SAG };
+  const control = controlOf(a, b);
   let length = 0;
   let last = a;
   for (let i = 1; i <= 16; i++) {
@@ -99,6 +113,23 @@ function curve(a: Point, b: Point): { d: string; length: number } {
   }
   const at = (p: Point) => `${round(p.x)} ${round(p.y)}`;
   return { d: `M ${at(a)} Q ${at(control)} ${at(b)}`, length };
+}
+
+// The Inverter's glyph at the jack `a` of a cord to `b`: a triangle along
+// the cord's first tangent (toward its control point), its bubble at the tip.
+function InverterGlyph({ a, b, category }: { a: Point; b: Point; category: string | undefined }) {
+  const c = controlOf(a, b);
+  const span = Math.hypot(c.x - a.x, c.y - a.y) || 1;
+  const ux = (c.x - a.x) / span;
+  const uy = (c.y - a.y) / span;
+  const at = (along: number, across: number) => `${round(a.x + ux * along - uy * across)} ${round(a.y + uy * along + ux * across)}`;
+  const tip = GLYPH_START + GLYPH_LENGTH;
+  return (
+    <g class="jack-glyph" data-jack-glyph="inverter" data-category={category}>
+      <path d={`M ${at(GLYPH_START, -GLYPH_HALF)} L ${at(tip, 0)} L ${at(GLYPH_START, GLYPH_HALF)} Z`} />
+      <circle cx={round(a.x + ux * (tip + BUBBLE))} cy={round(a.y + uy * (tip + BUBBLE))} r={BUBBLE} />
+    </g>
+  );
 }
 
 function reducedMotion(): boolean {
@@ -160,10 +191,12 @@ export function Cords({ board, size, flowing, live, source, aim, aimTarget, firs
           const key = cellKey(cable.source);
           const clipId = `plug-clear-${cable.source.q}_${cable.source.r}-${leg}`;
           const plug = plugPoint(cable.source, target, size);
-          const { d, length } = curve(jackPoint(cable.source, size), plug);
+          const jack = jackPoint(cable.source, size);
+          const { d, length } = curve(jack, plug);
           return (
-            <g key={`${key}/${leg}`}>
+            <g key={`${key}/${leg}`} data-cable={cable.type}>
               <path class="cord" data-cord={key} data-category={category(cable.source)} d={d} />
+              {cable.type === "inverter" && <InverterGlyph a={jack} b={plug} category={category(cable.source)} />}
               {beads && <Beads d={d} length={length} />}
               <g
                 class="plug"
