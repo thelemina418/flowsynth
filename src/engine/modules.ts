@@ -56,6 +56,9 @@ export interface Strike {
   perCharge: number;
   walls: "faced" | "bordering";
   feed?: "adjacent";
+  // Whether, while it deals damage, it halves the regen of each wall it
+  // strikes (the Maul, issue #74). Several on one wall halve it once.
+  halvesRegen?: true;
 }
 // An Effect's capability, by role (spec chunk 07). A `field` lifts every
 // oscillator, modulator and striking Arm among its 6 neighbours by
@@ -153,6 +156,10 @@ const MODULES: Record<ModuleType, ModuleSpec> = {
   // The Pulse (Roadie Lv 4, issue #73) has no facing: 3 × charge received
   // to every wall it borders, each. Channel base improvised.
   pulse: { category: "arm", name: "Pulse", base: 0, pattern: null, strike: { perCharge: 3, walls: "bordering" }, channelBase: 20000 },
+  // The Maul (Roadie Lv 6, issue #74) strikes the wall it faces for 25 ×
+  // charge received and, while it deals damage, halves that wall's regen.
+  // Channel base 6e4 (improvised).
+  maul: { category: "arm", name: "Maul", base: 0, pattern: null, faces: true, strike: { perCharge: 25, walls: "faced", halvesRegen: true }, channelBase: 60000 },
   // Effects (issue #68) make neither ν nor charge, and work on any open
   // cell. The Reverb has no facing: a ring-1 field, ×1.2 at level 0.
   reverb: { category: "effect", name: "Reverb", base: 0, pattern: null, effect: { role: "field", lift: 0.2 }, channelBase: 5000 },

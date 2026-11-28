@@ -116,7 +116,9 @@ function armLines(a: ArmRate): DetailLine[] {
   // damage each takes.
   const [first] = a.struck;
   const target = a.struck.length === 1 ? wallOf(first!.cell).name : `${a.struck.length} walls`;
-  const effect = first ? `${moduleName(a.module)} · ${fmtRate(first.damage)}/s → ${target}` : "No wall in reach";
+  // A dealing Maul names the regen it halves (issue #74).
+  const halves = a.halves ? " · regen ÷2" : "";
+  const effect = first ? `${moduleName(a.module)} · ${fmtRate(first.damage)}/s → ${target}${halves}` : "No wall in reach";
   const facing = a.facing === null ? "" : ` · facing ${FACING_NAMES[a.facing]}`;
   return [
     { text: nameLine(a.module) + facing },
