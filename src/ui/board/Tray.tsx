@@ -16,7 +16,7 @@ import type { Placing } from "./placing";
 // reads the unused cable allowance (issue #33), `1 Patch cable`: that
 // count is the cables' chip. With a placed cable's plug picked, any entry
 // unplugs it. Once Roadie opens, an `Arms <n>` group follows the cables
-// (issue #53).
+// (issue #53), and once Mixer opens, an `Effects <n>` group (issue #68).
 interface TrayProps {
   arrived: ModuleType[];
   cables: CableType[];
@@ -86,6 +86,8 @@ export function Tray({ arrived, cables, unplaced, chips, placing, onDrop }: Tray
       </div>
       {/* Arms follow the cables entry once Roadie brings them (issue #53). */}
       {arrived.some((module) => categoryOf(module) === "arm") && group("arm")}
+      {/* Effects follow once Mixer brings them (issue #68). */}
+      {arrived.some((module) => categoryOf(module) === "effect") && group("effect")}
     </div>
   );
 }

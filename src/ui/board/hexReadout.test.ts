@@ -291,3 +291,38 @@ describe("the Hex detail of a Striker and a Pulse (issue #73)", () => {
     expect(texts(s, O)).toEqual(["Pulse · Arm", "1.4 charge/s received", "Pulse · 4.2/s → Basalt"]);
   });
 });
+
+describe("the Hex detail of a Reverb and what it lifts (issue #68)", () => {
+  // The acceptance layout, Mixer open, and a Reverb on (1,−1): it borders
+  // the Sine (0,0) and the Triangle (1,0).
+  function reverbed(): GameState {
+    const s = laid(ACCEPTANCE);
+    s.game.openClasses.push("mixer");
+    const result = apply(s, { type: "placeModule", module: "reverb", cell: { q: 1, r: -1 } });
+    expect(result.ok, result.reason).toBe(true);
+    return result.state;
+  }
+
+  it("a Reverb reads its lift and how many modules it lifts", () => {
+    expect(read(reverbed(), { q: 1, r: -1 })).toEqual([{ text: "Reverb · ×1.2 · 2 in field", effect: true }]);
+  });
+
+  it("an oscillator in its field shows a ×1.2 reverb leg", () => {
+    // 1 × 1.2 × (1 − 0.29) = 0.852.
+    expect(texts(reverbed(), { q: 0, r: 0 })).toEqual([
+      "Sine · Oscillator",
+      "Not resonating · needs Triangles on opposite sides",
+      "1.0 ν/s base · ×1.2 reverb · −29% pressure",
+      "0.85 ν/s",
+    ]);
+  });
+
+  it("an oscillator outside it shows no reverb leg", () => {
+    expect(texts(reverbed(), { q: 0, r: 1 })).toEqual([
+      "Triangle · Oscillator",
+      "Resonating ×1 · closes Sine–Triangle",
+      "1.0 ν/s base · ×1.75 resonance · −39% pressure",
+      "1.06 ν/s",
+    ]);
+  });
+});

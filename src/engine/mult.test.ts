@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import { apply, type Action } from "./apply";
 import { applyIn, fresh, giveOscillators, openRoadie, ownCells } from "./fixtures";
 import { cellsWithin, type Cell } from "./hex";
+import { SCHIST_CELL } from "./map";
 import { deserialize, serialize } from "./save";
 import { cloneState } from "./state";
 import type { GameState, ModuleType } from "./types";
@@ -93,6 +94,25 @@ describe("a Mult splits its modulator's output 0.6 / 0.6", () => {
   });
 });
 
+describe("a Mult from a modulator in a Reverb's field", () => {
+  it("the lift lands before the split: each leg carries 0.6 × the lifted output, to an oscillator and to a wall", () => {
+    const s = multBoard();
+    // Mixer open (the marked Schist owned) at Lv 0: a Reverb lifts ×1.2.
+    ownCells(s, [SHALE, SCHIST_CELL]);
+    s.game.openClasses.push("mixer");
+    giveOscillators(s, { allowance: 1 });
+    place(s, "flywheel", O);
+    place(s, "triangle", S);
+    // The Reverb on (1,−1) borders the Flywheel, not the Triangle or Basalt.
+    place(s, "reverb", NE);
+    expect(s.game.rates.modulators[0]!.output.toNumber()).toBeCloseTo(2.2 * 1.2, 12);
+    expect(mult(s, O, S, W).ok).toBe(true);
+    // 0.6 × 1.2 × 2.2 = 1.584 on each leg.
+    expect(at(s.game.rates.oscillators, S).chargeReceived.toNumber()).toBeCloseTo(1.584, 12);
+    expect(at(s.game.rates.walls, W).damage.toNumber()).toBeCloseTo(1.584, 12);
+  });
+});
+
 describe("a Mult in a save", () => {
   function saved(s: GameState, cables: unknown[]): string {
     const file = JSON.parse(serialize(s, 1_000));
@@ -144,6 +164,8 @@ describe("a Mult in a save", () => {
 function patchboard(sources: Cell[]): GameState {
   const s = multBoard();
   ownCells(s, cellsWithin(2));
+  // The marked Schist's conquest opens Mixer (issue #68).
+  s.game.openClasses.push("mixer");
   for (const source of sources) place(s, "flywheel", source);
   return s;
 }

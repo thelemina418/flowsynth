@@ -1,7 +1,7 @@
 import { cellKind, isOpen } from "./board";
 import { EPS } from "./constants";
 import { addCell, cellKey, DIRECTIONS, type Cell } from "./hex";
-import { FLINT_CELL, wallAt } from "./map";
+import { FLINT_CELL, SCHIST_CELL, wallAt } from "./map";
 import { add, D, div, gt, gte, lte, min, mul, requireNotNaN, sub, type Num } from "./num";
 import { computeBoardRates } from "./rates";
 import type { BoardRates, GameState, WallTally } from "./types";
@@ -64,6 +64,15 @@ function openRoadie(state: GameState): void {
   const game = state.game;
   if (game.openClasses.includes("roadie")) return;
   if (DIRECTIONS.some((d) => isOpen(game.board, addCell(FLINT_CELL, d)))) game.openClasses.push("roadie");
+}
+
+// Mixer opens with the conquest that makes the marked Schist an open cell
+// (spec chunk 07, issue #68). As with Roadie, nothing else is written: its
+// grants, the Effects entry and its chips are derived. The save reader
+// opens it the same way (`openMixer` on load).
+export function openMixer(state: GameState): void {
+  const game = state.game;
+  if (!game.openClasses.includes("mixer") && isOpen(game.board, SCHIST_CELL)) game.openClasses.push("mixer");
 }
 
 // The session's tally (issue #50): a wall joins it the first span
@@ -136,6 +145,7 @@ export function stepWalls(
     if (fallen.length === 0) continue;
     for (const cell of fallen) board.open.push({ q: cell.q, r: cell.r });
     openRoadie(state);
+    openMixer(state);
     state.game.rates = computeBoardRates(board, state.records.classCredit.producer, state.game.console);
   }
 }
