@@ -4,7 +4,7 @@ import { add, D, div, gt, ln, max, min, mul, pow, sub, type Num } from "./num";
 import { armRole, baseRate, breatherBaseRate, damagePerCharge, effectOf, hasFacing, isArm, isEffect, isModulator, isOscillator, outputOf, patternOf, reachOf, takesCharge } from "./modules";
 import { channelMultiplier, driveMultiplier, emptyConsole, faderMultiplier } from "./console";
 import { wallOf } from "./map";
-import { legShare, legsOf } from "./cables";
+import { legCharges, legDamage, legShare, legsOf } from "./cables";
 import { cableFrom, moduleAt } from "./placement";
 import { instancesOf } from "./resonance";
 import type { ArmRate, Board, BoardRates, ConsoleState, ChargeDelivery, EffectRate, ModulatorRate, ModulatorType, OscillatorRate, Placement, ReachHolds, WallRate } from "./types";
@@ -168,15 +168,16 @@ export function computeBoardRates(board: Board, producerSeconds: number, console
     const each = cable ? mul(output, legShare(cable.type)) : output;
     const deliveries: ChargeDelivery[] = cells.map((cell) => ({ cell, holds: holdsAt(board, cell) }));
     for (const delivery of deliveries) {
-      // A cable leg into a wall deals its share as damage at 1:1, except
-      // into an `Only Arm damage` wall (the route rule refuses one, issue
-      // #48); reach onto a wall does nothing.
+      // A cable leg into a wall deals its share as damage, at 1:1 (an
+      // Inverter's at ×5, issue #72), except into an `Only Arm damage`
+      // wall (the route rule refuses one, issue #48); reach onto a wall
+      // does nothing.
       if (cable && delivery.holds === "wall" && wallOf(delivery.cell).modifier !== "armOnly") {
         const key = cellKey(delivery.cell);
         const wall = damage.get(key) ?? { cell: delivery.cell, damage: D(0) };
-        damage.set(key, { ...wall, damage: add(wall.damage, each) });
+        damage.set(key, { ...wall, damage: add(wall.damage, mul(each, legDamage(cable.type))) });
       }
-      if (!takesCharge(delivery.holds)) continue;
+      if (!takesCharge(delivery.holds) || (cable && !legCharges(cable.type))) continue;
       const key = cellKey(delivery.cell);
       received.set(key, add(received.get(key) ?? 0, each));
     }

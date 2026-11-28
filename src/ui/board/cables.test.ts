@@ -283,3 +283,37 @@ describe("beads", () => {
     expect(host.querySelectorAll(".bead")).toHaveLength(0);
   });
 });
+
+describe("an Inverter (issue #72)", () => {
+  // Producer Lv 7 brings the Inverter; Shale (−1,1) still stands as a wall.
+  const inverterReady = (s: GameState) => {
+    s.records.classCredit.producer = 17 * 3600;
+  };
+  const inverterEntry = () => host.querySelector<HTMLButtonElement>('.tray button[data-cable="inverter"]')!;
+
+  it("patches onto a wall in three clicks, refuses an open cell, and draws a cord with its own jack glyph", () => {
+    const shell = mount();
+    show(shell, laid(PAIR, inverterReady));
+    expect(inverterEntry().textContent).toBe("4 Inverter cables");
+    click(inverterEntry());
+    click(cell("0,0"));
+    expect(cell("-1,1").getAttribute("data-target")).toBe("valid");
+    expect(cell("1,0").getAttribute("data-target")).toBe("invalid");
+    click(cell("-1,1"));
+    expect(shell.state.value.game.board.cables).toEqual([{ type: "inverter", source: { q: 0, r: 0 }, target: { q: -1, r: 1 } }]);
+    expect(cords()).toHaveLength(1);
+    expect(host.querySelectorAll('[data-jack-glyph="inverter"]')).toHaveLength(1);
+    click(cell("0,0"));
+    expect([...host.querySelectorAll(".hex-detail-line")].map((l) => l.textContent)).toEqual([
+      "Flywheel · Modulator · facing NE",
+      "2.7 charge/s · Inverter → Shale · 13.5/s",
+    ]);
+  });
+
+  it("a Patch draws no Inverter jack glyph", () => {
+    const shell = mount();
+    show(shell, laid([...PAIR, { type: "patchCable", cable: "patch", source: { q: 0, r: 0 }, target: { q: 0, r: 1 } }], inverterReady));
+    expect(cords()).toHaveLength(1);
+    expect(host.querySelector("[data-jack-glyph]")).toBeNull();
+  });
+});

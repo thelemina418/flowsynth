@@ -117,7 +117,9 @@ Chunk 07 (`docs/spec/07-demo.md`, issue #66). What ships, and what was improvise
 | Type | Arrives | Carries | Rules |
 |---|---|---|---|
 | Mult | Alongside Producer Lv 6's Modulator | 0.6 × the modulator's output on each of two legs, delivered like a Patch (charge to an oscillator or a striking Arm, damage at 1:1 to a wall) | One cable allowance. Each leg obeys the cable rules (length 3, no crossing another cable, no dark cell, no `Only Arm damage` wall). The two legs share a jack and never count as crossing each other. Both legs on one cell is refused. Replaces the modulator's reach, like a Patch |
+| Inverter | Alongside Producer Lv 7's cable | 5 × the modulator's output as damage to the wall it ends on, and nothing else (no charge) | One cable allowance, one leg, the usual cable rules. It ends only on a wall (`An Inverter ends on a wall.`), for a patch, a re-aim and a saved cable alike, and an `Only Arm damage` wall refuses it like any cable. Replaces the modulator's reach, like a Patch |
 
+- The board draws an Inverter as a Patch's cord with its own jack glyph: the schematic inverter (a small triangle and bubble) just out of the jack, pointing down the cord, in the cord's hue. Its Hex detail reads `2.7 charge/s · Inverter → Shale · 13.5/s`.
 - Either leg is re-aimed on its own (its own plug); unplugging removes both.
 - **Grants alongside a level.** A class level can bring a type or a cable type *alongside* its own grant (+1 allowance, or a type). New arrivals never take a level's place, so the ladder doesn't shift and a save at a high level never loses allowance it has placed. The Mult is the first; later Demo types use the same form.
 
