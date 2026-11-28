@@ -93,7 +93,7 @@ An Arm must sit on a cell that borders a wall. If it doesn't, it does nothing an
   - **Bus Taper** (`bus growth −0.03`): the same for the bus faders.
   - **Drive** (`oscillator ν ×1.5`): each level multiplies all oscillator ν, flow and breather, by ×1.5. Uncapped.
   - Each costs `level + 1` Arete. Click buys +1; shift-click buys the most affordable. A capped fader reads `max` in place of its cost.
-- It resets ν and fader levels only (ADR-0093).
+- It resets ν and fader levels only (ADR-0093). The first prestige also moves the arc from Sketch into Demo (see Demo).
 
 ## Sessions and breathers
 
@@ -102,3 +102,11 @@ An Arm must sit on a cell that borders a wall. If it doesn't, it does nothing an
 - Away time is reconciled by the existing trust accounting and honesty report (ADR-0019).
 - A session with at least 10 credited minutes banks a breather. At most one is held, and a newer one replaces it. Starting a flow session does not consume it.
 - Breather length is credited time ÷ 5, from a 5-minute minimum to a 15-minute maximum. During it the board runs ×2 and breather oscillators wake. Walls take double damage, and their regen doesn't double. It pays out only if completed, and its result appears the next time the app is opened.
+
+## Demo
+
+Chunk 07 (`docs/spec/07-demo.md`, issue #66). What ships, and what was improvised within the framework.
+
+- **Demo begins at the first prestige.** The prestige sets the arc from Sketch to Demo; a later prestige leaves it alone. The max radius becomes 3, so ring 3's Gneiss and Obsidian walls stand on the map with their kind, HP and modifiers, and press on the ring-2 cells bordering them. Rings 4–5 stay dark. The prestige's one recompute covers the new pressure. The arc is the one exception to "a prestige leaves the board as it was": placements, facings, cables, open cells and wall HP stay.
+- A save with a prestige whose arc still reads Sketch (a chunk-06 save) loads in Demo.
+- **The Demo Goal**: `Prestige` when available, then `Conquer Gneiss` (any Gneiss cell open), then `Conquer Obsidian` (any Obsidian cell open), then blank. The Sketch list is unchanged.
