@@ -65,19 +65,26 @@ function wallPressure(cell: Cell): number {
 // A wall's rate at `damage`, read against the oscillators' rates: the one
 // owner of a wall's full HP, pressure and pressed count. An oscillator is
 // pressed while its pressure leg isn't identity, so one a Guard Plate
-// shields isn't counted, and nor is a modulator or an Arm.
-function wallRateOf(cell: Cell, damage: Num, oscillators: readonly OscillatorRate[]): WallRate {
+// shields isn't counted, and nor is a modulator or an Arm. A wall a
+// Filter faces presses on nothing, so it counts none (issue #70).
+function wallRateOf(cell: Cell, damage: Num, oscillators: readonly OscillatorRate[], filteredWalls: ReadonlySet<string>): WallRate {
   const wall = wallOf(cell);
   const around = neighbours(cell);
-  const pressed = oscillators.filter((o) => gt(o.pressure, 0) && around.some((n) => sameCell(n, o.cell))).length;
-  return { cell, damage, regen: wall.regen, net: sub(damage, wall.regen), full: wall.hp, pressure: wallPressure(cell), pressed };
+  const filtered = filteredWalls.has(cellKey(cell));
+  const pressed = filtered ? 0 : oscillators.filter((o) => gt(o.pressure, 0) && around.some((n) => sameCell(n, o.cell))).length;
+  return { cell, damage, regen: wall.regen, net: sub(damage, wall.regen), full: wall.hp, pressure: wallPressure(cell), pressed, filtered };
+}
+
+// The walls a Filter faces (issue #70), by cell key.
+function filteredWalls(effects: readonly EffectRate[]): Set<string> {
+  return new Set(effects.flatMap((e) => (e.role === "filter" && e.facesWall ? [cellKey(e.faces)] : [])));
 }
 
 // Any wall's rate from the cached rates: its `rates.walls` entry while it
 // takes damage, otherwise the same reading at no damage. The Hex detail
 // reads a wall through this.
 export function wallRateAt(rates: BoardRates, cell: Cell): WallRate {
-  return rates.walls.find((w) => sameCell(w.cell, cell)) ?? wallRateOf({ q: cell.q, r: cell.r }, D(0), rates.oscillators);
+  return rates.walls.find((w) => sameCell(w.cell, cell)) ?? wallRateOf({ q: cell.q, r: cell.r }, D(0), rates.oscillators, filteredWalls(rates.effects));
 }
 
 // Whether a cell holds an oscillator that a bordering wall would press on,
@@ -95,11 +102,11 @@ function bordersWall(board: Board, cell: Cell): boolean {
 // arc, capped. A pure derivation from the board's cell kinds, so a dark
 // cell presses on nothing and a conquered (open) cell stops pressing at
 // once (issue #52). A cell beside an active Guard Plate takes none (issue
-// #54).
-function pressureOn(board: Board, cell: Cell, guarded: ReadonlySet<string>): Num {
+// #54). A wall a Filter faces adds nothing (issue #70).
+function pressureOn(board: Board, cell: Cell, guarded: ReadonlySet<string>, filtered: ReadonlySet<string>): Num {
   if (guarded.has(cellKey(cell))) return D(0);
   let sum = 0;
-  for (const n of neighbours(cell)) if (cellKind(board, n) === "wall") sum += wallPressure(n);
+  for (const n of neighbours(cell)) if (cellKind(board, n) === "wall" && !filtered.has(cellKey(n))) sum += wallPressure(n);
   return D(Math.min(sum, PRESSURE_CAP));
 }
 
@@ -120,10 +127,13 @@ function liftable(board: Board, cell: Cell): boolean {
 
 // The Effects (issue #68), first in the pass: each placed Effect's rate
 // by its role, and the lift on every cell a field reaches, the strongest
-// field's, never a product.
-function effectRates(board: Board, console: ConsoleState): { effects: EffectRate[]; lifts: Map<string, Num> } {
+// field's, never a product; and the walls Filters face, with the channel
+// on every oscillator a Filter relieves, the strongest Filter's (issue
+// #70).
+function effectRates(board: Board, console: ConsoleState): { effects: EffectRate[]; lifts: Map<string, Num>; filtered: Set<string>; relief: Map<string, Num> } {
   const effects: EffectRate[] = [];
   const lifts = new Map<string, Num>();
+  const relief = new Map<string, Num>();
   for (const placement of board.placements) {
     const module = placement.module;
     if (!isEffect(module)) continue;
@@ -138,13 +148,27 @@ function effectRates(board: Board, console: ConsoleState): { effects: EffectRate
         effects.push({ cell, role: "field", module, lift, lifted });
         break;
       }
+      case "filter": {
+        // It relieves the oscillators bordering the wall it faces, which
+        // that wall would press on but for it; its channel alone (the
+        // Guard Plate's shielding is the model) raises their ν. A Guard
+        // Plate beside them doesn't change what it relieves.
+        const facing = placement.facing ?? 0;
+        const faces = addCell(cell, DIRECTIONS[facing]!);
+        const facesWall = cellKind(board, faces) === "wall";
+        const relieved = facesWall ? neighbours(faces).filter((n) => isPressed(board, n)) : [];
+        const multiplier = channelMultiplier(console, module);
+        for (const n of relieved) relief.set(cellKey(n), max(relief.get(cellKey(n)) ?? 1, multiplier));
+        effects.push({ cell, role: "filter", module, facing, faces, facesWall, relieved: relieved.length });
+        break;
+      }
     }
   }
-  return { effects, lifts };
+  return { effects, lifts, filtered: filteredWalls(effects), relief };
 }
 
 export function computeBoardRates(board: Board, producerSeconds: number, console: ConsoleState = emptyConsole()): BoardRates {
-  const { effects, lifts } = effectRates(board, console);
+  const { effects, lifts, filtered, relief } = effectRates(board, console);
   const liftOn = (cell: Cell): Num => lifts.get(cellKey(cell)) ?? D(1);
   // Every module in a reach (or at a Patch's target) receives the full
   // output; only an oscillator or a Blade takes anything from it, and
@@ -243,11 +267,13 @@ export function computeBoardRates(board: Board, producerSeconds: number, console
     const chargeReceived = received.get(cellKey(placement.cell)) ?? D(0);
     const charge = chargeFactor(chargeReceived);
     // The type's channel fader (issue #58) times its category bus (#60),
-    // times a shielding Guard Plate's channel (issue #59), times Drive (#63).
+    // times a shielding Guard Plate's channel (issue #59), times a relieving
+    // Filter's channel (issue #70), times Drive (#63).
     // Pressure (issue #52) reduces ν only: modulator output and wall
     // damage ignore it.
-    const faders = mul(mul(faderMultiplier(console, module), shielding.get(cellKey(placement.cell)) ?? 1), drive);
-    const pressure = pressureOn(board, placement.cell, guarded);
+    const key = cellKey(placement.cell);
+    const faders = mul(mul(mul(faderMultiplier(console, module), shielding.get(key) ?? 1), relief.get(key) ?? 1), drive);
+    const pressure = pressureOn(board, placement.cell, guarded, filtered);
     // The strongest field it stands in (issue #68).
     const reverb = liftOn(placement.cell);
     const product = (b: Num): Num => mul(mul(mul(mul(mul(b, resonance), charge), faders), reverb), sub(1, pressure));
@@ -272,7 +298,7 @@ export function computeBoardRates(board: Board, producerSeconds: number, console
     total = add(total, rate);
     breatherSum = add(breatherSum, breatherRate);
   }
-  const walls: WallRate[] = [...damage.values()].map(({ cell, damage }) => wallRateOf(cell, damage, oscillators));
+  const walls: WallRate[] = [...damage.values()].map(({ cell, damage }) => wallRateOf(cell, damage, oscillators, filtered));
   // The board runs ×2 in a breather (issue #41).
   return { oscillators, modulators, arms, effects, walls, total, breatherTotal: mul(2, breatherSum) };
 }

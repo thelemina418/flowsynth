@@ -66,7 +66,8 @@ function wallLines(board: Board, rates: BoardRates, cell: Cell): DetailLine[] {
     { text: `${fmtHp(wallHp(board, cell))} / ${fmtHp(rate.full)} HP · regen ${fmtRate(rate.regen)}/s` },
   ];
   if (wall.modifier !== null) lines.push({ text: modifierName(wall.modifier) });
-  const on = rate.pressed === 0 ? "" : ` on ${modules(rate.pressed)}`;
+  // A Filter facing it cancels its pressure on every module (issue #70).
+  const on = rate.filtered ? " · cancelled by Filter" : rate.pressed === 0 ? "" : ` on ${modules(rate.pressed)}`;
   lines.push({ text: `Pressure ${fmtPercent(rate.pressure)}%${on}` });
   if (gt(rate.damage, 0)) lines.push({ text: `Taking ${fmtRate(rate.damage)}/s`, effect: true });
   return lines;
@@ -116,11 +117,16 @@ function armLines(a: ArmRate): DetailLine[] {
 }
 
 // An Effect reads by its role (issue #68), as one `name · number ·
-// effect` line. A field names its lift and how many modules it lifts.
+// effect` line. A field names its lift and how many modules it lifts. A
+// filter names the wall it faces and how many oscillators it relieves, or,
+// facing no wall, its facing and that it does nothing (issue #70).
 function effectLines(e: EffectRate): DetailLine[] {
   switch (e.role) {
     case "field":
       return [{ text: `${moduleName(e.module)} · ×${fmtRate(e.lift)} · ${e.lifted.length} in field`, effect: true }];
+    case "filter":
+      if (!e.facesWall) return [{ text: `${nameLine(e.module)} · facing ${FACING_NAMES[e.facing]}` }, { text: "No wall in reach", effect: true }];
+      return [{ text: `${moduleName(e.module)} · ${wallOf(e.faces).name} · ${e.relieved} relieved`, effect: true }];
   }
 }
 

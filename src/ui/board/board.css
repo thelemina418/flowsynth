@@ -268,6 +268,16 @@
   pointer-events: none;
 }
 
+/* A Filter's facing at the wall it faces (issue #70): the shared edge,
+   solid in the Effect hue. Static, so reduced motion needs nothing. */
+.filter-mark {
+  fill: none;
+  stroke: var(--hue-effect);
+  stroke-width: 3;
+  stroke-linecap: round;
+  pointer-events: none;
+}
+
 .resonance[data-pulse] { animation: resonance-pulse 3.2s ease-in-out infinite; }
 
 @keyframes resonance-pulse {

@@ -49,8 +49,9 @@ export interface Output {
 // oscillator, modulator and striking Arm among its 6 neighbours by
 // 1 + `lift` × its channel × the Effects bus; a module in several fields
 // takes the largest lift, never a product (issue #68). Delay's `echo` and
-// Filter's `filter` join this union.
-export type EffectSpec = { role: "field"; lift: number };
+// Filter's `filter` join this union. A `filter` faces one wall and
+// cancels that wall's pressure on every module bordering it (issue #70).
+export type EffectSpec = { role: "field"; lift: number } | { role: "filter" };
 
 export type EffectRole = EffectSpec["role"];
 
@@ -138,6 +139,9 @@ const MODULES: Record<ModuleType, ModuleSpec> = {
   // Effects (issue #68) make neither ν nor charge, and work on any open
   // cell. The Reverb has no facing: a ring-1 field, ×1.2 at level 0.
   reverb: { category: "effect", name: "Reverb", base: 0, pattern: null, effect: { role: "field", lift: 0.2 }, channelBase: 5000 },
+  // The Filter (issue #70) faces a wall, and that wall presses on no
+  // module. Its channel raises the ν of the oscillators it relieves.
+  filter: { category: "effect", name: "Filter", base: 0, pattern: null, faces: true, effect: { role: "filter" }, channelBase: 20000 },
 };
 
 export const MODULE_TYPES = Object.keys(MODULES) as readonly ModuleType[];

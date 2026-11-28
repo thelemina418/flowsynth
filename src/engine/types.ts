@@ -252,8 +252,8 @@ export type ModulatorType = "flywheel" | "pulsewell";
 export type ArmType = "blade" | "guardPlate";
 
 // The Effect types (mechanics-sketch.md, Effects): Mixer's Reverb (issue
-// #68). Delay and Filter are chunk 07's later tickets.
-export type EffectType = "reverb";
+// #68) and Filter (issue #70). Delay is chunk 07's later ticket.
+export type EffectType = "reverb" | "filter";
 
 // Every module type.
 export type ModuleType = OscillatorType | ModulatorType | ArmType | EffectType;
@@ -367,6 +367,9 @@ export interface WallRate {
   full: Num;
   pressure: number;
   pressed: number;
+  // Whether a Filter faces it (issue #70): it then presses on no module,
+  // so `pressed` reads 0, while `pressure` stays what it would exert.
+  filtered: boolean;
 }
 
 // One placed Arm, by the role its type's capabilities give it
@@ -414,7 +417,21 @@ export interface FieldRate {
   lifted: Cell[];
 }
 
-export type EffectRate = FieldRate;
+// A filter (the Filter, issue #70) carries its facing, the cell it faces,
+// whether that cell is a wall (it does nothing otherwise), and how many
+// oscillators it relieves: those bordering the faced wall, which that
+// wall would press on but for the Filter.
+export interface FilterRate {
+  cell: Cell;
+  role: "filter";
+  module: EffectType;
+  facing: Facing;
+  faces: Cell;
+  facesWall: boolean;
+  relieved: number;
+}
+
+export type EffectRate = FieldRate | FilterRate;
 
 // The board's rates (issue #26): one pure computation of the layout and
 // the credited Producer time, cached on the game state. Recomputed after
