@@ -63,6 +63,16 @@ function points(center: Point, size: number): string {
     .join(" ");
 }
 
+// The edge a cell shares with its neighbour in `facing`: corner i to
+// i + 1 borders DIRECTIONS[i + 1], so facing f is the edge from corner
+// f − 1 (issue #70).
+function sharedEdge(cell: Cell, facing: number): string {
+  const c = corners(toPixel(cell, SIZE), SIZE);
+  const a = c[(facing + 5) % 6]!;
+  const b = c[facing]!;
+  return `M ${round(a.x)} ${round(a.y)} L ${round(b.x)} ${round(b.y)}`;
+}
+
 // The viewBox spans the lifetime board, so the board never reflows as
 // rings open.
 function viewBox(): string {
@@ -275,6 +285,10 @@ export function Board({ board, rates, flowing, placing, inspected, onCell, onPlu
   // A Reverb there outlines its field, its 6 neighbours, quietly and only
   // while selected (issue #68): calm by default.
   const field = shown ? rates.effects.find((e) => e.role === "field" && sameCell(e.cell, shown)) : undefined;
+  // A Filter facing a wall draws its facing at that wall (issue #70): the
+  // edge they share, in the Effect hue, static and always shown, since the
+  // wall then presses on nothing.
+  const filters = rates.effects.flatMap((e) => (e.role === "filter" && e.facesWall ? [e] : []));
   const onKeyDown = (event: KeyboardEvent) => {
     const direction = ARROWS[event.key];
     const from = event.target instanceof Element ? event.target.closest("[data-cell]")?.getAttribute("data-cell") : null;
@@ -334,6 +348,9 @@ export function Board({ board, rates, flowing, placing, inspected, onCell, onPlu
           d={outlinePath(neighbours(field.cell).filter((n) => ring(n) <= LIFETIME_RADIUS), SIZE)}
         />
       )}
+      {filters.map((f) => (
+        <path key={cellKey(f.cell)} class="filter-mark" aria-hidden="true" data-filtered={cellKey(f.faces)} data-category="effect" d={sharedEdge(f.cell, f.facing)} />
+      ))}
       <Resonances rates={rates} flowing={flowing} size={SIZE} />
     </svg>
   );

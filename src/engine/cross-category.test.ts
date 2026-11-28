@@ -82,6 +82,18 @@ describe("Formant: beside an Effect, with a cable in", () => {
     expect(formant.resonance.toNumber()).toBe(3.5);
   });
 
+  it("a Filter is an Effect partner too: beside one with a Patch in, it resonates ×3.5", () => {
+    // Mixer Lv 4 (5 h): the Filter has arrived.
+    const s = board({ mixer: 5 });
+    place(s, "formant", O);
+    place(s, "filter", E);
+    place(s, "flywheel", SW);
+    must(s, { type: "patchCable", cable: "patch", source: SW, target: O });
+    const formant = rateAt(s, O);
+    expect(partnersOf(formant)).toEqual(["filter@1,0"]);
+    expect(formant.resonance.toNumber()).toBe(3.5);
+  });
+
   it("with only plain reach charging it, it doesn't resonate", () => {
     const s = board();
     place(s, "formant", O);
