@@ -1,4 +1,4 @@
-import type { ArmType, ModulatorType, ModuleCategory, ModuleType, OscillatorType, ReachHolds } from "./types";
+import type { ArmType, EffectType, ModulatorType, ModuleCategory, ModuleType, OscillatorType, ReachHolds } from "./types";
 
 // The module catalogue (GLOSSARY: Module, Category): each type's category,
 // its nameplate, and for an oscillator its base rate and resonance pattern
@@ -45,6 +45,15 @@ export interface Output {
   max?: number;
 }
 
+// An Effect's capability, by role (spec chunk 07). A `field` lifts every
+// oscillator, modulator and striking Arm among its 6 neighbours by
+// 1 + `lift` × its channel × the Effects bus; a module in several fields
+// takes the largest lift, never a product (issue #68). Delay's `echo` and
+// Filter's `filter` join this union.
+export type EffectSpec = { role: "field"; lift: number };
+
+export type EffectRole = EffectSpec["role"];
+
 interface ModuleSpec {
   category: ModuleCategory;
   name: string;
@@ -65,6 +74,9 @@ interface ModuleSpec {
   // An Arm that cancels pressure on its neighbours while it borders a
   // wall (issue #54).
   guards?: true;
+  // An Effect's capability (issue #68): the role the rates, the Hex
+  // detail and the pace runner branch on, never the type.
+  effect?: EffectSpec;
   // Its channel fader's base cost in ν (mechanics-sketch.md, Console;
   // issue #58). A type without one has no channel fader yet.
   channelBase?: number;
@@ -123,6 +135,9 @@ const MODULES: Record<ModuleType, ModuleSpec> = {
   // The Guard Plate (issue #54) has no facing. Bordering a wall, it
   // cancels pressure on its neighbours; charge delivered to it is wasted.
   guardPlate: { category: "arm", name: "Guard Plate", base: 0, pattern: null, guards: true, channelBase: 3000 },
+  // Effects (issue #68) make neither ν nor charge, and work on any open
+  // cell. The Reverb has no facing: a ring-1 field, ×1.2 at level 0.
+  reverb: { category: "effect", name: "Reverb", base: 0, pattern: null, effect: { role: "field", lift: 0.2 }, channelBase: 5000 },
 };
 
 export const MODULE_TYPES = Object.keys(MODULES) as readonly ModuleType[];
@@ -166,6 +181,17 @@ export function armRole(module: ArmType): "strike" | "guard" {
   return guardsPressure(module) ? "guard" : "strike";
 }
 
+export function isEffect(module: ModuleType): module is EffectType {
+  return categoryOf(module) === "effect";
+}
+
+// An Effect's capability (issue #68). Every Effect type has one.
+export function effectOf(module: EffectType): EffectSpec {
+  const spec = MODULES[module].effect;
+  if (!spec) throw new Error(`${module} has no Effect capability`);
+  return spec;
+}
+
 // An Arm's damage per charge/s received, 0 for every other type.
 export function damagePerCharge(module: ModuleType): number {
   return MODULES[module].damagePerCharge ?? 0;
@@ -207,7 +233,7 @@ export function reachOf(module: ModuleType): Reach {
   return MODULES[module].reach ?? NO_REACH;
 }
 
-const CATEGORY_NAMES: Record<ModuleCategory, string> = { oscillator: "Oscillator", modulator: "Modulator", arm: "Arm" };
+const CATEGORY_NAMES: Record<ModuleCategory, string> = { oscillator: "Oscillator", modulator: "Modulator", arm: "Arm", effect: "Effect" };
 
 export function categoryName(category: ModuleCategory): string {
   return CATEGORY_NAMES[category];

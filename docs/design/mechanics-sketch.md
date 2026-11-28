@@ -16,7 +16,7 @@ Fully specified for the opening arc. All numbers can be tuned through the pace r
 The engine computes rates per second and recalculates them whenever the layout changes, never per tick. Time-shaped effects (warm-ups, breather-only effects) are closed-form in session time.
 
 ```
-oscillator ν/s = base × resonance factor × charge factor × fader multipliers × (1 − pressure)
+oscillator ν/s = base × resonance factor × charge factor × fader multipliers × reverb lift × (1 − pressure)
 resonance factor = 1 + R × (1 + 0.5 + 0.25 + …)   // the first satisfied instance gives R, each further instance half the previous
 charge factor = 1 + ln(1 + charge/s received)
 ```
@@ -79,7 +79,8 @@ An Arm must sit on a cell that borders a wall. If it doesn't, it does nothing an
 - **Channel faders**: one per type the player has. Each level multiplies that type's output (ν for oscillators, charge for modulators, damage for Arms) by ×1.1.
 - **Bus faders**: one per category. Each level multiplies the whole category by ×1.05.
 - Tuned by the pace runner (issue #64): channel ×1.25 and bus ×1.1 made era ν grow faster than the square of the era's hours, so Arete per hour (`sqrt` of era ν) never stopped rising and no second era ended; with the Guard Plate's fader stacked on an oscillator's own, ν diverged within hours. At ×1.1 and ×1.05 an era's growth settles under that, and an era ends soon after its first Arete.
-- Cost is `base × 1.6^level`. Channel bases: Sine 10, Triangle 15, Flywheel 25, Square 200, Saw 1 500, Release 10 000, Pulsewell 2 000, Blade 500, Guard Plate 3 000. Bus bases: 5 000 for each category.
+- Cost is `base × 1.6^level`. Channel bases: Sine 10, Triangle 15, Flywheel 25, Square 200, Saw 1 500, Release 10 000, Pulsewell 2 000, Blade 500, Guard Plate 3 000, Reverb 5 000. Bus bases: 5 000 for each category, Effects included (it shows once Mixer opens, between Modulators and Arms).
+- The Reverb's fader: each level multiplies the field's extra lift (0.2) by ×1.1, so level 1 lifts ×1.22.
 - The Release's fader raises its breather ν only; its flow ν stays 0.
 - The Guard Plate's fader: each level multiplies the ν of the oscillators an active Plate shields (beside it, and pressed by a wall but for the Plate) by ×1.1. A shielded oscillator takes the strongest guarding neighbour's multiplier, never a product.
 - The console appears the first time any fader is affordable. Click buys +1; shift-click buys the most affordable.
@@ -121,3 +122,16 @@ Chunk 07 (`docs/spec/07-demo.md`, issue #66). What ships, and what was improvise
 - The board draws an Inverter as a Patch's cord with its own jack glyph: the schematic inverter (a small triangle and bubble) just out of the jack, pointing down the cord, in the cord's hue. Its Hex detail reads `2.7 charge/s · Inverter → Shale · 13.5/s`.
 - Either leg is re-aimed on its own (its own plug); unplugging removes both.
 - **Grants alongside a level.** A class level can bring a type or a cable type *alongside* its own grant (+1 allowance, or a type). New arrivals never take a level's place, so the ladder doesn't shift and a save at a high level never loses allowance it has placed. The Mult is the first; later Demo types use the same form.
+
+### Effects (Mixer)
+
+Mixer opens when a conquest makes the marked Schist an open cell, which can be in Sketch, a few hours before Demo itself. A save with it already open loads with Mixer open. Effects make neither ν nor charge, work on any open cell (no wall needed), and count as a module for any-module patterns (Square). An Effect placed while Mixer isn't open is dropped on load.
+
+| Type | Arrives | Effect |
+|---|---|---|
+| Reverb | Mixer Lv 0 | No facing. Lifts every oscillator, modulator and striking Arm among its 6 neighbours (its **field**) by `1 + 0.2 × channel(reverb) × bus(effect)`, ×1.2 at level 0 |
+
+- **Ladder (improvised):** Lv 0 the Reverb and 1 Effect allowance, Lv 1 +1 Effect, Lv 2 the Delay, Lv 3 +1, Lv 4 the Filter, then +1 Effect each. Until the Delay and Filter land, Lv 2 and Lv 4 grant nothing.
+- The lift multiplies an oscillator's ν (its `reverb` leg, flow and breather), a modulator's output before its deliveries (so reach, Patches, each Mult leg's 0.6 share and wall damage all see it), and a striking Arm's damage. A guarding Arm, a wall, an empty cell and another Effect are never lifted.
+- A module in two fields takes the strongest lift, never a product (as the Guard Plate's shielding).
+- The rates compute fields first, then modulators × lift, then Arms, then oscillators.

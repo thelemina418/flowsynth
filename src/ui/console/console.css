@@ -60,6 +60,7 @@
 
 .fader[data-category="modulator"] .fader-fill { background: var(--hue-modulator); }
 .fader[data-category="arm"] .fader-fill { background: var(--hue-arm); }
+.fader[data-category="effect"] .fader-fill { background: var(--hue-effect); }
 
 .fader-readout {
   font-size: 13px;

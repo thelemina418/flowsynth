@@ -56,6 +56,7 @@ const OSCILLATOR: Grant = { kind: "allowance", category: "oscillator" };
 const MODULATOR: Grant = { kind: "allowance", category: "modulator" };
 const CABLE: Grant = { kind: "cable" };
 const ARM: Grant = { kind: "allowance", category: "arm" };
+const EFFECT: Grant = { kind: "allowance", category: "effect" };
 
 // A ladder: what the class brings the moment it opens (Lv 0), the
 // authored levels from Lv 1, then what every later level grants. A level
@@ -92,9 +93,11 @@ const LADDERS: Record<HabitClass, Ladder> = {
   // Lv 0 the Blade and 1 Arm, Lv 1 +1 Arm, Lv 2 the Guard Plate (issue
   // #54), then +1 Arm each (issue #53).
   roadie: { start: [{ kind: "type", module: "blade" }, ARM], levels: [ARM, { kind: "type", module: "guardPlate" }], after: () => ARM },
-  // Declared for Demo (Mixer): its types don't exist yet, and a closed
-  // class grants nothing, so the ladder is empty until that chunk fills it.
-  mixer: { levels: [], after: () => null },
+  // Lv 0 the Reverb and 1 Effect, Lv 1 +1 Effect, Lv 2 the Delay, Lv 3
+  // +1, Lv 4 the Filter, then +1 Effect each (issue #68, improvised). The
+  // Delay (#69) and the Filter (#70) land in their own tickets: until
+  // then their milestone levels grant nothing.
+  mixer: { start: [{ kind: "type", module: "reverb" }, EFFECT], levels: [EFFECT, null, EFFECT, null], after: () => EFFECT },
 };
 
 // Everything Lv `level` (≥ 1) grants: its own grant, then what arrives
@@ -121,7 +124,7 @@ const CLASS_ORDER: readonly HabitClass[] = ["engineer", "producer", "mixer", "ro
 // The opening grants: what a fresh start has before any level.
 function opening(): Grants {
   return {
-    allowance: { oscillator: 2, modulator: 1, arm: 0 },
+    allowance: { oscillator: 2, modulator: 1, arm: 0, effect: 0 },
     cableAllowance: 1,
     arrived: ["sine", "triangle", "flywheel"],
     arrivedCables: ["patch"],
