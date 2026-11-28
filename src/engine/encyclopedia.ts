@@ -82,6 +82,19 @@ export const ENTRIES: readonly AuthoredEntry[] = [
     lines: ["Flow · 0 ν/s", "Breather · 6 ν/s", "No pattern", "Engineer Lv 6"],
     revealed: arrived("release"),
   },
+  // The cross-category types (issue #75).
+  {
+    id: "formant",
+    title: "Formant",
+    lines: ["Base · 3 ν/s", "Pattern · an Effect on one neighbour, and a cable ending on it", "Patch or Mult leg · reach doesn't count", "R · 2.5", "Engineer Lv 7"],
+    revealed: arrived("formant"),
+  },
+  {
+    id: "noise",
+    title: "Noise",
+    lines: ["Base · 4 ν/s", "Pattern · an Arm and a modulator on two neighbours that border each other", "R · 3", "Engineer Lv 8"],
+    revealed: arrived("noise"),
+  },
   {
     id: "charge",
     title: "Charge",
