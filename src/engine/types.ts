@@ -248,8 +248,8 @@ export type OscillatorType = "sine" | "triangle" | "square" | "saw" | "release";
 export type ModulatorType = "flywheel" | "pulsewell";
 
 // The Arm types (mechanics-sketch.md, Arms): Roadie's Blade (issue #53)
-// and Guard Plate (issue #54).
-export type ArmType = "blade" | "guardPlate";
+// and Guard Plate (issue #54), the Striker and the Pulse (issue #73).
+export type ArmType = "blade" | "guardPlate" | "striker" | "pulse";
 
 // The Effect types (mechanics-sketch.md, Effects): Mixer's Reverb (issue
 // #68) and Filter (issue #70). Delay is chunk 07's later ticket.
@@ -289,15 +289,17 @@ export interface WallHp {
 }
 
 // The cable types (GLOSSARY: Cable). Patch arrives at the start, Mult
-// alongside Producer Lv 6 (issue #71); Inverter and Sync are later.
-export type CableType = "patch" | "mult";
+// alongside Producer Lv 6 (issue #71), Inverter alongside Lv 7 (issue
+// #72); Sync is later.
+export type CableType = "patch" | "mult" | "inverter";
 
 // One cable (issue #33): from the jack of the modulator on `source` to its
 // legs' cells, each within length 3 and crossing no other cable. A Patch
 // carries the source's whole output to `target` in place of its reach; a
-// Mult (issue #71) splits it between `target` (leg 0) and `second` (leg 1).
+// Mult (issue #71) splits it between `target` (leg 0) and `second` (leg 1);
+// an Inverter (issue #72) turns it against the wall on `target` as damage.
 export type Cable =
-  | { type: "patch"; source: Cell; target: Cell }
+  | { type: "patch" | "inverter"; source: Cell; target: Cell }
   | { type: "mult"; source: Cell; target: Cell; second: Cell };
 
 // One satisfied instance of an oscillator's pattern (issue #26): a distinct
@@ -372,20 +374,26 @@ export interface WallRate {
   filtered: boolean;
 }
 
+// One wall a striking Arm deals damage to, and how much.
+export interface WallStrike {
+  cell: Cell;
+  damage: Num;
+}
+
 // One placed Arm, by the role its type's capabilities give it
-// (modules.ts): a striking Arm (the Blade, issue #53) or a guarding one
-// (the Guard Plate, issue #54). A striking Arm carries the charge/s it
-// receives, the cell its facing points at, whether that cell is a wall,
-// and the damage it deals there (its damage per charge × charge received,
-// or 0).
+// (modules.ts): a striking Arm (the Blade, issue #53; the Striker and the
+// Pulse, issue #73) or a guarding one (the Guard Plate, issue #54). A
+// striking Arm carries its facing (null for the facing-free Pulse), the
+// charge/s it takes (what it receives, plus a Striker's bordering
+// modulators' output), the walls it strikes with the damage to each, in
+// direction order (none away from a wall), and their sum.
 export interface StrikeRate {
   cell: Cell;
   role: "strike";
   module: ArmType;
-  facing: Facing;
+  facing: Facing | null;
   chargeReceived: Num;
-  faces: Cell;
-  facesWall: boolean;
+  struck: WallStrike[];
   damage: Num;
 }
 
@@ -467,6 +475,9 @@ export interface ConsoleState {
   // The master levels (issue #63): prestige never resets them.
   master: Partial<Record<MasterId, number>>;
   shown: { console: boolean; buses: boolean };
+  // The Auto toggle (issue #76): a preference, off until the player turns
+  // it on, and offered only from Demo on.
+  autoBuy: boolean;
 }
 
 // The game state.

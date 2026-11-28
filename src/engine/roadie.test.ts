@@ -148,7 +148,7 @@ describe("the Blade", () => {
     bladeAt(s, O, NW);
     const arm = bladeRate(s);
     expect(arm.chargeReceived.toNumber()).toBeCloseTo(1.4, 9);
-    expect(arm.facesWall).toBe(true);
+    expect(arm.struck.map((w) => w.cell)).toEqual([BASALT_W]);
     expect(arm.damage.toNumber()).toBeCloseTo(14, 9);
     const wall = s.game.rates.walls.find((w) => sameCell(w.cell, BASALT_W))!;
     expect(wall.damage.toNumber()).toBeCloseTo(14, 9);
@@ -157,8 +157,7 @@ describe("the Blade", () => {
   it("facing an open cell, it deals nothing", () => {
     const s = roadieOpen();
     bladeAt(s, O, 0);
-    expect(sameCell(bladeRate(s).faces, NE)).toBe(true);
-    expect(bladeRate(s).facesWall).toBe(false);
+    expect(bladeRate(s).struck).toEqual([]);
     expect(bladeRate(s).damage.toNumber()).toBe(0);
     expect(s.game.rates.walls).toEqual([]);
   });

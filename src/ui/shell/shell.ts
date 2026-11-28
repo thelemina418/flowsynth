@@ -335,6 +335,12 @@ export class Shell {
     this.act({ type: "buyFader", fader, max });
   }
 
+  // The console's Auto toggle (issue #76), from Demo on. Turned on in
+  // upgrade mode it buys the cheapest faders at once.
+  setAutoBuy(on: boolean): void {
+    this.act({ type: "setAutoBuy", on });
+  }
+
   // The prestige confirmation (issue #62), open over the board in upgrade
   // mode. It carries no amount: confirming applies `prestige`, which works
   // out the Arete from the state at that moment. Cancel and a refusal

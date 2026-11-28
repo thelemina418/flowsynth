@@ -10,7 +10,7 @@ import { BASALT_CELLS, FLINT_CELL, SCHIST_CELL, SHALE_CELL, wallAt, wallOf, type
 import { cableFrom, moduleAt } from "./placement";
 import { classLevel, grantsOf } from "./levels";
 import { hasFacing, isArm, isModulator, isOscillator, moduleName } from "./modules";
-import { affordable, busFaders, channelFaders, costOf, masterFaders, type FaderId } from "./console";
+import { affordable, autoBuyShown, cheapestAffordableFader, costOf, masterFaders, type FaderId } from "./console";
 import { add, D, fmt, fmtRate, gt, lt, type Num } from "./num";
 import type { AdvanceMode, AdvanceResult, Cable, CableType, GameState, HabitClass, ModuleType, Placement } from "./types";
 
@@ -127,9 +127,18 @@ export const DEFAULT_TENDING: TendingHooks = {
 // The fader step (spec chunk 06, issue #64): the player buys the cheapest
 // affordable ν fader, channel or bus, one level at a time, until none is
 // affordable. Ties keep the console's order. Arete faders are the prestige
-// step's.
+// step's. From Demo on (issue #76) the player turns the console's Auto on
+// and the engine's auto-buy run does it: turning it on runs one, and every
+// later entry into upgrade mode runs another. Before Demo the player
+// clicks the same faders the run would buy, in the same order.
 export function buyCheapestFader(turn: PaceTurn): void {
-  buyCheapestOf(turn, (state) => [...channelFaders(state), ...busFaders(state)]);
+  if (autoBuyShown(turn.state)) {
+    must(turn.apply({ type: "setAutoBuy", on: true }), "turning Auto on");
+    return;
+  }
+  for (let fader = cheapestAffordableFader(turn.state); fader !== null; fader = cheapestAffordableFader(turn.state)) {
+    must(turn.apply({ type: "buyFader", fader }), "buying a fader");
+  }
 }
 
 // Buys the cheapest affordable fader among those `faders` lists, a level

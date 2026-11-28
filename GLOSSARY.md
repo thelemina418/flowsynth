@@ -48,6 +48,13 @@ _Avoid_: Shield, block, mute
 A category of combat modules that work only from cells bordering a wall.
 _Avoid_: Weapon (as the category name), creature, gear
 
+**Striker**:
+An Arm with a facing that strikes the wall it faces for 6 × its charge: what it receives, plus the full output of every modulator bordering it, with no reach or cable needed. Feeding it leaves those modulators' own deliveries alone. It arrives alongside Roadie Lv 3.
+
+**Pulse**:
+An Arm with no facing that deals 3 × the charge it receives to every wall it borders, each. It arrives alongside Roadie Lv 4.
+_Avoid_: Pulsewell (the modulator), which is a different type
+
 **Cable**:
 A link from one module's output jack to another module within a maximum length. A cable occupies no cell and may not cross another cable. Cable types are Patch, Mult, Inverter and Sync. Cables belong to the Producer class.
 _Avoid_: Wire, spacer, conduit, connector, link
@@ -59,7 +66,7 @@ A cable that carries a modulator's charge to one module, in place of that output
 A cable that splits one output to two targets at reduced strength: each leg carries 0.6 × the output. It arrives alongside Producer Lv 6 and uses one cable allowance.
 
 **Inverter**:
-A cable that turns a modulator's output against a wall.
+A cable that turns a modulator's output against a wall: it ends only on a wall and deals 5 × the output there as damage, delivering no charge. It arrives alongside Producer Lv 7 and uses one cable allowance.
 
 **Sync**:
 A rare cable that makes two oscillators count as adjacent for one resonance pattern.
@@ -123,6 +130,10 @@ _Avoid_: Global row, shop, upgrade tree, module level, upgrade all
 **Fader**:
 One console upgrade. Its throw shows its level.
 _Avoid_: Upgrade button, perk, node
+
+**Auto**:
+The console's automation toggle, granted by Demo. While it is on, each return to upgrade mode buys the cheapest affordable channel or bus fader, a level at a time, until none is affordable. It never spends Arete.
+_Avoid_: Autobuyer, bot, auto-upgrade
 
 **Arete**:
 The prestige currency. It is earned when an era ends and spent on the master section.
