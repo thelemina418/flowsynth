@@ -239,8 +239,9 @@ export type Arc = "sketch" | "demo" | "record" | "master" | "encore";
 export type ModuleCategory = "oscillator" | "modulator" | "arm" | "effect";
 
 // The oscillator types (mechanics-sketch.md). Square, Saw and Release are
-// declared now; chunk 04 makes them arrive.
-export type OscillatorType = "sine" | "triangle" | "square" | "saw" | "release";
+// declared now; chunk 04 makes them arrive. Formant and Noise, the
+// cross-category types, arrive alongside Engineer levels (issue #75).
+export type OscillatorType = "sine" | "triangle" | "square" | "saw" | "release" | "formant" | "noise";
 
 // The modulator types (mechanics-sketch.md, Modulators). The Flywheel
 // arrives at the start (spec chunk 03, issue #31); the Pulsewell is

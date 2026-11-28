@@ -32,6 +32,9 @@ const RESONANCE_WORDS: Record<OscillatorType, { verb: string; needs: string } | 
   square: { verb: "held by", needs: "needs 4 sides occupied" },
   saw: { verb: "ends", needs: "needs two oscillators in a line from it" },
   release: null,
+  // The cross-category types (issue #75).
+  formant: { verb: "beside", needs: "needs an Effect beside it and a cable in" },
+  noise: { verb: "between", needs: "needs a touching Arm and modulator beside it" },
 };
 
 export function hexDetail(board: Board, rates: BoardRates, cell: Cell): DetailLine[] {
