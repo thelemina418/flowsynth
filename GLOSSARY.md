@@ -32,6 +32,10 @@ _Avoid_: Synthesizer, voice, generator
 An oscillator that resonates at the end of a straight line of 4 oscillators, itself included: the next three cells in one direction hold oscillators. A Sync from it may stand in for the line's first step; the line then runs on from the Sync's far end, in the same direction. It arrives alongside Engineer Lv 10's Oscillator.
 _Avoid_: Super Saw, hypersaw
 
+**Unison**:
+An oscillator that resonates once for each distinct oscillator type among its 6 neighbours, with R 2 and the usual halving per further instance. Several neighbours of one type are one instance. A Sync from it counts its far end in place of the neighbour in the direction the Sync leaves it, and a Chorus beside it counts as one more Unison. It arrives with the burst.
+_Avoid_: Unity, chorus (the Effect)
+
 **Modulator**:
 A category of modules that make charge from the player's practice and push it out with a fixed direction and reach.
 _Avoid_: Generator, LFO (as the category name), source
@@ -39,6 +43,10 @@ _Avoid_: Generator, LFO (as the category name), source
 **Sequencer**:
 A modulator with a facing whose reach is its **line**: every cell in its facing, out to the arc's edge, stopping at the first wall, which takes nothing. Each oscillator and striking Arm on the line receives the full output (4 charge/s). Patched, it delivers to its cable instead, like any modulator. It arrives alongside Producer Lv 9's grant.
 _Avoid_: Beam, ray, lane
+
+**Clock**:
+A modulator with no facing and no reach of its own: its full output (10 charge/s) goes to every oscillator at either end of a Sync anywhere on the board, once each, however many Syncs it ends. A Sync end that holds no oscillator takes nothing. Patched, it delivers to its cable instead, like any modulator. It arrives with the burst.
+_Avoid_: Metronome, tempo, beat
 
 **Effect**:
 A category of modules that act at a distance or across an area, e.g. Delay, Reverb, Filter, Chorus.
@@ -88,7 +96,7 @@ An Arm with a facing that strikes the wall it faces for 8 × the charge it recei
 An Arm with a facing that strikes the wall it faces for 60 × the charge it receives and, while it deals damage, stops that wall's regen. Several Rams on one wall stop it once, and a stop beats a Maul's halving. It arrives with the burst.
 
 **Burst**:
-What the first Corundum's conquest brings at once: for each open class, +1 of its craft's allowance and its new types (the Ram, the Looper). It is derived from "any Corundum cell open", never stored, so it happens once and a save with a Corundum open already has it.
+What the first Corundum's conquest brings at once: for each open class, +1 of its craft's allowance and its new types (Unison, the Clock, the Ram, the Looper). It is derived from "any Corundum cell open", never stored, so it happens once and a save with a Corundum open already has it.
 _Avoid_: Capstone, tier, unlock (in copy)
 
 **Retarget**:
