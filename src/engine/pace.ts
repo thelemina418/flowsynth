@@ -125,6 +125,8 @@ const MODIFIER_TARGETS: Record<Modifier, string> = {
   noDamageBeside: "the ring-3 Gneiss (−3,1), with the Inverter and a Delay, before the Obsidian (Demo)",
   noCables: "the ring-3 Gneiss (2,−3), with the Striker, before the Obsidian (Demo)",
   twinned: "the ring-3 Gneisses (3,−2) and (3,−1), with the Pulse, before the Obsidian (Demo)",
+  onlyPulse: "the ring-4 Granite (1,3), with a Pulse beside it (Record)",
+  breatherOnly: "the ring-4 Quartz (−4,2), fought in breathers (Record)",
 };
 const modifiedConquered = (modifier: Modifier) => (s: GameState) => s.game.board.open.some((cell) => wallAt(cell)?.modifier === modifier);
 
