@@ -389,7 +389,7 @@ function closingCandidates(state: GameState): Candidate[] {
           ...board.cables.filter((c) => legCharges(c.type)).flatMap((c) =>
             legsOf(c).map((_, leg): Candidate => [{ type: "repatchCable", source: c.source, target: origin, leg: leg as 0 | 1 }])),
         ];
-    for (const orientation of patternCells(board, pattern, origin)) {
+    for (const orientation of patternCells(board, pattern, { cell: origin, module: rate.module })) {
       let ways: Candidate[] = [[]];
       for (const { cell, rule } of orientation) {
         const fills = fillsFor(state, grants, cell, rule);
