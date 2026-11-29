@@ -32,6 +32,10 @@ _Avoid_: Synthesizer, voice, generator
 A category of modules that make charge from the player's practice and push it out with a fixed direction and reach.
 _Avoid_: Generator, LFO (as the category name), source
 
+**Sequencer**:
+A modulator with a facing whose reach is its **line**: every cell in its facing, out to the arc's edge, stopping at the first wall, which takes nothing. Each oscillator and striking Arm on the line receives the full output (4 charge/s). Patched, it delivers to its cable instead, like any modulator. It arrives alongside Producer Lv 9's grant.
+_Avoid_: Beam, ray, lane
+
 **Effect**:
 A category of modules that act at a distance or across an area, e.g. Delay, Reverb, Filter.
 _Avoid_: Booster, infusor, buff
@@ -115,7 +119,7 @@ The one of six directions a modulator or Arm points, rotated in upgrade mode.
 _Avoid_: Orientation, rotation (as a noun)
 
 **Reach**:
-The cells a modulator's charge goes to when it isn't patched.
+The cells a modulator's charge goes to when it isn't patched. Most reaches are fixed cells turned with the facing; a Sequencer's is its line.
 _Avoid_: Range, aura, area
 
 ### Resources

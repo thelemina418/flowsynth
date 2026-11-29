@@ -43,6 +43,7 @@ The opening allowance is 2 oscillators. No resonance is possible until the first
 |---|---|---|---|
 | Flywheel | Start | 1 charge/s, plus 0.1 per credited hour on Producer habits, up to 3 | 2 cells in a straight line in its facing (rotated in upgrade mode) |
 | Pulsewell | Producer Lv 3 | 0.5 charge/s to each target | All 6 neighbours |
+| Sequencer | Alongside Producer Lv 9 (30 h) | 4 charge/s to each target | Its whole facing line, out to the arc's edge, stopping at the first wall (in the line, but it takes nothing) |
 | Patch cable | Start (1), +1 at Producer Lv 2 and 5 | Carries one modulator's output to one target, replacing its reach | Max length 3, may not cross another cable |
 
 - A modulator's charge can reach an **oscillator** (charge factor), an **Arm** (damage, see below) or a **wall** directly through a Patch. A wall hit directly takes charge as damage at 1:1. That's how the first wall falls before Roadie exists.
@@ -93,7 +94,7 @@ An Arm must sit on a cell that borders a wall. If it doesn't, it does nothing an
 - **Channel faders**: one per type the player has. Each level multiplies that type's output (ν for oscillators, charge for modulators, damage for Arms) by ×1.1.
 - **Bus faders**: one per category. Each level multiplies the whole category by ×1.05.
 - Tuned by the pace runner (issue #64): channel ×1.25 and bus ×1.1 made era ν grow faster than the square of the era's hours, so Arete per hour (`sqrt` of era ν) never stopped rising and no second era ended; with the Guard Plate's fader stacked on an oscillator's own, ν diverged within hours. At ×1.1 and ×1.05 an era's growth settles under that, and an era ends soon after its first Arete.
-- Cost is `base × 1.6^level`. Channel bases: Sine 10, Triangle 15, Flywheel 25, Square 200, Saw 1 500, Release 10 000, Pulsewell 2 000, Blade 500, Guard Plate 3 000, Striker 8 000, Pulse 20 000, Maul 60 000, Reverb 5 000, Delay 20 000, Filter 20 000, Formant 40 000, Noise 300 000. Bus bases: 5 000 for each category, Effects included (it shows once Mixer opens, between Modulators and Arms).
+- Cost is `base × 1.6^level`. Channel bases: Sine 10, Triangle 15, Flywheel 25, Square 200, Saw 1 500, Release 10 000, Pulsewell 2 000, Blade 500, Guard Plate 3 000, Striker 8 000, Pulse 20 000, Maul 60 000, Reverb 5 000, Delay 20 000, Filter 20 000, Formant 40 000, Noise 300 000, Sequencer 5 000 000. Bus bases: 5 000 for each category, Effects included (it shows once Mixer opens, between Modulators and Arms).
 - The Reverb's fader: each level multiplies the field's extra lift (0.2) by ×1.1, so level 1 lifts ×1.22. The Effects bus doesn't reach the field (the stacking cap, Rates).
 - The Release's fader raises its breather ν only; its flow ν stays 0.
 - The Guard Plate's fader: each level multiplies the ν of the oscillators an active Plate shields (beside it, and pressed by a wall but for the Plate) by ×1.1. That multiplier is a lift: a shielded oscillator takes the strongest guarding neighbour's, and only when it beats any other lift on it (the stacking cap, Rates), never a product.

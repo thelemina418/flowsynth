@@ -203,7 +203,9 @@ export interface BreatherState {
 }
 
 // The Encyclopedia's entries (spec chunk 04, issue #44).
-export type EntryId = "resonance" | OscillatorType | "charge" | "cables" | "walls" | "pressure" | "arms" | "effects" | "classes" | "breather" | "prestige";
+// A module type's own entry is keyed by its type (issue #96 widened this
+// from oscillators to every type).
+export type EntryId = "resonance" | ModuleType | "charge" | "cables" | "walls" | "pressure" | "arms" | "effects" | "classes" | "breather" | "prestige";
 
 // Revealed and seen entries: unions that only grow (engine/encyclopedia.ts).
 export interface EncyclopediaState {
@@ -246,7 +248,7 @@ export type OscillatorType = "sine" | "triangle" | "square" | "saw" | "release" 
 // The modulator types (mechanics-sketch.md, Modulators). The Flywheel
 // arrives at the start (spec chunk 03, issue #31); the Pulsewell is
 // declared as data (issue #32) and chunk 04 makes it arrive.
-export type ModulatorType = "flywheel" | "pulsewell";
+export type ModulatorType = "flywheel" | "pulsewell" | "sequencer";
 
 // The Arm types (mechanics-sketch.md, Arms): Roadie's Blade (issue #53)
 // and Guard Plate (issue #54), the Striker and the Pulse (issue #73), the

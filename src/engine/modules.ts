@@ -37,9 +37,13 @@ export interface Pattern {
 // DIRECTIONS relative to the modulator. A faced reach is drawn for facing
 // 0 (NE) and turned with the modulator's facing; a facing-free one is
 // fixed. A wall doesn't block it: every cell gets the full output.
+// A `line` reach (the Sequencer, issue #96) is instead every cell in the
+// facing's line out to the arc's edge, stopping at the first wall, which
+// is in the reach and takes nothing (reach onto a wall deals nothing).
 export interface Reach {
   paths: readonly (readonly number[])[];
   faced: boolean;
+  line?: "toWall";
 }
 
 // A modulator's output, charge/s to each target in its reach: `base`,
@@ -160,6 +164,18 @@ const MODULES: Record<ModuleType, ModuleSpec> = {
     output: { base: 0.5 },
     reach: { paths: [[0], [1], [2], [3], [4], [5]], faced: false },
     channelBase: 2000,
+  },
+  // The Sequencer (Producer Lv 9, issue #96; numbers improvised): 4
+  // charge/s to every cell down its facing line, to the first wall.
+  sequencer: {
+    category: "modulator",
+    name: "Sequencer",
+    base: 0,
+    pattern: null,
+    faces: true,
+    output: { base: 4 },
+    reach: { paths: [], faced: true, line: "toWall" },
+    channelBase: 5e6,
   },
   // Arms (issue #53) make neither ν nor charge. The Blade turns the charge
   // it receives into 10× damage on the wall it faces.
