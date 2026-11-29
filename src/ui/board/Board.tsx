@@ -15,7 +15,7 @@ import {
   type Point,
   type ScreenDirection,
 } from "../../engine/hex";
-import { wallOf, type Modifier } from "../../engine/map";
+import { poolKey, twinOf, wallOf, type Modifier } from "../../engine/map";
 import { moduleName } from "../../engine/modules";
 import { moduleAt } from "../../engine/placement";
 import type { Leg } from "../../engine/cables";
@@ -113,11 +113,50 @@ const CLASS_MARKS: Partial<Record<HabitClass, (x: number, y: number) => JSX.Elem
 
 // A modifier's engraved glyph (issue #48): small, in the stone's own tone,
 // never a hue, at the slab's upper right. `Pressure ×2`: two chevrons
-// pressing inward. `Only Arm damage`: a blade's wedge.
+// pressing inward. `Only Arm damage`: a blade's wedge. `Regen ×4`: a
+// closing loop, the wall growing back (issue #82). `No damage from beside
+// it`: a cross between two bars, nothing landing from the sides (issue #83).
+// `No cables`: a cord cut through, its two ends held apart (issue #84).
+// `Twinned`: two rings touching, one pool held by two walls (issue #85).
 const MODIFIER_GLYPHS: Record<Modifier, string> = {
   pressureDouble: "M -3 -3 L 0 0 L -3 3 M 1 -3 L 4 0 L 1 3",
   armOnly: "M -3 3 L 3 -3 L 3 0 L 0 3 Z",
+  regenX4: "M 3 0 A 3 3 0 1 1 0 -3 M -1 -5 L 1 -3 L -1 -1",
+  noDamageBeside: "M -4 -3 L -4 3 M 4 -3 L 4 3 M -1.5 -1.5 L 1.5 1.5 M -1.5 1.5 L 1.5 -1.5",
+  noCables: "M -4 1 L -1.5 1 M -1.5 -2 L -1.5 3 M 1.5 -3 L 1.5 2 M 1.5 -1 L 4 -1",
+  twinned: "M -4 0 A 2 2 0 1 1 0 0 A 2 2 0 1 1 -4 0 M 0 0 A 2 2 0 1 1 4 0 A 2 2 0 1 1 0 0",
 };
+
+// The edge a standing Twinned pair shares (issue #85), engraved along the
+// seam between the two slabs in the same stone tone as the glyphs. Drawn
+// once per pair, while both cells are still walls.
+function SharedEdges({ board }: { board: BoardState }) {
+  const walls = new Set(boardCells(board).filter((c) => c.kind === "wall").map((c) => cellKey(c.cell)));
+  const edges: JSX.Element[] = [];
+  for (const cell of lifetimeCells()) {
+    const twin = twinOf(cell);
+    if (!twin || !sameCell(poolKey(cell), cell) || !walls.has(cellKey(cell)) || !walls.has(cellKey(twin))) continue;
+    // The two corners the slabs share, pulled in a little from each end.
+    const other = corners(toPixel(twin, SIZE), SIZE);
+    const [a, b] = corners(toPixel(cell, SIZE), SIZE).filter((p) => other.some((o) => Math.hypot(o.x - p.x, o.y - p.y) < 1e-6));
+    if (!a || !b) continue;
+    const inset = (p: Point, q: Point) => ({ x: p.x + (q.x - p.x) * 0.2, y: p.y + (q.y - p.y) * 0.2 });
+    const [from, to] = [inset(a, b), inset(b, a)];
+    edges.push(
+      <path
+        key={cellKey(cell)}
+        class="shared-edge"
+        data-shared-edge={`${cellKey(cell)}|${cellKey(twin)}`}
+        d={`M ${round(from.x)} ${round(from.y)} L ${round(to.x)} ${round(to.y)}`}
+      />,
+    );
+  }
+  return (
+    <g class="shared-edges" aria-hidden="true">
+      {edges}
+    </g>
+  );
+}
 
 interface BoardCellProps {
   cell: Cell;
@@ -325,6 +364,7 @@ export function Board({ board, rates, flowing, placing, inspected, onCell, onPlu
           />
         );
       })}
+      <SharedEdges board={board} />
       <Cords
         board={board}
         size={SIZE}

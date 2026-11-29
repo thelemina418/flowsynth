@@ -1,7 +1,7 @@
 import { cellKind, isOpen } from "./board";
 import { EPS } from "./constants";
 import { addCell, cellKey, DIRECTIONS, type Cell } from "./hex";
-import { FLINT_CELL, SCHIST_CELL, wallAt } from "./map";
+import { FLINT_CELL, poolCells, poolFull, poolKey, regenOf, SCHIST_CELL, wallAt } from "./map";
 import { add, D, div, gt, gte, lte, min, mul, requireNotNaN, sub, type Num } from "./num";
 import { computeBoardRates } from "./rates";
 import type { Board, BoardRates, GameState, HabitClass, WallTally } from "./types";
@@ -16,8 +16,12 @@ import type { Board, BoardRates, GameState, HabitClass, WallTally } from "./type
 // recomputes the rates once, and goes on with the rest. Internal to the
 // flow walk: callers pass time through `advance`.
 
+// One HP pool moving through the span: a wall's own, or a twinned pair's
+// (issue #85), keyed by the pool's key cell. Every cell in `cells` falls
+// with it.
 interface Moving {
   cell: Cell;
+  cells: Cell[];
   hp: Num;
   full: Num;
   // damage − regen; regen alone for a wall nothing fights.
@@ -36,12 +40,18 @@ function movingWalls(state: GameState, damage: number): Moving[] {
   for (const entry of board.walls) {
     const wall = wallAt(entry.cell);
     if (!wall || cellKind(board, entry.cell) !== "wall") continue;
-    byKey.set(cellKey(entry.cell), { cell: entry.cell, hp: entry.hp, full: wall.hp, net: sub(0, wall.regen), attacked: false });
+    const cells = poolCells(entry.cell);
+    const regen = cells.map((c) => regenOf(wallAt(c)!)).reduce((a, b) => add(a, b));
+    byKey.set(cellKey(entry.cell), { cell: entry.cell, cells, hp: entry.hp, full: poolFull(entry.cell), net: sub(0, regen), attacked: false });
   }
   for (const rate of scaledWalls(state.game.rates, damage).walls) {
     if (cellKind(board, rate.cell) !== "wall") continue;
-    const key = cellKey(rate.cell);
-    byKey.set(key, { cell: rate.cell, hp: byKey.get(key)?.hp ?? rate.full, full: rate.full, net: rate.net, attacked: gt(rate.damage, 0) });
+    // A twinned wall's rate carries its pool's net, so either twin's will do.
+    const cell = poolKey(rate.cell);
+    const key = cellKey(cell);
+    const known = byKey.get(key);
+    const attacked = gt(rate.damage, 0) || (known?.attacked ?? false);
+    byKey.set(key, { cell, cells: poolCells(cell), hp: known?.hp ?? rate.full, full: rate.full, net: rate.net, attacked });
   }
   return [...byKey.values()];
 }
@@ -95,14 +105,16 @@ function tallyWall(tally: WallTally[], wall: Moving, before: Num, after: Num, fe
 }
 
 // The rates with each wall's damage scaled by `factor` and its net
-// following; regen unchanged. Factor 1 returns the rates as they are.
+// following; regen unchanged. A twinned wall's net is its pool's (issue
+// #85), so the pool's damage (net + regen) is what scales. Factor 1
+// returns the rates as they are.
 export function scaledWalls(rates: BoardRates, factor: number): BoardRates {
   if (factor === 1) return rates;
   return {
     ...rates,
     walls: rates.walls.map((w) => {
       const damage = mul(w.damage, factor);
-      return { ...w, damage, net: sub(damage, w.regen) };
+      return { ...w, damage, net: sub(mul(add(w.net, w.regen), factor), w.regen) };
     }),
   };
 }
@@ -129,17 +141,17 @@ export function stepWalls(
     walls.forEach((wall, i) => {
       const t = instants[i];
       if (conquers && t !== null && t !== undefined && sameInstant(t, earliest)) {
-        fallen.push(wall.cell);
+        fallen.push(...wall.cells);
         if (tally) tallyWall(tally, wall, wall.hp, D(0), true);
         return;
       }
       const hp = requireNotNaN(min(wall.full, sub(wall.hp, mul(wall.net, span))), "a wall's HP");
       if (tally) tallyWall(tally, wall, wall.hp, lte(hp, 0) ? D(0) : hp, lte(hp, 0));
-      if (lte(hp, 0)) fallen.push(wall.cell);
+      if (lte(hp, 0)) fallen.push(...wall.cells);
       else if (!gte(hp, wall.full)) kept.push({ cell: { q: wall.cell.q, r: wall.cell.r }, hp });
     });
     // Walls the span didn't touch keep their entry (beyond the arc, say).
-    const touched = new Set(walls.map((w) => cellKey(w.cell)));
+    const touched = new Set(walls.flatMap((w) => w.cells.map(cellKey)));
     board.walls = [...board.walls.filter((w) => !touched.has(cellKey(w.cell))), ...kept];
     remaining = conquers ? remaining - span : 0;
     if (fallen.length === 0) continue;

@@ -3,6 +3,7 @@ import { applyIn, giveHabit, giveOscillators, giveProducer, openRoadie, ownCells
 import { buyCheapestFader, creditedHoursOf, DEFAULT_TENDING, followGoal, goalWalls, formatPaceReport, placeAllowanceGreedily, prestigeWhenWorthwhile, PROGRESSION_MILESTONES, runPace, type MilestoneProbe, type PaceTurn } from "./pace";
 import { D, gt } from "./num";
 import { wallAt } from "./map";
+import { distance } from "./hex";
 import { PRESTIGE_AT } from "./era";
 import { cloneState, createInitialState } from "./state";
 import { advance } from "./advance";
@@ -54,6 +55,89 @@ describe("dry stretches", () => {
   it("flags the tail from the last milestone to the end of the run", () => {
     const report = runPace({ creditedHours: 3, milestones: [] });
     expect(report.dryStretches).toEqual([{ fromHours: 0, toHours: expect.closeTo(10 / 3) }]);
+  });
+});
+
+describe("what closes a dry stretch (spec 07 addendum, issue #80)", () => {
+  it("a probe that only prints, like an arrival, closes no stretch", () => {
+    const probes: MilestoneProbe[] = [
+      { id: "a", label: "A", target: "1h", reached: (s) => creditedHoursOf(s) >= 1 },
+      { id: "arrives", label: "Arrives", target: "2.5h", reached: (s) => creditedHoursOf(s) >= 2.5, closesStretch: false },
+      { id: "b", label: "B", target: "4h", reached: (s) => creditedHoursOf(s) >= 4 },
+    ];
+    const report = runPace({ creditedHours: 5, milestones: probes });
+    expect(report.dryStretches).toEqual([{ fromHours: expect.closeTo(1), toHours: expect.closeTo(4) }]);
+    expect(report.milestones.find((m) => m.id === "arrives")!.reachedAtHours).toBeCloseTo(2.5);
+  });
+});
+
+describe("the counting probes (spec 07 addendum, issue #80)", () => {
+  const probe = (id: string) => PROGRESSION_MILESTONES.find((p) => p.id === id);
+  const counts = (id: string) => probe(id)!.closesStretch !== false;
+
+  it("count class openings, each wall kind's first conquest and the gates; arrivals, Lv 5 and era ends only print", () => {
+    for (const id of ["class-open:roadie", "class-open:mixer", "wall:shale", "wall:gneiss", "gate:obsidian"]) expect(counts(id), id).toBe(true);
+    for (const id of ["arrives:maul", "arrives:mult", "class-level-5:roadie", "second-era-ends", "third-era-ends"]) expect(counts(id), id).toBe(false);
+  });
+
+  it("count each type's and cable type's first placement, read off the board", () => {
+    for (const id of ["placed:sine", "placed:blade", "placed:maul", "placed:delay", "placed:patch", "placed:inverter"]) {
+      expect(probe(id), id).toBeDefined();
+      expect(counts(id), id).toBe(true);
+    }
+    expect(probe("placed:maul")!.label).toBe("Maul first placed");
+    expect(probe("placed:maul")!.target).toBe("after Roadie Lv 5 (8h on the class), before the Obsidian");
+    expect(probe("placed:sine")!.target).toBe("at the start (0h)");
+    const start = createInitialState();
+    expect(probe("placed:sine")!.reached!(start)).toBe(false);
+    const placed = applyIn(start, { type: "placeModule", module: "sine", cell: { q: 0, r: 0 } });
+    expect(placed.ok).toBe(true);
+    expect(probe("placed:sine")!.reached!(placed.state)).toBe(true);
+  });
+
+  it("count the first conquest of a wall carrying each modifier", () => {
+    expect(probe("modified:pressureDouble")!.label).toBe("First Pressure ×2 wall conquered");
+    expect(probe("modified:armOnly")!.label).toBe("First Only Arm damage wall conquered");
+    expect(counts("modified:armOnly")).toBe(true);
+    const start = createInitialState();
+    expect(probe("modified:pressureDouble")!.reached!(start)).toBe(false);
+    ownCells(start, [{ q: -1, r: 0 }]);
+    expect(probe("modified:pressureDouble")!.reached!(start)).toBe(true);
+    expect(probe("modified:armOnly")!.reached!(start)).toBe(false);
+  });
+});
+
+describe("the judged window (spec 07 addendum, issue #80)", () => {
+  const probes: MilestoneProbe[] = [
+    { id: "a", label: "A", target: "0.5h", reached: (s) => creditedHoursOf(s) >= 0.5 },
+    { id: "open", label: "Opens", target: "1h", reached: (s) => creditedHoursOf(s) >= 1, closesStretch: false, window: "opens" },
+    { id: "b", label: "B", target: "3.5h", reached: (s) => creditedHoursOf(s) >= 3.5 },
+    { id: "close", label: "Closes", target: "5h", reached: (s) => creditedHoursOf(s) >= 5, window: "closes" },
+  ];
+
+  it("runs from the probe that opens it to the one that closes it, and holds the stretches inside it", () => {
+    const report = runPace({ creditedHours: 6, milestones: probes });
+    expect(report.window).toEqual({
+      fromLabel: "Opens", toLabel: "Closes",
+      fromHours: expect.closeTo(1), toHours: expect.closeTo(5),
+      dryStretches: [{ fromHours: expect.closeTo(1), toHours: expect.closeTo(3.5) }],
+    });
+    // The whole run's list still starts from the last counting probe.
+    expect(report.dryStretches[0]).toEqual({ fromHours: expect.closeTo(0.5), toHours: expect.closeTo(3.5) });
+  });
+
+  it("is labelled in the printed report", () => {
+    const text = formatPaceReport(runPace({ creditedHours: 6, milestones: probes }));
+    expect(text).toContain("Judged window: Opens at 1.0h to Closes at 5.0h\nDRY 1.0h–3.5h: 2.5h with no new milestone\n");
+  });
+
+  it("runs to the end of the run while its closing probe is unreached, and is absent before it opens", () => {
+    expect(runPace({ creditedHours: 4, milestones: probes }).window).toMatchObject({ toLabel: "the end of the run", toHours: expect.closeTo(25 / 6) });
+    expect(runPace({ creditedHours: 0.5, milestones: probes }).window).toBeNull();
+  });
+
+  it("is the first prestige to the first Obsidian", () => {
+    expect(PROGRESSION_MILESTONES.filter((p) => p.window).map((p) => [p.id, p.window])).toEqual([["first-prestige", "opens"], ["gate:obsidian", "closes"]]);
   });
 });
 
@@ -570,9 +654,64 @@ describe("the Demo Goal's walls", () => {
     start.game.eraNous = D(PRESTIGE_AT);
     expect(goalWalls(start)).toEqual(gneiss);
     ownCells(start, [{ q: -1, r: -2 }]);
-    // Gneiss done: the Obsidians.
+    // Gneiss done: the Regen ×4 Gneiss it borders, the way in to the No
+    // cables Gneiss (issue #84) and to the Twinned pair (#85), then the
+    // Obsidians.
     const obsidian = goalWalls(start)!;
-    expect(obsidian).toEqual([{ q: 0, r: -3 }]);
+    expect(obsidian).toEqual([{ q: -2, r: -1 }, { q: 1, r: -2 }, { q: 2, r: -2 }, { q: 2, r: -1 }, { q: 0, r: -3 }]);
+  });
+
+  it("add the bordered Regen ×4 wall ahead of the Obsidians after the first Gneiss (issue #82)", () => {
+    const start = createInitialState();
+    openRoadie(start);
+    ownCells(start, [{ q: 0, r: -2 }, { q: -1, r: -2 }]);
+    start.game.board.arc = "demo";
+    // (−1,−2) borders the Regen ×4 Gneiss (−2,−1) and the Obsidian (0,−3);
+    // the Schist (1,−2) and Flint (2,−2) are the way in to the No cables
+    // Gneiss (issue #84); the Schist (2,−1), the Twinned pair's (#85).
+    const ways = [{ q: 1, r: -2 }, { q: 2, r: -2 }, { q: 2, r: -1 }];
+    expect(goalWalls(start)).toEqual([{ q: -2, r: -1 }, ...ways, { q: 0, r: -3 }]);
+    start.game.eraNous = D(PRESTIGE_AT);
+    expect(goalWalls(start)).toEqual([{ q: -2, r: -1 }, ...ways, { q: 0, r: -3 }]);
+    ownCells(start, [{ q: -2, r: -1 }]);
+    expect(goalWalls(start)).toEqual([...ways, { q: -3, r: 0 }, { q: 0, r: -3 }]);
+  });
+});
+
+describe("the No damage from beside it wall in the Demo fight (issue #83)", () => {
+  it("joins the targets after the first Gneiss once an owned cell borders it", () => {
+    const start = createInitialState();
+    openRoadie(start);
+    ownCells(start, [{ q: 0, r: -2 }, { q: -1, r: -2 }, { q: -2, r: 1 }]);
+    start.game.board.arc = "demo";
+    // The Mixer's Schist (−2,1) borders (−3,1).
+    // The No cables Gneiss (2,−3) borders no owned cell: the Schist
+    // (1,−2) and Flint (2,−2) beside it are the way in (issue #84).
+    expect(goalWalls(start)).toEqual([{ q: -2, r: -1 }, { q: -3, r: 1 }, { q: 1, r: -2 }, { q: 2, r: -2 }, { q: 2, r: -1 }, { q: 0, r: -3 }]);
+  });
+});
+
+describe("the No cables wall in the Demo fight (issue #84)", () => {
+  it("joins the targets once an owned cell borders it, and its way in leaves the list", () => {
+    const start = createInitialState();
+    openRoadie(start);
+    ownCells(start, [{ q: 0, r: -2 }, { q: -1, r: -2 }, { q: -2, r: 1 }, { q: 1, r: -2 }]);
+    start.game.board.arc = "demo";
+    // The Twinned pair's way in, the Schist (2,−1), stays (issue #85).
+    expect(goalWalls(start)).toEqual([{ q: -2, r: -1 }, { q: 2, r: -3 }, { q: -3, r: 1 }, { q: 2, r: -1 }, { q: 0, r: -3 }]);
+  });
+});
+
+describe("the Twinned pair in the Demo fight (issue #85)", () => {
+  it("takes the ring-2 Schist bordering both twins as its way in, then the twins once it's owned", () => {
+    const start = createInitialState();
+    openRoadie(start);
+    ownCells(start, [{ q: 0, r: -2 }, { q: -1, r: -2 }, { q: -2, r: 1 }, { q: 1, r: -2 }]);
+    start.game.board.arc = "demo";
+    // No owned cell borders (3,−2) or (3,−1); the Schist (2,−1) borders both.
+    expect(goalWalls(start)).toEqual([{ q: -2, r: -1 }, { q: 2, r: -3 }, { q: -3, r: 1 }, { q: 2, r: -1 }, { q: 0, r: -3 }]);
+    ownCells(start, [{ q: 2, r: -1 }]);
+    expect(goalWalls(start)).toEqual([{ q: -2, r: -1 }, { q: 2, r: -3 }, { q: 3, r: -2 }, { q: 3, r: -1 }, { q: -3, r: 1 }, { q: 0, r: -3 }]);
   });
 });
 
@@ -637,6 +776,85 @@ describe("fighting a Demo wall", () => {
     expect(inverters.length).toBeGreaterThan(0);
     expect(inverters.every((c) => wallAt(c.target)?.kind === "gneiss")).toBe(true);
   });
+
+  it("fights the No damage from beside it wall from two cells off, with an Inverter, and faces no Arm at it (issue #83)", () => {
+    const start = createInitialState();
+    openRoadie(start);
+    start.game.board.arc = "demo";
+    start.game.prestiges = 1;
+    // Both Gneisses before it down (and the No cables one, issue #84),
+    // the Mixer's Schist owned: (−3,1) leads the fight's targets, ahead of
+    // the Obsidians.
+    // The Twinned pair is down too (issue #85).
+    ownCells(start, [{ q: 0, r: -2 }, { q: -1, r: -2 }, { q: -2, r: -1 }, { q: -2, r: 1 }, { q: 1, r: -2 }, { q: 2, r: -3 }, { q: 2, r: -1 }, { q: 3, r: -2 }, { q: 3, r: -1 }]);
+    start.game.openClasses.push("mixer");
+    start.records.classCredit.producer = 17 * 3600;
+    // Flywheels at 2.7 × 1.1⁴⁰ ≈ 122 charge/s: an Inverter's 5 × nets past
+    // the Gneiss's 500/s, and no Blade layout past the Obsidian's 2e5/s.
+    start.game.console.channels.flywheel = 40;
+    expect(goalWalls(start)![0]).toEqual({ q: -3, r: 1 });
+    const turn = turnOn(start);
+    followGoal(turn);
+    const board = turn.state.game.board;
+    const onWall = board.cables.filter((c) => c.type === "inverter" && c.target.q === -3 && c.target.r === 1);
+    expect(onWall.length).toBeGreaterThan(0);
+    expect(onWall.every((c) => distance(c.source, c.target) > 1)).toBe(true);
+    expect(turn.state.game.rates.walls.find((w) => w.cell.q === -3 && w.cell.r === 1)!.net.toNumber()).toBeGreaterThan(0);
+    for (const arm of turn.state.game.rates.arms) {
+      if (arm.role === "strike") expect(arm.struck.some((h) => h.cell.q === -3 && h.cell.r === 1)).toBe(false);
+    }
+  });
+
+  it("fights the No cables wall from the Schist beside it, ending no cable beside it (issue #84)", () => {
+    const start = createInitialState();
+    openRoadie(start);
+    start.game.board.arc = "demo";
+    start.game.prestiges = 1;
+    // The other puzzles down (the Twinned pair and its Schist (2,−1) too,
+    // issue #85), the Schist (1,−2) owned last: (2,−3) leads
+    // the fight's targets, ahead of the Obsidians, and (1,−2) takes an Arm
+    // before the cells facing them.
+    ownCells(start, [{ q: 0, r: -2 }, { q: -1, r: -2 }, { q: -2, r: -1 }, { q: -2, r: 1 }, { q: -3, r: 1 }, { q: 2, r: -1 }, { q: 3, r: -2 }, { q: 3, r: -1 }, { q: 1, r: -2 }]);
+    // Roadie Lv 4 at 5 h: the Striker and Pulse, not yet the Maul.
+    start.records.classCredit.roadie = 5 * 3600;
+    start.records.classCredit.producer = 17 * 3600;
+    start.game.console.channels.flywheel = 40;
+    const WALL = { q: 2, r: -3 };
+    expect(goalWalls(start)![0]).toEqual(WALL);
+    const turn = turnOn(start);
+    followGoal(turn);
+    const arm = turn.state.game.rates.arms.find((a) => a.cell.q === 1 && a.cell.r === -2);
+    expect(arm?.role).toBe("strike");
+    expect(turn.state.game.rates.walls.find((w) => w.cell.q === 2 && w.cell.r === -3)!.net.toNumber()).toBeGreaterThan(0);
+    for (const cable of turn.state.game.board.cables) {
+      for (const leg of [cable.target, ...("second" in cable ? [cable.second] : [])]) expect(distance(leg, WALL)).toBeGreaterThan(1);
+    }
+    // More owned cells, more layouts tried: a pace fight, not a unit.
+  }, 20_000);
+
+  it("fights the Twinned pair from the Schist bordering both, damaging both twins so the pool's regen stops (issue #85)", () => {
+    const start = createInitialState();
+    openRoadie(start);
+    start.game.board.arc = "demo";
+    start.game.prestiges = 1;
+    // The other puzzles down, the Schist (2,−1) owned: the pair leads the
+    // fight's targets. Roadie Lv 4 at 5 h: the Pulse, not yet the Maul.
+    ownCells(start, [{ q: 0, r: -2 }, { q: -1, r: -2 }, { q: -2, r: -1 }, { q: -2, r: 1 }, { q: -3, r: 1 }, { q: 1, r: -2 }, { q: 2, r: -3 }, { q: 2, r: -1 }]);
+    start.records.classCredit.roadie = 5 * 3600;
+    start.records.classCredit.producer = 4 * 3600;
+    expect(goalWalls(start)!.slice(0, 2)).toEqual([{ q: 3, r: -2 }, { q: 3, r: -1 }]);
+    const turn = turnOn(start);
+    followGoal(turn);
+    // At a few charge/s no Arm on one twin outpaces the other's 500/s:
+    // the layout strikes from (2,−1) and lands something on both twins.
+    expect(turn.state.game.rates.arms.find((a) => a.cell.q === 2 && a.cell.r === -1)?.role).toBe("strike");
+    const twins = [{ q: 3, r: -2 }, { q: 3, r: -1 }].map((c) => turn.state.game.rates.walls.find((w) => w.cell.q === c.q && w.cell.r === c.r)!);
+    for (const twin of twins) {
+      expect(twin.damage.toNumber()).toBeGreaterThan(0);
+      expect(twin.regen.toNumber()).toBe(0);
+      expect(twin.net.toNumber()).toBeGreaterThan(0);
+    }
+  }, 20_000);
 
   it("splits a modulator over two oscillators with a Mult where that lifts more ν than its Patch or reach", () => {
     const start = demoBoard(0, 12);

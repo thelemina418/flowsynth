@@ -358,6 +358,9 @@ export type ReachHolds = ModuleType | "empty" | "wall" | "dark";
 export interface ChargeDelivery {
   cell: Cell;
   holds: ReachHolds;
+  // Set on a cable leg into a wall that takes nothing from it: one with
+  // `No damage from beside it`, from a jack bordering it (issue #83).
+  dealsNothing?: true;
 }
 
 // One placed modulator's charge (issue #32): its output, charge/s to each

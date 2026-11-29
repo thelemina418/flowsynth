@@ -64,7 +64,7 @@ An Arm with no facing that deals 3 × the charge it receives to every wall it bo
 _Avoid_: Pulsewell (the modulator), which is a different type
 
 **Maul**:
-An Arm with a facing that strikes the wall it faces for 25 × the charge it receives and, while it deals damage, halves that wall's regen. Several Mauls on one wall halve it once; a Maul dealing nothing halves nothing. It arrives alongside Roadie Lv 6.
+An Arm with a facing that strikes the wall it faces for 25 × the charge it receives and, while it deals damage, halves that wall's regen. Several Mauls on one wall halve it once; a Maul dealing nothing halves nothing. It arrives alongside Roadie Lv 5.
 
 **Cable**:
 A link from one module's output jack to another module within a maximum length. A cable occupies no cell and may not cross another cable. Cable types are Patch, Mult, Inverter and Sync. Cables belong to the Producer class.
@@ -99,8 +99,12 @@ A hostile presence that occupies a cell on the board. It has HP and regen, and a
 _Avoid_: Enemy (in copy), boss, blocker, creature
 
 **Modifier**:
-A wall's authored rule that changes how it is fought, e.g. `Pressure ×2`, `Only Arm damage`. Copy names the rule, never the word itself.
+A wall's authored rule that changes how it is fought: `Pressure ×2`, `Only Arm damage`, `Regen ×4`, `No damage from beside it`, `No cables` and `Twinned`. Copy names the rule, never the word itself.
 _Avoid_: Affix, trait, mutator, (in copy) modifier
+
+**Twinned**:
+The modifier of two touching walls that share one HP pool. Damage to either comes off the pool, and it regenerates from whichever of the two is not being struck. When the pool empties, both cells are conquered at once.
+_Avoid_: Linked, paired, bonded
 
 **Pressure**:
 A wall's reduction of nous from the modules bordering it.

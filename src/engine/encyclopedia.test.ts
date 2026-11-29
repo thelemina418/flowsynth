@@ -170,6 +170,48 @@ describe("Encyclopedia reveals", () => {
     expect(walls.lines).toContain("Some walls carry a rule · Pressure ×2 · Only Arm damage");
   });
 
+  it("Walls gains its Regen ×4 line the first time the player sees a wall that carries it: once Demo lights ring 3 (issue #82)", () => {
+    const line = "Regen ×4 · its regen counts four times";
+    const s = fresh();
+    expect(entriesOf(s).find((e) => e.id === "walls")!.lines).not.toContain(line);
+    s.game.board.arc = "demo";
+    expect(entriesOf(s).find((e) => e.id === "walls")!.lines).toEqual([
+      "A wall holds a cell",
+      "HP · regen · pressure",
+      "Conquered · the cell is yours for good",
+      "Shale first, outward to Corundum",
+      "Some walls carry a rule · Pressure ×2 · Only Arm damage",
+      line,
+      "No damage from beside it · Arms and cables from beside it deal it nothing",
+      "No cables · no cable may end on it or beside it",
+      "Twinned · two touching walls share one HP pool and fall together",
+    ]);
+  });
+
+  it("Walls gains its Twinned line once Demo lights ring 3 (issue #85)", () => {
+    const line = "Twinned · two touching walls share one HP pool and fall together";
+    const s = fresh();
+    expect(entriesOf(s).find((e) => e.id === "walls")!.lines).not.toContain(line);
+    s.game.board.arc = "demo";
+    expect(entriesOf(s).find((e) => e.id === "walls")!.lines.at(-1)).toBe(line);
+  });
+
+  it("Walls gains its No cables line once Demo lights ring 3 (issue #84)", () => {
+    const line = "No cables · no cable may end on it or beside it";
+    const s = fresh();
+    expect(entriesOf(s).find((e) => e.id === "walls")!.lines).not.toContain(line);
+    s.game.board.arc = "demo";
+    expect(entriesOf(s).find((e) => e.id === "walls")!.lines).toContain(line);
+  });
+
+  it("Walls gains its No damage from beside it line once Demo lights ring 3 (issue #83)", () => {
+    const line = "No damage from beside it · Arms and cables from beside it deal it nothing";
+    const s = fresh();
+    expect(entriesOf(s).find((e) => e.id === "walls")!.lines).not.toContain(line);
+    s.game.board.arc = "demo";
+    expect(entriesOf(s).find((e) => e.id === "walls")!.lines).toContain(line);
+  });
+
   it("Cables gains its Mult line when the Mult arrives at Producer Lv 6 (issue #71)", () => {
     const s = fresh();
     place(s, "flywheel", O);

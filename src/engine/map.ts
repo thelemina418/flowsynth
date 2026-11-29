@@ -1,5 +1,5 @@
-import { cellKey, type Cell } from "./hex";
-import { D, type Num } from "./num";
+import { cellKey, neighbours, type Cell } from "./hex";
+import { add, D, mul, type Num } from "./num";
 import type { HabitClass } from "./types";
 
 // The authored map (spec chunk 05, issue #48): the lifetime board's 91
@@ -30,24 +30,104 @@ const KINDS: Record<WallKind, WallKindStats> = {
   flint: { name: "Flint", hp: "6e4", regen: "10", pressure: 0.1 },
   schist: { name: "Schist", hp: "3e6", regen: "15", pressure: 0.12 },
   gneiss: { name: "Gneiss", hp: "3e7", regen: "500", pressure: 0.15 },
-  obsidian: { name: "Obsidian", hp: "2.2e7", regen: "1e4", pressure: 0.2 },
+  obsidian: { name: "Obsidian", hp: "2.2e7", regen: "2e5", pressure: 0.2 },
   granite: { name: "Granite", hp: "1e11", regen: "3e6", pressure: 0.25 },
   quartz: { name: "Quartz", hp: "1e13", regen: "2e8", pressure: 0.3 },
   corundum: { name: "Corundum", hp: "1e16", regen: "1e11", pressure: 0.4 },
 };
 
 // A modifier (GLOSSARY: Modifier): a wall's authored rule that changes how
-// it is fought. `pressureDouble`: the wall's pressure counts twice.
-// `armOnly`: only Blades damage it, and a Patch into it is refused.
-export type Modifier = "pressureDouble" | "armOnly";
+// it is fought, as data the rates read. `pressureDouble`: the wall's
+// pressure counts twice. `armOnly`: only Blades damage it, and a Patch
+// into it is refused. `regenX4`: its regen counts four times (spec 07
+// addendum, issue #82). `noDamageBeside`: nothing beside it damages it,
+// neither an Arm nor a cable leg from a bordering modulator (issue #83).
+// `noCables`: no cable leg ends on it or beside it (issue #84).
+// `twinned`: it shares one HP pool with the touching wall carrying it too
+// (issue #85).
+export type Modifier = "pressureDouble" | "armOnly" | "regenX4" | "noDamageBeside" | "noCables" | "twinned";
 
-const MODIFIER_NAMES: Record<Modifier, string> = {
-  pressureDouble: "Pressure ×2",
-  armOnly: "Only Arm damage",
+interface ModifierSpec {
+  name: string;
+  // What the wall's kind regen and pressure are multiplied by. 1 when absent.
+  regen?: number;
+  pressure?: number;
+  // False when nothing beside the wall damages it: an Arm (always beside
+  // what it strikes), or a cable leg from a modulator bordering it. True
+  // when absent.
+  besideDeals?: boolean;
+  // False when no cable leg may end on the wall or on a cell bordering
+  // it. True when absent.
+  cableEndsBeside?: boolean;
+  // True when the wall shares one HP pool with the touching wall that
+  // carries the same modifier. False when absent.
+  pooled?: boolean;
+}
+
+const MODIFIER_SPECS: Record<Modifier, ModifierSpec> = {
+  pressureDouble: { name: "Pressure ×2", pressure: 2 },
+  armOnly: { name: "Only Arm damage" },
+  regenX4: { name: "Regen ×4", regen: 4 },
+  noDamageBeside: { name: "No damage from beside it", besideDeals: false },
+  noCables: { name: "No cables", cableEndsBeside: false },
+  twinned: { name: "Twinned", pooled: true },
 };
 
+export const MODIFIERS = Object.keys(MODIFIER_SPECS) as readonly Modifier[];
+
 export function modifierName(modifier: Modifier): string {
-  return MODIFIER_NAMES[modifier];
+  return MODIFIER_SPECS[modifier].name;
+}
+
+// A wall's regen per second: its kind's, times its modifier's factor.
+// Every reader of a wall's regen (the rates, the wall step) reads this.
+export function regenOf(wall: AuthoredWall): Num {
+  return mul(wall.regen, wall.modifier === null ? 1 : (MODIFIER_SPECS[wall.modifier].regen ?? 1));
+}
+
+// The pressure a wall exerts on each bordering module: its kind's, times
+// its modifier's factor.
+export function pressureOf(wall: AuthoredWall): number {
+  return wall.pressure * (wall.modifier === null ? 1 : (MODIFIER_SPECS[wall.modifier].pressure ?? 1));
+}
+
+// Whether a source beside the wall (an Arm, or a cable leg whose jack
+// borders it) damages it. The rates read this, never a modifier name.
+export function besideDeals(wall: AuthoredWall): boolean {
+  return wall.modifier === null || (MODIFIER_SPECS[wall.modifier].besideDeals ?? true);
+}
+
+// Whether a cable leg may end on the wall or on a cell bordering it. The
+// cable rules read this, never a modifier name.
+export function cableEndsBeside(wall: AuthoredWall): boolean {
+  return wall.modifier === null || (MODIFIER_SPECS[wall.modifier].cableEndsBeside ?? true);
+}
+
+// The touching wall that shares this wall's HP pool (issue #85), or null
+// for a wall with a pool of its own. The rates and the wall step read
+// this, never a modifier name.
+export function twinOf(cell: Cell): Cell | null {
+  const wall = wallAt(cell);
+  if (!wall?.modifier || !MODIFIER_SPECS[wall.modifier].pooled) return null;
+  return neighbours(cell).find((n) => wallAt(n)?.modifier === wall.modifier) ?? null;
+}
+
+// The cells sharing a wall's HP pool, the pool's key (the earlier in
+// authored order) first: a twinned pair, or the wall's own cell.
+export function poolCells(cell: Cell): Cell[] {
+  const twin = twinOf(cell);
+  if (!twin) return [cell];
+  return authoredIndex(twin) < authoredIndex(cell) ? [twin, cell] : [cell, twin];
+}
+
+// The cell whose `board.walls` entry holds the wall's pool HP.
+export function poolKey(cell: Cell): Cell {
+  return poolCells(cell)[0]!;
+}
+
+// A wall's pool's full HP: its own, or the sum of a twinned pair's.
+export function poolFull(cell: Cell): Num {
+  return poolCells(cell).map((c) => wallOf(c).hp).reduce((a, b) => add(a, b));
 }
 
 export interface AuthoredWall {
@@ -56,6 +136,8 @@ export interface AuthoredWall {
   name: string;
   // Full HP.
   hp: Num;
+  // The kind's regen and pressure; `regenOf` and `pressureOf` apply the
+  // modifier.
   regen: Num;
   pressure: number;
   modifier: Modifier | null;
@@ -88,14 +170,14 @@ const MAP: Record<string, Entry> = {
   "-2,1": ["schist", null, "mixer"],
   // Ring 3.
   "-3,0": ["obsidian", null, null],
-  "-2,-1": ["gneiss", null, null],
+  "-2,-1": ["gneiss", "regenX4", null],
   "-1,-2": ["gneiss", null, null],
   "0,-3": ["obsidian", null, null],
   "1,-3": ["gneiss", "pressureDouble", null],
-  "2,-3": ["gneiss", null, null],
+  "2,-3": ["gneiss", "noCables", null],
   "3,-3": ["obsidian", null, null],
-  "3,-2": ["gneiss", null, null],
-  "3,-1": ["gneiss", null, null],
+  "3,-2": ["gneiss", "twinned", null],
+  "3,-1": ["gneiss", "twinned", null],
   "3,0": ["obsidian", "armOnly", null],
   "2,1": ["gneiss", null, null],
   "1,2": ["gneiss", null, null],
@@ -104,7 +186,7 @@ const MAP: Record<string, Entry> = {
   "-2,3": ["gneiss", "pressureDouble", null],
   "-3,3": ["obsidian", null, null],
   "-3,2": ["gneiss", null, null],
-  "-3,1": ["gneiss", null, null],
+  "-3,1": ["gneiss", "noDamageBeside", null],
   // Ring 4.
   "-4,0": ["corundum", null, null],
   "-3,-1": ["granite", null, null],
@@ -134,7 +216,7 @@ const MAP: Record<string, Entry> = {
   "-5,0": ["corundum", null, null],
   "-4,-1": ["corundum", null, null],
   "-3,-2": ["corundum", null, null],
-  "-2,-3": ["corundum", "pressureDouble", null],
+  "-2,-3": ["corundum", null, null],
   "-1,-4": ["corundum", null, null],
   "0,-5": ["corundum", null, null],
   "1,-5": ["corundum", null, null],
@@ -142,14 +224,14 @@ const MAP: Record<string, Entry> = {
   "3,-5": ["corundum", null, null],
   "4,-5": ["corundum", null, null],
   "5,-5": ["corundum", null, null],
-  "5,-4": ["corundum", "armOnly", null],
+  "5,-4": ["corundum", null, null],
   "5,-3": ["corundum", null, null],
   "5,-2": ["corundum", null, null],
   "5,-1": ["corundum", null, null],
   "5,0": ["corundum", null, null],
   "4,1": ["corundum", null, null],
   "3,2": ["corundum", null, null],
-  "2,3": ["corundum", "pressureDouble", null],
+  "2,3": ["corundum", null, null],
   "1,4": ["corundum", null, null],
   "0,5": ["corundum", null, null],
   "-1,5": ["corundum", null, null],
@@ -157,7 +239,7 @@ const MAP: Record<string, Entry> = {
   "-3,5": ["corundum", null, null],
   "-4,5": ["corundum", null, null],
   "-5,5": ["corundum", null, null],
-  "-5,4": ["corundum", "armOnly", null],
+  "-5,4": ["corundum", null, null],
   "-5,3": ["corundum", null, null],
   "-5,2": ["corundum", null, null],
   "-5,1": ["corundum", null, null],

@@ -83,6 +83,21 @@ describe("wall HP in a v16 save", () => {
     expect(kept.game.board.walls.map((w) => [w.cell, w.hp.toNumber()])).toEqual([[BASALT, 12.5]]);
   });
 
+  it("reads a twinned pair's pool HP against the pool's full, under the pool's key (issue #85)", () => {
+    const demo = (walls: unknown) => {
+      const file = JSON.parse(savedWith(walls));
+      file.state.game.board.arc = "demo";
+      return deserialize(JSON.stringify(file)).state!.game.board.walls.map((w) => [w.cell, w.hp.toNumber()]);
+    };
+    const A = { q: 3, r: -2 };
+    const B = { q: 3, r: -1 };
+    expect(demo([{ cell: A, hp: "4.5e7" }])).toEqual([[A, 4.5e7]]);
+    // An entry under the second twin is the pool's too, and is moved to its key.
+    expect(demo([{ cell: B, hp: "4e7" }])).toEqual([[A, 4e7]]);
+    expect(demo([{ cell: A, hp: "6e7" }])).toEqual([]);
+    expect(demo([{ cell: A, hp: "1e7" }, { cell: B, hp: "2e7" }])).toEqual([[A, 1e7]]);
+  });
+
   it("keeps the first of two entries for one wall", () => {
     const loaded = deserialize(savedWith([{ cell: SHALE, hp: "100" }, { cell: SHALE, hp: "200" }])).state!;
     expect(loaded.game.board.walls.map((w) => w.hp.toNumber())).toEqual([100]);

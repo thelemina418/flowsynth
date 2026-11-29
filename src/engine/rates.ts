@@ -1,9 +1,9 @@
 import { cellKind } from "./board";
-import { addCell, cellKey, DIRECTIONS, neighbours, sameCell, type Cell } from "./hex";
+import { addCell, cellKey, DIRECTIONS, distance, neighbours, sameCell, type Cell } from "./hex";
 import { add, D, div, gt, ln, min, mul, pow, sub, type Num } from "./num";
 import { armRole, baseRate, breatherBaseRate, effectOf, hasFacing, isArm, isEffect, isModulator, isOscillator, outputOf, patternOf, reachOf, strikeOf, takesCharge } from "./modules";
 import { channelMultiplier, driveMultiplier, emptyConsole, faderMultiplier } from "./console";
-import { wallOf } from "./map";
+import { besideDeals, poolCells, poolFull, pressureOf, regenOf, wallOf } from "./map";
 import { legCharges, legDamage, legShare, legsOf } from "./cables";
 import { cableFrom, moduleAt } from "./placement";
 import { instancesOf } from "./resonance";
@@ -55,11 +55,10 @@ function holdsAt(board: Board, cell: Cell): ReachHolds {
 // but never shuts an oscillator off.
 const PRESSURE_CAP = 0.6;
 
-// The pressure one wall exerts on each module bordering it, doubled for
-// `Pressure ×2` (issue #52).
+// The pressure one wall exerts on each module bordering it, its
+// modifier's factor applied (`Pressure ×2`, issue #52).
 function wallPressure(cell: Cell): number {
-  const wall = wallOf(cell);
-  return wall.pressure * (wall.modifier === "pressureDouble" ? 2 : 1);
+  return pressureOf(wallOf(cell));
 }
 
 // A wall's rate at `damage`, read against the oscillators' rates: the one
@@ -69,13 +68,26 @@ function wallPressure(cell: Cell): number {
 // Filter faces presses on nothing, so it counts none (issue #70). A wall a
 // dealing Maul strikes regenerates at half (issue #74), once however many
 // Mauls strike it.
-function wallRateOf(cell: Cell, damage: Num, oscillators: readonly OscillatorRate[], filteredWalls: ReadonlySet<string>, halved: boolean): WallRate {
-  const wall = wallOf(cell);
+function wallRateOf(cell: Cell, damageAt: (cell: Cell) => Num, oscillators: readonly OscillatorRate[], filteredWalls: ReadonlySet<string>, halvedAt: (cell: Cell) => boolean): WallRate {
   const around = neighbours(cell);
   const filtered = filteredWalls.has(cellKey(cell));
   const pressed = filtered ? 0 : oscillators.filter((o) => gt(o.pressure, 0) && around.some((n) => sameCell(n, o.cell))).length;
-  const regen = halved ? div(wall.regen, 2) : wall.regen;
-  return { cell, damage, regen, net: sub(damage, regen), full: wall.hp, pressure: wallPressure(cell), pressed, filtered };
+  // Its modifier's factor applies first (`Regen ×4`, issue #82), then a
+  // Maul's halving.
+  const regenAt = (c: Cell) => (halvedAt(c) ? div(regenOf(wallOf(c)), 2) : regenOf(wallOf(c)));
+  const damage = damageAt(cell);
+  const pool = poolCells(cell);
+  if (pool.length === 1) {
+    const regen = regenAt(cell);
+    return { cell, damage, regen, net: sub(damage, regen), full: wallOf(cell).hp, pressure: wallPressure(cell), pressed, filtered };
+  }
+  // A twinned pair (issue #85) shares one pool: both walls' damage comes
+  // off it, and it regenerates by each wall's regen only from a wall that
+  // takes no damage. `regen` and `net` are the pool's, `damage` this
+  // wall's own.
+  const pooledDamage = pool.map(damageAt).reduce((a, b) => add(a, b));
+  const regen = pool.filter((c) => !gt(damageAt(c), 0)).map(regenAt).reduce((a, b) => add(a, b), D(0));
+  return { cell, damage, regen, net: sub(pooledDamage, regen), full: poolFull(cell), pressure: wallPressure(cell), pressed, filtered };
 }
 
 // The walls a Filter faces (issue #70), by cell key.
@@ -88,7 +100,8 @@ function filteredWalls(effects: readonly EffectRate[]): Set<string> {
 // reads a wall through this. A wall a Maul halves takes damage, so it's
 // always among `rates.walls`.
 export function wallRateAt(rates: BoardRates, cell: Cell): WallRate {
-  return rates.walls.find((w) => sameCell(w.cell, cell)) ?? wallRateOf({ q: cell.q, r: cell.r }, D(0), rates.oscillators, filteredWalls(rates.effects), false);
+  const damageAt = (c: Cell) => rates.walls.find((w) => sameCell(w.cell, c))?.damage ?? D(0);
+  return rates.walls.find((w) => sameCell(w.cell, cell)) ?? wallRateOf({ q: cell.q, r: cell.r }, damageAt, rates.oscillators, filteredWalls(rates.effects), () => false);
 }
 
 // Whether a cell holds an oscillator that a bordering wall would press on,
@@ -126,9 +139,13 @@ function deal(damage: WallDamage, cell: Cell, amount: Num): void {
 
 // Whether a delivery that isn't an Arm's (a cable leg, a Delay's copy)
 // damages what it lands on: a wall, unless it is `Only Arm damage`
-// (issue #48).
-function takesDelivered(holds: ReachHolds, cell: Cell): boolean {
-  return holds === "wall" && wallOf(cell).modifier !== "armOnly";
+// (issue #48), or a leg whose jack (`from`) borders a wall nothing beside
+// damages (`No damage from beside it`, issue #83). A copy has no jack:
+// it lands in full.
+function takesDelivered(holds: ReachHolds, cell: Cell, from: Cell | null): boolean {
+  if (holds !== "wall") return false;
+  const wall = wallOf(cell);
+  return wall.modifier !== "armOnly" && (from === null || distance(from, cell) > 1 || besideDeals(wall));
 }
 
 // A board with no module placed.
@@ -238,7 +255,7 @@ function echoCopies(
     if (!behind) return effect;
     const copy = mul(behind.output, faderMultiplier(console, effect.module));
     const key = cellKey(effect.landing);
-    if (takesDelivered(effect.holds, effect.landing)) deal(damage, effect.landing, copy);
+    if (takesDelivered(effect.holds, effect.landing, null)) deal(damage, effect.landing, copy);
     if (takesCharge(effect.holds)) received.set(key, add(received.get(key) ?? 0, copy));
     return { ...effect, from: behind.module, copy };
   });
@@ -271,13 +288,18 @@ export function computeBoardRates(board: Board, producerSeconds: number, console
     const cable = cableFrom(board, placement.cell);
     const cells = cable ? legsOf(cable).map((cell) => ({ q: cell.q, r: cell.r })) : reachCells(placement);
     const each = cable ? mul(output, legShare(cable.type)) : output;
-    const deliveries: ChargeDelivery[] = cells.map((cell) => ({ cell, holds: holdsAt(board, cell) }));
+    const deliveries: ChargeDelivery[] = cells.map((cell) => {
+      const holds = holdsAt(board, cell);
+      // A leg into a wall that takes nothing from it (issue #83) says so.
+      return cable && holds === "wall" && !takesDelivered(holds, cell, placement.cell) ? { cell, holds, dealsNothing: true } : { cell, holds };
+    });
     for (const delivery of deliveries) {
       // A cable leg into a wall deals its share as damage, at 1:1 (an
       // Inverter's at ×5, issue #72), except into an `Only Arm damage`
-      // wall (the route rule refuses one, issue #48); reach onto a wall
+      // wall (the route rule refuses one, issue #48) or, from beside it,
+      // a `No damage from beside it` wall (issue #83); reach onto a wall
       // does nothing.
-      if (cable && takesDelivered(delivery.holds, delivery.cell)) deal(damage, delivery.cell, mul(each, legDamage(cable.type)));
+      if (cable && takesDelivered(delivery.holds, delivery.cell, placement.cell)) deal(damage, delivery.cell, mul(each, legDamage(cable.type)));
       if (!takesCharge(delivery.holds) || (cable && !legCharges(cable.type))) continue;
       const key = cellKey(delivery.cell);
       received.set(key, add(received.get(key) ?? 0, each));
@@ -333,8 +355,12 @@ export function computeBoardRates(board: Board, producerSeconds: number, console
     // and the Arms bus (issue #60), times a field's lift (issue #68), to
     // each wall it strikes.
     const each = mul(mul(mul(strike.perCharge, chargeReceived), faderMultiplier(console, module)), liftOn(cell));
-    const struck = walls.filter((n) => cellKind(board, n) === "wall").map((n) => ({ cell: { q: n.q, r: n.r }, damage: each }));
-    for (const hit of gt(each, 0) ? struck : []) {
+    // An Arm is always beside what it strikes, so a wall nothing beside
+    // damages takes nothing from it (issue #83), and a Maul halves it nothing.
+    const struck = walls
+      .filter((n) => cellKind(board, n) === "wall")
+      .map((n) => ({ cell: { q: n.q, r: n.r }, damage: besideDeals(wallOf(n)) ? each : D(0) }));
+    for (const hit of struck.filter((h) => gt(h.damage, 0))) {
       deal(damage, hit.cell, hit.damage);
       if (strike.halvesRegen) halved.add(cellKey(hit.cell));
     }
@@ -390,7 +416,8 @@ export function computeBoardRates(board: Board, producerSeconds: number, console
     total = add(total, rate);
     breatherSum = add(breatherSum, breatherRate);
   }
-  const walls: WallRate[] = [...damage.values()].map(({ cell, damage }) => wallRateOf(cell, damage, oscillators, filtered, halved.has(cellKey(cell))));
+  const damageAt = (c: Cell) => damage.get(cellKey(c))?.damage ?? D(0);
+  const walls: WallRate[] = [...damage.values()].map(({ cell }) => wallRateOf(cell, damageAt, oscillators, filtered, (c) => halved.has(cellKey(c))));
   // The board runs ×2 in a breather (issue #41).
   return { oscillators, modulators, arms, effects, walls, total, breatherTotal: mul(2, breatherSum) };
 }

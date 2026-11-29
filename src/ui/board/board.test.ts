@@ -5,6 +5,9 @@ import { afterEach, describe, expect, it } from "vitest";
 import { memorySaveStorage } from "../shared-save";
 import { App } from "../shell/App";
 import { Shell } from "../shell/shell";
+import { createInitialState } from "../../engine/state";
+
+const REGEN_X4_CELL = "-2,-1";
 
 // The board on a fresh start (issue #24): what a new player sees once
 // nothing is owed on first load. Placements, the unplaced oscillators and
@@ -70,6 +73,67 @@ describe("the board on a fresh start", () => {
       expect(glyph.getAttribute("class")).toBe("modifier-glyph");
       expect(glyph.querySelector("[fill], [stroke]")).toBeNull();
     }
+  });
+
+  it("engraves Regen ×4 on its ring-3 Gneiss once Demo lights ring 3, in the stone's own tone (issue #82)", () => {
+    const shell = mountFresh();
+    const s = createInitialState();
+    s.game.board.arc = "demo";
+    act(() => void (shell.state.value = s));
+    const glyph = host.querySelector('[data-modifier="regenX4"]')!;
+    expect(glyph.closest("[data-cell]")!.getAttribute("data-cell")).toBe(REGEN_X4_CELL);
+    expect(glyph.getAttribute("class")).toBe("modifier-glyph");
+    expect(glyph.getAttribute("d")).toMatch(/^M /);
+    expect(glyph.getAttribute("d")).not.toBe(host.querySelector('[data-modifier="pressureDouble"]')!.getAttribute("d"));
+    expect(glyph.getAttribute("d")).not.toBe(host.querySelector('[data-modifier="armOnly"]')!.getAttribute("d"));
+  });
+
+  it("engraves No damage from beside it on its ring-3 Gneiss once Demo lights ring 3, apart from the other marks (issue #83)", () => {
+    const shell = mountFresh();
+    const s = createInitialState();
+    s.game.board.arc = "demo";
+    act(() => void (shell.state.value = s));
+    const glyph = host.querySelector('[data-modifier="noDamageBeside"]')!;
+    expect(glyph.closest("[data-cell]")!.getAttribute("data-cell")).toBe("-3,1");
+    expect(glyph.getAttribute("class")).toBe("modifier-glyph");
+    expect(glyph.getAttribute("d")).toMatch(/^M /);
+    const others = ["pressureDouble", "armOnly", "regenX4"].map((m) => host.querySelector(`[data-modifier="${m}"]`)!.getAttribute("d"));
+    expect(others).not.toContain(glyph.getAttribute("d"));
+  });
+
+  it("engraves No cables on its ring-3 Gneiss once Demo lights ring 3, apart from the other marks (issue #84)", () => {
+    const shell = mountFresh();
+    const s = createInitialState();
+    s.game.board.arc = "demo";
+    act(() => void (shell.state.value = s));
+    const glyph = host.querySelector('[data-modifier="noCables"]')!;
+    expect(glyph.closest("[data-cell]")!.getAttribute("data-cell")).toBe("2,-3");
+    expect(glyph.getAttribute("class")).toBe("modifier-glyph");
+    const others = ["pressureDouble", "armOnly", "regenX4", "noDamageBeside"].map((m) => host.querySelector(`[data-modifier="${m}"]`)!.getAttribute("d"));
+    expect(others).not.toContain(glyph.getAttribute("d"));
+  });
+
+  it("engraves Twinned on both its Gneisses once Demo lights ring 3, and draws the edge they share (issue #85)", () => {
+    const shell = mountFresh();
+    const s = createInitialState();
+    expect(host.querySelector('[data-shared-edge]')).toBeNull();
+    s.game.board.arc = "demo";
+    act(() => void (shell.state.value = s));
+    const glyphs = [...host.querySelectorAll('[data-modifier="twinned"]')];
+    expect(glyphs.map((g) => g.closest("[data-cell]")!.getAttribute("data-cell"))).toEqual(["3,-2", "3,-1"]);
+    const others = ["pressureDouble", "armOnly", "regenX4", "noDamageBeside", "noCables"].map((m) => host.querySelector(`[data-modifier="${m}"]`)!.getAttribute("d"));
+    expect(others).not.toContain(glyphs[0]!.getAttribute("d"));
+    const edges = [...host.querySelectorAll("[data-shared-edge]")];
+    expect(edges.map((e) => e.getAttribute("data-shared-edge"))).toEqual(["3,-2|3,-1"]);
+  });
+
+  it("drops the shared edge once the pair is conquered (issue #85)", () => {
+    const shell = mountFresh();
+    const s = createInitialState();
+    s.game.board.arc = "demo";
+    s.game.board.open.push({ q: 3, r: -2 }, { q: 3, r: -1 });
+    act(() => void (shell.state.value = s));
+    expect(host.querySelector("[data-shared-edge]")).toBeNull();
   });
 
   it("leaves open and dark cells without detail", () => {

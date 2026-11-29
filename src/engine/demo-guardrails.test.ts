@@ -20,8 +20,9 @@ const SE: Cell = { q: 0, r: 1 };
 const SW: Cell = { q: -1, r: 1 };
 const W: Cell = { q: -1, r: 0 };
 const N: Cell = { q: 0, r: -1 };
-// Ring-2 walls beside ring 1.
-const NE_WALL: Cell = { q: 2, r: -2 };
+// Ring-2 walls beside ring 1 (not (2,−2), which borders the `No cables`
+// Gneiss, issue #84).
+const NE_WALL: Cell = { q: 2, r: 0 };
 
 function must(s: GameState, action: Action): void {
   const done = applyIn(s, action);

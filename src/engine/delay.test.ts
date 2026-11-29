@@ -199,7 +199,7 @@ describe("a Delay's copy onto a Blade", () => {
 
 describe("a Delay's copy onto a Maul", () => {
   it("is charge the Maul strikes with at 25 ×, halving the faced wall's regen", () => {
-    // The Blade case's layout with a Maul (Roadie Lv 6, issue #74) on
+    // The Blade case's layout with a Maul (Roadie Lv 5, issues #74, #81) on
     // (1,−1) facing the Flint (2,−2).
     const FAR = { q: -2, r: 2 };
     const FLINT = { q: 2, r: -2 };

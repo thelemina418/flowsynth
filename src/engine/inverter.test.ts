@@ -140,8 +140,8 @@ describe("an Inverter turns a modulator's output against a wall", () => {
     must(s, { type: "unplugCable", source: W });
     s.records.classCredit.producer = 23 * HOUR;
     expect(invert(s, SE, { q: 2, r: -1 }).ok).toBe(true);
-    expect(invert(s, NE, { q: 1, r: -2 }).ok).toBe(true);
-    expect(invert(s, O, { q: 0, r: -1 }).ok).toBe(true);
+    expect(invert(s, NE, { q: 0, r: -1 }).ok).toBe(true);
+    expect(invert(s, O, { q: -1, r: -1 }).ok).toBe(true);
     must(s, { type: "patchCable", cable: "patch", source: W, target: SHALE });
     expect(s.game.board.cables).toHaveLength(4);
     place(s, "flywheel", S);

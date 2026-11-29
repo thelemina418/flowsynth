@@ -794,3 +794,133 @@ The runaway above, capped. A player could reach that layout, so the rule is the 
 - **With the swaps (the default):** Obsidian at 49.3 h. The Formant goes down at 24.2 h (30 h on the board) and the Noise at 40.8 h (207.5 h); the Delay, Striker, Pulse, Maul and Inverter are never placed. Final board 2.72e7 ν/s, era ν 9.18e12. Demo eras 4–9 run 2.5 h, 10–12 run 1.7 h, 13 and 14 run 4.2 h and 5.8 h, 15 runs 1.7 h; era 16 runs from 57.5 h to the end.
 - **Without:** Obsidian at 48.9 h (52.6 h at the review head). The Formant is never placed and the Noise is on the board 5 h. Final board 6.26e7 ν/s, era ν 1.72e13. Demo eras 4–8 run 3.3 h, 9–16 2.5 h (10 runs 4.2 h), 17 and 18 run 7.5 h and 5.8 h, 19 and 20 1.7 h; era 21 runs from 80.8 h to the end.
 - The Obsidian now falls earlier than the 55–60 h target in both, by 6–7 h. The Demo eras still miss 4–8 h, for the reason above (the prestige rule, not the walls). The swaps are the default because they put the cross-category types on the board, as the spec asks; they cost no runaway now.
+
+## Chunk 07 addendum: modified walls
+
+Issues #80–#86 (parent #79), on `integration/spec-07-addendum`. Demo's walls here are tuned under chunk 06's current prestige rule; Demo eras (4–8 h) are not this addendum's target.
+
+### The milestone rule (#80)
+
+- **What closes a stretch.** `MilestoneProbe` gains `closesStretch` (true when absent). Arrivals (`arrives:<type>`), class Lv 5, the first prestige, `Demo begins`, the second and third era ends, and the marked Flint and Schist (each is already a modifier conquest or a class opening) print against their targets as before but close no stretch. Class openings, each wall kind's first conquest and the gates still count.
+- **New probes.** `placed:<type>` for every module type and cable type, read off the board (`Maul first placed`; target `after <its arrival>`, plus `, before the Obsidian` for the Demo kit; the opening kit reads `at the start (0h)`). `modified:<rule>` for every modifier in `map.ts`'s `MODIFIERS` (`First Pressure ×2 wall conquered`, `First Only Arm damage wall conquered`). Each modifier's target sits in `MODIFIER_TARGETS`, a `Record<Modifier, string>`, so a new modifier won't typecheck until it has one.
+- **The judged window.** A probe may open or close it (`window: "opens" | "closes"`): the first prestige to the first Obsidian, or to the end of the run while the Obsidian stands. `PaceReport.window` holds its stretches, and the report prints `Judged window: … at …h to … at …h` and its DRY lines, then `Whole run:` with the whole run's stretches.
+
+#### Baseline (`npm run pace`, 250 h, swaps on)
+
+```
+Judged window: First prestige (Sketch gate) at 10.0h to Obsidian conquered (Demo gate) at 49.3h
+DRY 10.8h–20.2h: 9.3h with no new milestone
+DRY 20.2h–24.2h: 4.0h with no new milestone
+DRY 24.2h–26.7h: 2.5h with no new milestone
+DRY 26.7h–40.8h: 14.2h with no new milestone
+DRY 40.8h–45.0h: 4.2h with no new milestone
+DRY 45.0h–49.3h: 4.3h with no new milestone
+```
+
+- Six stretches over 2 h in the window, 38.6 h of its 39.3 h. Under the old rule there were seven, the longest 7.5 h. Counting arrivals and Lv 5 had been hiding the 26.7–40.8 h hole: nothing new is placed or conquered between the Filter (26.7 h) and the Noise and Guard Plate (40.8 h).
+- What closes a stretch inside the window: Saw placed (10.8 h), first Gneiss (20.2 h), Formant (24.2 h), Filter (26.7 h), Noise and Guard Plate (40.8 h), Mult (45.0 h). The Obsidian at 49.3 h closes it.
+- Never placed: Square, Release, Pulsewell, Striker, Pulse, Maul, Delay, Inverter. `First Pressure ×2 wall conquered` is never reached, since the run never takes the ring-1 Basalt at (−1,0) or a modified Gneiss. The Obsidian still falls 6 h before the 55–60 h target.
+- Outside the window, Sketch has 2.5–6.3 h and 6.7–10.8 h, and after the Obsidian it's dry to 250 h (Record is chunk 08's).
+
+### Regen ×4 (#82)
+
+- **The cell.** The ring-3 Gneiss at (−2,−1). It borders the Gneiss (−1,−2) the runner takes first (20.2 h), so it is a target the moment that falls, and leaves (3,−2)/(3,−1) for `Twinned`. Recorded in `mechanics-sketch.md` (Demo, Modified walls).
+- **The cap.** The addendum counted 10 modified walls; `map.ts` had 13. Every ring-5 modifier is cleared here, not just (−2,−3)'s: the Corundums (−2,−3) and (2,3) lose `Pressure ×2`, (5,−4) and (−5,4) lose `Only Arm damage`. The map now has 10; rings 1–3 reach 10 and ring 4 keeps 4, 14 of 87, once #83–#85 land. Chunk 08 re-authors the late modifiers.
+- **The rule as data.** Each modifier carries a regen and a pressure factor (`map.ts`); the rates and the wall step read `regenOf` / `pressureOf`, never a modifier name. The Maul's halving applies after the factor.
+- **The runner.** After the first Gneiss, the fight's targets are the standing Demo puzzle walls an owned cell borders (`DEMO_PUZZLES`), then the nearest Obsidians; the fight takes whichever falls soonest.
+
+#### `npm run pace` after #82
+
+```
+Judged window: First prestige (Sketch gate) at 10.0h to Obsidian conquered (Demo gate) at 55.7h
+DRY 10.8h–20.2h: 9.3h with no new milestone
+DRY 20.2h–24.2h: 4.0h with no new milestone
+DRY 24.2h–26.7h: 2.5h with no new milestone
+DRY 26.7h–35.8h: 9.2h with no new milestone
+DRY 35.8h–50.8h: 15.0h with no new milestone
+DRY 51.7h–55.7h: 4.0h with no new milestone
+```
+
+- `First Regen ×4 wall conquered` at 50.8 h. The Maul is first placed at 35.8 h (0.3 h after it arrives, against the Regen ×4 wall), and the Delay with it, both before the Obsidian, which now falls at 55.7 h, inside its 55–60 h target (49.1 h before).
+- The fight is long: era 9 runs 14.2 h (38.3–52.5 h) on the one wall, which opens a 15.0 h stretch between the Maul and the conquest. The 26.7–40.8 h hole moves to 26.7–35.8 h. The later modifier tickets and the Obsidian retune are where the remaining stretches are to close.
+
+### No damage from beside it (#83)
+
+- **The cell.** The ring-3 Gneiss at (−3,1). It borders the Mixer's Schist (−2,1), which Demo owns from 11 h, and not (−2,−1). The Shale (−1,1) is two cells off, so an Inverter there, or a Delay there facing NW copying a modulator on (0,1), reaches it. (−3,2) beside it stays plain, so `No cables` (#84) can't sit next to it and refuse its Inverter. Recorded in `mechanics-sketch.md`. The map has 11 modified walls.
+- **The rule as data.** A modifier may carry `besideDeals: false` (`map.ts`). The rates read `besideDeals(wall)`: an Arm's strike on it deals 0 (so a Maul halves nothing), and so does a cable leg whose jack borders it; a leg from farther off and a Delay's copy land in full. A refused leg is marked on its delivery (`dealsNothing`), so the Inverter's Hex detail reads `0.0/s`.
+- **The runner.** The wall joins `DEMO_PUZZLES`; the fight's Arm step doesn't aim an Arm at a wall an Arm can't damage.
+
+#### `npm run pace` after #83
+
+Unchanged from #82: the judged window and every milestone read the same, and `First No damage from beside it wall conquered` and `Inverter first placed` are `not reached`.
+
+- **Why not.** The wall is a target from the first Gneiss (20.2 h) on, but the fight takes whichever target falls soonest, and it never is. Until the Maul, no layout nets an Inverter's 5 × output past its 500/s; from 35.8 h the Maul on the `Regen ×4` wall (25 × against 1 000/s, 2.5 × the damage per charge against the regen) falls sooner, and after 50.8 h the Obsidian does.
+- **Fought alone** (a probe with the other puzzle and the Obsidians held back, not shipped): the Inverter and the Delay go down together at 48.3 h and the wall falls at 68.7 h, a 20.4 h fight, and the Obsidian slips to 69.2 h. So the answer works, but it's slower than both other targets in this economy. Putting it ahead of them would cost the Obsidian its 55–60 h. Closing that is for the Obsidian retune and the remaining modifier tickets, which change what else the fight weighs; no wall cost was flattened here.
+
+### No cables (#84)
+
+- **The cell.** The ring-3 Gneiss at (2,−3). No unmodified ring-3 Gneiss borders a cell Demo owns except (−3,2), which #83 keeps plain, so this one is reached through ring 2: the Schist (1,−2) and Flint (2,−2) beside it are both bordered by opening cells. The Schist then holds its Arm, with (1,−1), (0,−1) and the marked Flint (0,−2) around it to feed a Striker. It is two cells from the `Twinned` pair's (3,−2) and nowhere near (−3,1). Recorded in `mechanics-sketch.md`. The map has 12 modified walls.
+- **The rule as data.** A modifier may carry `cableEndsBeside: false` (`map.ts`). The cable route rule reads `cableEndsBeside(wall)` for the target and its six neighbours, but only for a standing wall inside the arc, so a dark or conquered one refuses nothing. The refusal is `No cable ends beside this wall.` for a patch, a Mult leg, an Inverter or a re-aim. The save reader runs the same rule, so a refused saved cable is dropped. Two fixtures moved off cells beside the wall: the guardrails' Inverter wall is now the Flint (2,0), and two of the Inverter test's legs were re-aimed.
+- **The runner.** The wall joins `DEMO_PUZZLES`. After the first Gneiss, a `No cables` puzzle that no owned cell borders brings its way in (the standing ring-2 walls beside it that an owned cell borders) into the fight's targets. The fight's Arm step now seats Arms on cells beside the most useful targets first, so a cell owned late beside a puzzle isn't left armless when the allowance runs out.
+
+#### `npm run pace` after #84
+
+```
+Judged window: First prestige (Sketch gate) at 10.0h to Obsidian conquered (Demo gate) at 45.8h
+DRY 10.8h–20.2h: 9.3h with no new milestone
+DRY 20.8h–27.0h: 6.2h with no new milestone
+DRY 27.5h–35.8h: 8.3h with no new milestone
+DRY 35.8h–40.8h: 5.0h with no new milestone
+DRY 40.8h–45.0h: 4.2h with no new milestone
+```
+
+- `Striker first placed` at 20.8 h, as the first Gneiss falls, and `First No cables wall conquered` at 27.0 h, both before the Obsidian. The Striker was never placed before this. It's on the board for 6.7 h in total. The Pulse is first placed at 45.0 h.
+- **The Obsidian moved early, to 45.8 h** (55.7 h after #83), outside its 55–60 h target. The `Regen ×4` wall falls at 45.4 h (50.8 h before). Taking (1,−2) and (2,−3) by 27 h gives the run two more owned cells, which lifts its rates. A probe without the Arm-seating change gives the same run (wall at 27.1 h, Obsidian at 45.8 h), so the extra cells cause the shift, not the runner change. The Obsidian retune named in the addendum is where 55–60 h comes back. No wall cost was changed here.
+- The Delay is no longer placed: #82's Maul-and-Delay layout on the `Regen ×4` wall gives way to the faster Maul fight. `No damage from beside it` and the Inverter are still not reached.
+- The 26.7–35.8 h hole is now split at 27.0/27.5 h, but 20.8–27.0 h (6.2 h) and 27.5–35.8 h (8.3 h) remain dry.
+
+### Twinned (#85)
+
+- **The cells.** The touching ring-3 Gneisses at (3,−2) and (3,−1), the addendum's example pair. They clash with nothing picked before: two cells from `No cables` (2,−3), far from (−3,1) and (−2,−1). No Demo-owned cell borders them at first; the ring-2 Schist (2,−1), bordered by the opening cells (1,−1) and (1,0), borders both and is their way in. The Flint (2,−2), which borders (3,−2), sits beside `No cables`, so no Patch reaches an Arm there. Recorded in `mechanics-sketch.md`. The Corundum at (−2,−3) was already plain (#82 cleared ring 5), so the map now holds 14 modified walls of 87, the 1-in-6 cap.
+- **The rule as data.** A modifier may carry `pooled: true` (`map.ts`); `twinOf`, `poolCells`, `poolKey` and `poolFull` read it. The pool's HP is one `board.walls` entry under the earlier cell in authored order, (3,−2); `wallHp` reads it from either cell. A twin's `WallRate` carries its own damage and pressure, and the pool's full HP, counted regen and net, so the fought wall, the runner's fall times and the wall step need no special case beyond the step moving each pool as one unit. When the pool empties both cells open in the same instant, one tally entry (one `Gneiss conquered`). The save reader checks an entry against the pool's full HP and files an entry under either twin under the pool's key. A Breather's 2× scales the pool's damage (net + regen), not one twin's.
+- **The readout and board.** Hex detail: `6e7 / 6e7 HP shared · regen 1 000/s` and `Twinned with Gneiss (3,-1)` (or `(3,-2)`), in the house HP format rather than the addendum's sketch. Board: two touching rings on each slab, and the shared edge engraved along the seam while both stand. Encyclopedia, Walls: `Twinned · two touching walls share one HP pool and fall together`, on first sight.
+- **The runner.** The pair joins `DEMO_PUZZLES`. A Twinned pair no owned cell borders brings in its way in: the standing ring-2 walls bordering both. Two pace tests that set up the other puzzles now own the pair and (2,−1) too, so they still fight the wall they're about. The No cables one takes a 20 s timeout: more owned cells means more layouts tried.
+
+#### `npm run pace` after #85
+
+```
+Judged window: First prestige (Sketch gate) at 10.0h to Obsidian conquered (Demo gate) at 38.3h
+DRY 10.8h–20.2h: 9.3h with no new milestone
+DRY 22.5h–29.1h: 6.6h with no new milestone
+DRY 29.2h–31.3h: 2.1h with no new milestone
+DRY 31.3h–35.8h: 4.5h with no new milestone
+DRY 36.1h–38.3h: 2.2h with no new milestone
+```
+
+- `First Twinned wall conquered` at 29.1 h, before the Obsidian. The runner takes (2,−1) and fights the pair from it.
+- **The Pulse is still never placed.** From (2,−1) a Blade facing one twin nets d − 500 (only the other twin's regen counts), and a Pulse nets 2 × 0.3 d with no regen, so the Pulse wins only while d is under about 1 250/s. When the Pulse arrives (22.5 h) the Blade on (2,−1) already deals 1 866/s, rising to about 2 500/s by 27 h. A further point: the rule as written ("only from a wall that took no damage that second") lets any damage at all on the second twin stop its regen, even 1.4/s from a modulator's reach. A low-charge runner test shows exactly that: a Striker on one twin plus a Flywheel reach grazing the other. If the Pulse is meant to be *the* answer, that's a rule question (say, a twin's regen stops only while its damage outpaces it) for the addendum's owner, not a cost to flatten here.
+- **The Obsidian moved earlier again, to 38.3 h** (45.8 h after #84). The pair and (2,−1) give the run three more owned cells by 29 h, which lifts its rates. The Obsidian retune is #86's. The Striker (20.8 h), Maul (35.8 h) and Filter (29.2 h) are placed before it. The Delay, Pulse and Inverter aren't, and `No damage from beside it` is still not reached.
+- Walls here are tuned under chunk 06's current prestige rule.
+
+### Obsidian retune (#86)
+
+- **The numbers.** Obsidian regen goes from 1e4 to 2e5, and its HP stays 2.2e7 (pressure 20%). With the Maul striking it the regen nets at 1e5, still far beyond any Blade layout, so the regen is still what makes it the gate. Recorded in `mechanics-sketch.md`. No cost was flattened and the runner wasn't changed.
+- **Why regen and not HP.** The runner fights only once a layout nets past a target's regen, and once it does, 2.2e7 HP goes in minutes. So the fall moves in steps set by when the era's damage first beats half the regen. Probes (Obsidian regen at 2.2e7 HP, not shipped): 1e4 → 38.3 h; 2e4–8e4 → 48.3 h; 1.2e5 → 55.0 h; **2e5–2.2e5 → 56.7 h**; 2.3e5–3.5e5 → 60.8 h; 4e5 → 61.7 h. HP barely moves it: 1e8 at 1e4 regen → 42.5 h, and 1e8 at 3e5 → 60.8 h, the same as 2.2e7.
+- **The trade-off.** At 2.3e5 and above, `No damage from beside it` falls first, at 57.5 h (the Inverter and the Delay go down at 55.0 h), but the Obsidian then misses its window at 60.8 h. 2e5 keeps the Obsidian at 56.7 h. The Inverter and the Delay are still first placed against (−3,1) at 55.0 h, before the Obsidian, but the Obsidian falls before that wall does.
+- Walls here are tuned under chunk 06's current prestige rule.
+
+#### `npm run pace` after #86
+
+```
+Judged window: First prestige (Sketch gate) at 10.0h to Obsidian conquered (Demo gate) at 56.7h
+DRY 10.8h–20.2h: 9.3h with no new milestone
+DRY 22.5h–29.1h: 6.6h with no new milestone
+DRY 29.2h–31.3h: 2.1h with no new milestone
+DRY 31.3h–35.8h: 4.5h with no new milestone
+DRY 36.7h–40.8h: 4.2h with no new milestone
+DRY 40.8h–48.3h: 7.5h with no new milestone
+DRY 48.3h–55.0h: 6.7h with no new milestone
+```
+
+- The Obsidian falls at **56.7 h**, inside 55–60 h. Before the Obsidian the runner places the Striker (20.8 h), Filter (29.2 h), Maul (35.8 h), Formant (36.7 h), Noise (40.8 h), Mult (48.3 h), and the Delay, Inverter and Square (55.0 h). Conquered first: Twinned (29.1 h), No cables (31.3 h) and Regen ×4 (36.1 h). Never placed: the Pulse (the Twinned rule, #107). Not conquered before the Obsidian: `No damage from beside it`.
+- **Seven stretches over 2 h remain.** 10.8–20.2 h comes before the first Gneiss, where no modifier reaches. In 40.8–48.3 h no layout nets past any target's regen, so the runner fights nothing. New Effects are the addendum's next lever, and that's opened as a grilling ticket (#106). It notes that the Chorus candidate collides with chunk 08's planned Chorus Record type (#90).
