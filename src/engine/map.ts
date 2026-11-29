@@ -31,9 +31,9 @@ const KINDS: Record<WallKind, WallKindStats> = {
   schist: { name: "Schist", hp: "3e6", regen: "15", pressure: 0.12 },
   gneiss: { name: "Gneiss", hp: "3e7", regen: "500", pressure: 0.15 },
   obsidian: { name: "Obsidian", hp: "2.2e7", regen: "2e5", pressure: 0.2 },
-  granite: { name: "Granite", hp: "1e11", regen: "3e6", pressure: 0.25 },
-  quartz: { name: "Quartz", hp: "1e13", regen: "2e8", pressure: 0.3 },
-  corundum: { name: "Corundum", hp: "1e16", regen: "1e11", pressure: 0.4 },
+  granite: { name: "Granite", hp: "1e18", regen: "1e13", pressure: 0.25 },
+  quartz: { name: "Quartz", hp: "1e150", regen: "1e145", pressure: 0.3 },
+  corundum: { name: "Corundum", hp: "1e280", regen: "1e275", pressure: 0.4 },
 };
 
 // A modifier (GLOSSARY: Modifier): a wall's authored rule that changes how

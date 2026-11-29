@@ -98,7 +98,7 @@ describe("One source counts", () => {
     expect(struckOn(s, GRANITE)).toBeCloseTo(30, 9);
     const full = wallOf(WALL).regen.toNumber();
     expect(rateOf(s).damage.toNumber()).toBeCloseTo(35, 9);
-    expect(rateOf(s).regen.toNumber()).toBe(full / 2);
+    expect(rateOf(s).regen.toNumber() / (full / 2)).toBeCloseTo(1, 9);
     expect(armAt(s, OBSIDIAN).halves).toBe(true);
     expect(armAt(s, GRANITE).stops).toBe(false);
     // A second Flywheel patched into the Ram: 1.9/s, 114/s, now the larger.
@@ -128,7 +128,7 @@ describe("One source counts", () => {
     inverter(maulFirst);
     expect(struckOn(maulFirst, OBSIDIAN)).toBe(12.5);
     expect(rateOf(maulFirst).damage.toNumber()).toBe(12.5);
-    expect(rateOf(maulFirst).regen.toNumber()).toBe(full / 2);
+    expect(rateOf(maulFirst).regen.toNumber() / (full / 2)).toBeCloseTo(1, 9);
     expect(armAt(maulFirst, OBSIDIAN).halves).toBe(true);
 
     const inverterFirst = record(15);

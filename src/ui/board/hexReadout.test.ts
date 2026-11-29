@@ -167,7 +167,7 @@ describe("the Hex detail readout", () => {
   it("names Only Pulse damage on its ring-4 Granite, under its plain regen (issue #99)", () => {
     const s = laid([]);
     s.game.board.arc = "record";
-    expect(texts(s, { q: 1, r: 3 })).toEqual(["Granite · Wall · ring 4", "1e11 / 1e11 HP · regen 3e6/s", "Only Pulse damage", "Pressure 25%"]);
+    expect(texts(s, { q: 1, r: 3 })).toEqual(["Granite · Wall · ring 4", "1e18 / 1e18 HP · regen 1e13/s", "Only Pulse damage", "Pressure 25%"]);
   });
 
   it("names Only in breathers on its ring-4 Quartz, and reads what a Blade deals it as breather damage, never as flow damage (issue #99)", () => {
@@ -176,7 +176,7 @@ describe("the Hex detail readout", () => {
     s.game.board.arc = "record";
     s.records.classCredit.producer = 4 * 3600;
     s.game.board.open.push({ q: -3, r: 2 }, { q: -2, r: 2 });
-    expect(texts(s, { q: -4, r: 2 })).toEqual(["Quartz · Wall · ring 4", "1e13 / 1e13 HP · regen 2e8/s", "Only in breathers", "Pressure 30%"]);
+    expect(texts(s, { q: -4, r: 2 })).toEqual(["Quartz · Wall · ring 4", "1e150 / 1e150 HP · regen 1e145/s", "Only in breathers", "Pressure 30%"]);
     const steps: Parameters<typeof apply>[1][] = [
       { type: "placeModule", module: "blade", cell: { q: -3, r: 2 } },
       ...Array.from({ length: 4 }, () => ({ type: "rotateModule", cell: { q: -3, r: 2 }, turn: "clockwise" }) as const),
@@ -198,7 +198,7 @@ describe("the Hex detail readout", () => {
   it("names One source counts on its ring-4 Corundum, and reads the largest source it takes among how many (issue #100)", () => {
     let s = createInitialState();
     s.game.board.arc = "record";
-    expect(texts(s, { q: -4, r: 0 })).toEqual(["Corundum · Wall · ring 4", "1e16 / 1e16 HP · regen 1e11/s", "One source counts", "Pressure 40%"]);
+    expect(texts(s, { q: -4, r: 0 })).toEqual(["Corundum · Wall · ring 4", "1e280 / 1e280 HP · regen 1e275/s", "One source counts", "Pressure 40%"]);
     openRoadie(s);
     s.records.classCredit.producer = 4 * 3600;
     // Another Corundum owned (the burst's +1 cable), the Obsidian (−3,0)
@@ -231,7 +231,7 @@ describe("the Hex detail readout", () => {
     const result = apply(s, { type: "placeModule", module: "sine", cell: { q: -1, r: -1 } });
     expect(result.ok, result.reason).toBe(true);
     s = result.state;
-    expect(texts(s, { q: -1, r: -3 })).toEqual(["Granite · Wall · ring 4", "1e11 / 1e11 HP · regen 3e6/s", "Pressure reaches 2", "Pressure 25% on 1 module"]);
+    expect(texts(s, { q: -1, r: -3 })).toEqual(["Granite · Wall · ring 4", "1e18 / 1e18 HP · regen 1e13/s", "Pressure reaches 2", "Pressure 25% on 1 module"]);
   });
 
   it("names the class a marked wall opens", () => {

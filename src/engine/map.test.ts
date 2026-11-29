@@ -52,7 +52,7 @@ describe("the authored map", () => {
     const flint = wallAt({ q: 0, r: -2 })!;
     expect([flint.hp.toNumber(), flint.regen.toNumber(), flint.pressure]).toEqual([6e4, 10, 0.1]);
     const edge = wallAt({ q: -5, r: 0 })!;
-    expect([edge.name, edge.hp.toNumber(), edge.regen.toNumber(), edge.pressure]).toEqual(["Corundum", 1e16, 1e11, 0.4]);
+    expect([edge.name, edge.hp.toString(), edge.regen.toString(), edge.pressure]).toEqual(["Corundum", "1e280", "1e275", 0.4]);
   });
 
   it("authors ring 1: Shale, the doubled Basalt and the plain Basalt", () => {

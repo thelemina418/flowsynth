@@ -19,9 +19,16 @@ const BESIDE = { q: -3, r: 2 };
 const FEED = { q: -2, r: 2 };
 // From BESIDE, the wall is NW (DIRECTIONS index 4).
 const NW = 4;
-// Quartz regen.
-const REGEN = 2e8;
-const WOUNDED = 1e12;
+// Quartz regen, as tuned (issue #104).
+const REGEN = wallOf(WALL).regen.toNumber();
+const WOUNDED = 1e149;
+// The Blade's channel level that brings its strike up to the Quartz's
+// scale: 14/s × 1.1^3475 ≈ 0.8 × its regen, so a breather's 2× outpaces
+// the regen and flow alone never does.
+const BLADE_LEVEL = 3475;
+// Equal to 9 significant figures: these walls' numbers run past what an
+// absolute closeness can read.
+const near = (actual: number, expected: number) => expect(actual / expected).toBeCloseTo(1, 9);
 
 function must(s: GameState, action: Parameters<typeof applyIn>[1]): void {
   const done = applyIn(s, action);
@@ -33,7 +40,7 @@ function place(s: GameState, module: ModuleType, cell: Cell, facing = 0): void {
   for (let i = 0; i < facing; i++) must(s, { type: "rotateModule", cell, turn: "clockwise" });
 }
 
-// Record, Roadie at 1 h, a fed Blade facing the wall, and the wall worn
+// Record, Roadie at 1 h, a fed Blade at BLADE_LEVEL facing the wall, and the wall worn
 // down to WOUNDED.
 function fighting(): GameState {
   const s = fresh();
@@ -42,6 +49,7 @@ function fighting(): GameState {
   s.records.classCredit.roadie = HOUR;
   s.records.classCredit.producer = 4 * HOUR;
   for (const p of [...s.game.board.placements]) must(s, { type: "removeModule", cell: p.cell });
+  s.game.console.channels.blade = BLADE_LEVEL;
   ownCells(s, [FEED, BESIDE]);
   place(s, "blade", BESIDE, NW);
   place(s, "flywheel", FEED);
@@ -84,13 +92,13 @@ describe("Only in breathers", () => {
     expect(rate.net.toNumber()).toBe(-REGEN);
     // Under a breather's 2× it takes twice the Blade's strike.
     const breather = scaledWalls(s.game.rates, 2).walls.find((w) => sameCell(w.cell, WALL))!;
-    expect(breather.damage.toNumber()).toBeCloseTo(2 * bladeDamage(s), 9);
+    near(breather.damage.toNumber(), 2 * bladeDamage(s));
   });
 
   it("regenerates in flow", () => {
     const s = fighting();
     session(s);
-    expect(hpOf(s)).toBeCloseTo(WOUNDED + REGEN * 1500, 0);
+    near(hpOf(s), WOUNDED + REGEN * 1500);
   });
 
   it("loses HP to the Blade in a breather's advance, at 2×, while it regenerates", () => {
@@ -101,8 +109,8 @@ describe("Only in breathers", () => {
     must(s, { type: "takeBreather", now: 0 });
     advanceIn(s, 3600, "breather");
     const healedOnly = before + REGEN * 300;
-    expect(hpOf(s)).toBeCloseTo(healedOnly - 2 * strike * 300, 0);
-    expect(healedOnly - hpOf(s)).toBeGreaterThan(1000);
+    near(hpOf(s), healedOnly - 2 * strike * 300);
+    expect(hpOf(s)).toBeLessThan(before);
     expect(s.game.breather.result!.walls).toEqual([expect.objectContaining({ cell: WALL, conquered: false, fought: true })]);
   });
 });
