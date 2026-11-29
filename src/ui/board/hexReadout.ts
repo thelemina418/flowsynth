@@ -1,11 +1,12 @@
 import { cellKind, wallHp } from "../../engine/board";
+import { BREATHER_DAMAGE } from "../../engine/breather";
 import { FACING_NAMES, ring, sameCell, type Cell, type Facing } from "../../engine/hex";
 import { className } from "../../engine/habits";
 import { modifierName, twinOf, wallOf } from "../../engine/map";
-import { categoryName, categoryOf, moduleName, takesCharge } from "../../engine/modules";
-import { cableFrom, moduleAt } from "../../engine/placement";
+import { breatherOnly, categoryName, categoryOf, moduleName, patternOf, reachOf, strikeOf, takesCharge } from "../../engine/modules";
+import { cableFrom, moduleAt, oscillatorAt } from "../../engine/placement";
 import { D, eq, fmtHp, fmtPercent, fmtRate, gt, mul } from "../../engine/num";
-import { cableName, legCharges, legCount, legDamage, legShare } from "../../engine/cables";
+import { cableName, joinsOscillators, legCharges, legCount, legDamage, legShare } from "../../engine/cables";
 import { wallRateAt } from "../../engine/rates";
 import type { ArmRate, Board, BoardRates, EffectRate, ModulatorRate, ModuleType, OscillatorRate, OscillatorType, ReachHolds } from "../../engine/types";
 
@@ -32,9 +33,17 @@ const RESONANCE_WORDS: Record<OscillatorType, { verb: string; needs: string } | 
   square: { verb: "held by", needs: "needs 4 sides occupied" },
   saw: { verb: "ends", needs: "needs two oscillators in a line from it" },
   release: null,
+  // The Engineer's third type (issue #95).
+  supersaw: { verb: "ends", needs: "needs three oscillators in a line from it" },
   // The cross-category types (issue #75).
   formant: { verb: "beside", needs: "needs an Effect beside it and a cable in" },
   noise: { verb: "between", needs: "needs a touching Arm and modulator beside it" },
+  // The breather oscillators (issue #94) read what a breather wakes
+  // instead (oscillatorLines).
+  drone: null,
+  pad: null,
+  // The Engineer's capstone (issue #103): one instance per type it counts.
+  unison: { verb: "with", needs: "needs an oscillator beside it or on a Sync" },
 };
 
 export function hexDetail(board: Board, rates: BoardRates, cell: Cell): DetailLine[] {
@@ -42,7 +51,7 @@ export function hexDetail(board: Board, rates: BoardRates, cell: Cell): DetailLi
   if (kind === "dark") return [{ text: "Dark cell · beyond this arc" }];
   if (kind === "wall") return wallLines(board, rates, cell);
   const oscillator = rates.oscillators.find((o) => sameCell(o.cell, cell));
-  if (oscillator) return oscillatorLines(oscillator);
+  if (oscillator) return oscillatorLines(board, oscillator);
   const modulator = rates.modulators.find((m) => sameCell(m.cell, cell));
   if (modulator) return modulatorLines(board, modulator);
   const arm = rates.arms.find((a) => sameCell(a.cell, cell));
@@ -77,7 +86,13 @@ function wallLines(board: Board, rates: BoardRates, cell: Cell): DetailLine[] {
   // A Filter facing it cancels its pressure on every module (issue #70).
   const on = rate.filtered ? " · filtered" : rate.pressed === 0 ? "" : ` on ${modules(rate.pressed)}`;
   lines.push({ text: `Pressure ${fmtPercent(rate.pressure)}%${on}` });
-  if (gt(rate.damage, 0)) lines.push({ text: `Taking ${fmtRate(rate.damage)}/s`, effect: true });
+  // A `One source counts` wall (issue #100) taking from several sources
+  // says the damage is its largest one's.
+  const among = rate.sources !== undefined && rate.sources > 1 ? ` · largest of ${rate.sources}` : "";
+  if (gt(rate.damage, 0)) lines.push({ text: `Taking ${fmtRate(rate.damage)}/s${among}`, effect: true });
+  // A wall that takes damage only in a breather (issue #99) claims none in
+  // flow; it reads what a breather deals it, at the breather's 2×.
+  if (rate.breatherDamage && gt(rate.breatherDamage, 0)) lines.push({ text: `In breathers · taking ${fmtRate(mul(rate.breatherDamage, BREATHER_DAMAGE))}/s`, effect: true });
   return lines;
 }
 
@@ -109,6 +124,16 @@ function modulatorLines(board: Board, m: ModulatorRate): DetailLine[] {
     return [name, { text: `${fmtRate(m.output)} charge/s · patched → ${targetName(cell, holds)}`, effect: true }];
   }
   const charged = m.deliveries.flatMap((d) => (takesCharge(d.holds) ? [moduleName(d.holds)] : []));
+  if (reachOf(m.module).syncEnds) {
+    // The Clock (issue #103) counts the Sync ends it charges, board-wide.
+    const ends = charged.length === 0 ? "no Sync end" : `${charged.length} Sync ${charged.length === 1 ? "end" : "ends"}`;
+    return [name, { text: `${moduleName(m.module)} · ${fmtRate(m.output)} charge/s → ${ends}`, effect: true }];
+  }
+  if (reachOf(m.module).line) {
+    // A line reach (the Sequencer, issue #96) counts what it charges.
+    const count = charged.length === 0 ? "nothing" : `${charged.length}`;
+    return [name, { text: `${moduleName(m.module)} · ${fmtRate(m.output)} charge/s → ${count} in line`, effect: true }];
+  }
   const reach = charged.length === 0 ? "no module in reach" : `reach → ${charged.join(", ")}`;
   return [name, { text: `${fmtRate(m.output)} charge/s · ${reach}`, effect: true }];
 }
@@ -123,12 +148,17 @@ function armLines(a: ArmRate): DetailLine[] {
     return [{ text: nameLine(a.module) }, { text: `Cancels pressure on ${modules(a.shields)}`, effect: true }];
   }
   // One wall by name, several by count (the Pulse, issue #73), with the
-  // damage each takes.
+  // damage each takes. A Lance's walls, faced then behind, read by name
+  // (issue #97).
   const [first] = a.struck;
-  const target = a.struck.length === 1 ? wallOf(first!.cell).name : `${a.struck.length} walls`;
-  // A dealing Maul names the regen it halves (issue #74).
-  const halves = a.halves ? " · regen ÷2" : "";
-  const effect = first ? `${moduleName(a.module)} · ${fmtRate(first.damage)}/s → ${target}${halves}` : NO_WALL;
+  const named = a.struck.length === 1 || strikeOf(a.module).pierce === true;
+  const target = named ? a.struck.map((w) => wallOf(w.cell).name).join(", ") : `${a.struck.length} walls`;
+  // A dealing Maul names the regen it halves (issue #74), a dealing Ram
+  // the regen it stops (issue #102).
+  const halves = a.stops ? " · regen stopped" : a.halves ? " · regen ÷2" : "";
+  // A retargeted Arm says it chose (issue #101).
+  const chose = a.retargeted ? " · weakest beside it" : "";
+  const effect = first ? `${moduleName(a.module)} · ${fmtRate(first.damage)}/s → ${target}${halves}${chose}` : NO_WALL;
   return [
     { text: facedName(a.module, a.facing) },
     { text: `${fmtRate(a.chargeReceived)} charge/s received` },
@@ -141,7 +171,8 @@ function armLines(a: ArmRate): DetailLine[] {
 // echo names its copy and where it lands (issue #69); idle, it names its
 // facing and says it has no modulator behind. A filter names the wall it
 // faces and how many oscillators it relieves, or, facing no wall, its
-// facing and that it does nothing (issue #70).
+// facing and that it does nothing (issue #70). A chorus names how many
+// bordering oscillators close their pattern through it (issue #98).
 function effectLines(e: EffectRate): DetailLine[] {
   switch (e.role) {
     case "field":
@@ -152,6 +183,14 @@ function effectLines(e: EffectRate): DetailLine[] {
     case "filter":
       if (!e.facesWall) return idle(facedName(e.module, e.facing), NO_WALL);
       return [{ text: `${moduleName(e.module)} · ${wallOf(e.faces).name} · ${e.relieved} relieved`, effect: true }];
+    case "loop":
+      // A loop names how many modulators it copies and where they land
+      // (issue #102); idle, its facing and that nothing is beside it.
+      if (e.from.length === 0) return idle(facedName(e.module, e.facing), "No modulator beside it");
+      return [{ text: `${moduleName(e.module)} · ${e.from.length} copied → ${landingName(e.landing, e.holds)}`, effect: true }];
+    case "chorus":
+      if (e.closes === 0) return idle(nameLine(e.module), "Closes no pattern beside it");
+      return [{ text: `${moduleName(e.module)} · closes ${e.closes} ${e.closes === 1 ? "pattern" : "patterns"}`, effect: true }];
   }
 }
 
@@ -188,24 +227,48 @@ function idle(name: string, effect: string): DetailLine[] {
   return [{ text: name }, { text: effect, effect: true }];
 }
 
-function oscillatorLines(o: OscillatorRate): DetailLine[] {
+// A Sync from the oscillator on `cell` (issue #93): the far partner it
+// stands in, `Sync → Saw (2,-1)`, or, with its far cell emptied, that it
+// does nothing. Null without one.
+function syncLine(board: Board, cell: Cell): DetailLine | null {
+  const cable = cableFrom(board, cell);
+  if (!cable || !joinsOscillators(cable.type)) return null;
+  const far = oscillatorAt(board, cable.target);
+  if (!far) return { text: "No oscillator at the far end" };
+  return { text: `${cableName(cable.type)} → ${moduleName(far.module)} (${cable.target.q},${cable.target.r})` };
+}
+
+function oscillatorLines(board: Board, o: OscillatorRate): DetailLine[] {
   const words = RESONANCE_WORDS[o.module];
   const lines: DetailLine[] = [{ text: nameLine(o.module) }];
   const count = o.instances.length;
-  if (words === null) {
+  const pattern = patternOf(o.module);
+  if (pattern && breatherOnly(o.module)) {
+    // A breather-only pattern (issue #94): the Hex detail opens in flow and
+    // upgrade mode, never in a breather (no board is drawn then), so it says
+    // what a breather wakes: its factor while resonating, else one
+    // instance's.
+    const factor = count > 0 ? o.breatherResonance : D(1 + pattern.strength);
+    lines.push({ text: `Wakes in breathers · ×${fmtRate(factor)} when it resonates`, effect: true });
+  } else if (words === null) {
     lines.push({ text: "No resonance pattern", effect: true });
   } else if (count === 0) {
     lines.push({ text: `Not resonating · ${words.needs}`, effect: true });
   } else {
-    const shapes = [...new Set(o.instances.map((i) => i.partners.map((p) => moduleName(p.module)).sort().join("–")))];
+    // A distinct-type pattern (Unison, issue #103) names each type it counts once.
+    const shape = (i: OscillatorRate["instances"][number]) =>
+      pattern?.distinct === "type" ? moduleName(i.partners[0]!.module) : i.partners.map((p) => moduleName(p.holds ?? p.module)).sort().join("–");
+    const shapes = [...new Set(o.instances.map(shape))];
     lines.push({ text: `Resonating ×${count} · ${words.verb} ${shapes.join(", ")}`, effect: true });
   }
+  const sync = syncLine(board, o.cell);
+  if (sync) lines.push(sync);
   // The legs line: base, then each leg that isn't identity. The charge leg
   // appears only when charge is received (issue #32), the faders leg only
   // while the console raises it (issue #58), the pressure leg only while a
   // wall presses on it (issue #52).
   const legs = [`${fmtRate(o.base)} ν/s base`];
-  if (count > 0) legs.push(`×${fmtRate(o.resonance)} resonance`);
+  if (count > 0 && !eq(o.resonance, 1)) legs.push(`×${fmtRate(o.resonance)} resonance`);
   if (gt(o.chargeReceived, 0)) legs.push(`×${fmtRate(o.charge)} charge`);
   // What the console raises it by, while that isn't ×1 (issue #58).
   if (!eq(o.faders, 1)) legs.push(`×${fmtRate(o.faders)} faders`);

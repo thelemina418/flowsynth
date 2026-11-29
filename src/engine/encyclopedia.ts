@@ -2,6 +2,7 @@ import type { ActionResult } from "./actions";
 import { prestigeIsGoal } from "./goal";
 import { grantsOf } from "./levels";
 import { cellKind } from "./board";
+import { recordBegun } from "./era";
 import { lifetimeCells } from "./hex";
 import { modifierName, wallAt, type Modifier } from "./map";
 import { gt } from "./num";
@@ -103,6 +104,26 @@ export const ENTRIES: readonly AuthoredEntry[] = [
     lines: ["Base · 4 ν/s", "Pattern · an Arm and a modulator on two neighbours that border each other", "R · 3", "Engineer Lv 6"],
     revealed: arrived("noise"),
   },
+  // The breather oscillators of Record (issue #94).
+  {
+    id: "drone",
+    title: "Drone",
+    lines: ["Flow · 1 ν/s", "Breather · 4 ν/s", "Pattern · breather oscillators on two opposite sides · in breathers only", "R · 5", "Engineer Lv 8"],
+    revealed: arrived("drone"),
+  },
+  {
+    id: "pad",
+    title: "Pad",
+    lines: ["Flow · 0 ν/s", "Breather · 8 ν/s", "Pattern · breather oscillators on 3 or more of its 6 neighbours · in breathers only", "R · 6 · one instance at most", "Engineer Lv 9"],
+    revealed: arrived("pad"),
+  },
+  // The Engineer's third type (issue #95).
+  {
+    id: "supersaw",
+    title: "Supersaw",
+    lines: ["Base · 8 ν/s", "Pattern · oscillators on the next three cells in one direction · a Sync from it may stand in for the first step", "R · 4", "Engineer Lv 10"],
+    revealed: arrived("supersaw"),
+  },
   {
     id: "charge",
     title: "Charge",
@@ -114,6 +135,13 @@ export const ENTRIES: readonly AuthoredEntry[] = [
     ],
     revealed: (s) => s.game.rates.oscillators.some((o) => gt(o.chargeReceived, 0)),
   },
+  // The Producer's third type (issue #96).
+  {
+    id: "sequencer",
+    title: "Sequencer",
+    lines: ["Output · 4 charge/s", "Line · every cell down its facing, stopping at the first wall", "Producer Lv 9"],
+    revealed: arrived("sequencer"),
+  },
   {
     id: "cables",
     title: "Cables",
@@ -121,6 +149,7 @@ export const ENTRIES: readonly AuthoredEntry[] = [
       "Patch · a modulator's whole output to one target, in place of its reach",
       { text: "Mult · 0.6 × output on each of two legs, for one cable", when: cableArrived("mult") },
       { text: "Inverter · 5 × output as damage to one wall, in place of its reach", when: cableArrived("inverter") },
+      { text: "Sync · joins two oscillators · the far one counts as the source's neighbour, for its pattern alone · its own allowance", when: cableArrived("sync") },
       "Length · 3 at most",
       "Cables never cross",
       "Allowance · Producer levels",
@@ -140,6 +169,10 @@ export const ENTRIES: readonly AuthoredEntry[] = [
       { text: `${modifierName("noDamageBeside")} · Arms and cables from beside it deal it nothing`, when: sighted("noDamageBeside") },
       { text: `${modifierName("noCables")} · no cable may end on it or beside it`, when: sighted("noCables") },
       { text: `${modifierName("twinned")} · two touching walls share one HP pool and fall together`, when: sighted("twinned") },
+      { text: `${modifierName("onlyPulse")} · only a Pulse's strike damages it`, when: sighted("onlyPulse") },
+      { text: `${modifierName("breatherOnly")} · it takes damage only in a breather, and regenerates always`, when: sighted("breatherOnly") },
+      { text: `${modifierName("oneSource")} · each second it takes only its largest single source of damage`, when: sighted("oneSource") },
+      { text: `${modifierName("pressureReach")} · its pressure also lands two cells off, in a straight line`, when: sighted("pressureReach") },
     ],
     revealed: () => true,
   },
@@ -163,6 +196,9 @@ export const ENTRIES: readonly AuthoredEntry[] = [
       { text: "Striker · 6 × charge as damage · bordering modulators feed it", when: arrived("striker") },
       { text: "Pulse · 3 × charge received to every bordering wall", when: arrived("pulse") },
       { text: "Maul · 25 × charge received to the wall it faces · halves its regen", when: arrived("maul") },
+      { text: "Lance · 8 × charge received to the wall it faces and the wall behind it", when: arrived("lance") },
+      // From Record on, Arms retarget (issue #101).
+      { text: "Facing nothing · strikes the weakest wall beside it", when: recordBegun },
     ],
     revealed: (s) => s.game.openClasses.includes("roadie"),
   },
@@ -178,8 +214,51 @@ export const ENTRIES: readonly AuthoredEntry[] = [
       "Lifts never stack · a module takes its strongest",
       { text: "Delay · copies the modulator behind it 2 cells ahead", when: arrived("delay") },
       { text: "Filter · the wall it faces presses on nothing", when: arrived("filter") },
+      { text: "Chorus · each oscillator beside it counts it as one of its own type", when: arrived("chorus") },
     ],
     revealed: (s) => s.game.openClasses.includes("mixer"),
+  },
+  // The first Corundum's arrivals (issue #102): every entry it brings
+  // reveals at the same commit, each with its own unseen mark.
+  {
+    id: "unison",
+    title: "Unison",
+    lines: [
+      "Oscillator · base 20 ν/s",
+      "Resonates once per distinct oscillator type beside it or joined to it by a Sync · ×3 for the first, half as much again for each next",
+      "Arrives with the first Corundum",
+    ],
+    revealed: arrived("unison"),
+  },
+  {
+    id: "clock",
+    title: "Clock",
+    lines: [
+      "Modulator · 10 charge/s · no reach",
+      "Charges every oscillator at either end of a Sync, anywhere on the board · each once",
+      "Arrives with the first Corundum",
+    ],
+    revealed: arrived("clock"),
+  },
+  {
+    id: "ram",
+    title: "Ram",
+    lines: [
+      "Arm · 60 × charge received to the wall it faces · that wall regenerates nothing",
+      "Arrives with the first Corundum",
+    ],
+    revealed: arrived("ram"),
+  },
+  {
+    id: "looper",
+    title: "Looper",
+    lines: [
+      "Effect · copies every modulator beside it onto the cell 2 ahead",
+      "Copy · its output × the Looper's channel × the Effects bus",
+      "A copy is never copied again",
+      "Arrives with the first Corundum",
+    ],
+    revealed: arrived("looper"),
   },
   {
     id: "classes",

@@ -9,7 +9,9 @@ import type { ArmType, EffectType, ModulatorType, ModuleCategory, ModuleType, Os
 
 // Which module may stand as a pattern's partner. Walls and empty cells
 // hold no module, so they are never partners.
-export type PartnerRule = { kind: "type"; module: ModuleType } | { kind: "category"; category: ModuleCategory } | { kind: "any" };
+// `breather` admits any breather oscillator (issue #94), read from the
+// catalogue's `breather` flag, never a type list.
+export type PartnerRule = { kind: "type"; module: ModuleType } | { kind: "category"; category: ModuleCategory } | { kind: "any" } | { kind: "breather" };
 
 // A pattern, relative to the oscillator: each partner cell is a path of
 // steps through hex.ts's DIRECTIONS (index 0 = upper-right, clockwise). The
@@ -27,6 +29,17 @@ export interface Pattern {
   cabled?: true;
   atLeast?: number;
   mirrored?: boolean;
+  // The pattern counts only in a breather (issue #94): the matcher ignores
+  // it, and the rates give its instances ×1 in flow.
+  when?: "breather";
+  // One instance per distinct type among the partners found (Unison,
+  // issue #103), each holding that type's partners, instead of one per
+  // satisfied orientation.
+  distinct?: "type";
+  // Every oscillator a Sync joins to it, from it or to it, counts as one
+  // more partner beside its paths' (Unison, review of #90), in place of
+  // the Sync's step.
+  syncs?: "partners";
   // R: the first instance adds R to the factor, each further one half the
   // one before.
   strength: number;
@@ -37,9 +50,16 @@ export interface Pattern {
 // DIRECTIONS relative to the modulator. A faced reach is drawn for facing
 // 0 (NE) and turned with the modulator's facing; a facing-free one is
 // fixed. A wall doesn't block it: every cell gets the full output.
+// A `line` reach (the Sequencer, issue #96) is instead every cell in the
+// facing's line out to the arc's edge, stopping at the first wall, which
+// is in the reach and takes nothing (reach onto a wall deals nothing).
 export interface Reach {
   paths: readonly (readonly number[])[];
   faced: boolean;
+  line?: "toWall";
+  // Every oscillator that is either end of a Sync anywhere on the board,
+  // once each (the Clock, issue #103), in place of `paths`.
+  syncEnds?: true;
 }
 
 // A modulator's output, charge/s to each target in its reach: `base`,
@@ -61,9 +81,16 @@ export interface Strike {
   perCharge: number;
   walls: "faced" | "bordering";
   feed?: "adjacent";
-  // Whether, while it deals damage, it halves the regen of each wall it
-  // strikes (the Maul, issue #74). Several on one wall halve it once.
-  halvesRegen?: true;
+  // What, while it deals damage, it does to the regen of each wall it
+  // strikes: `half` halves it (the Maul, issue #74), `none` stops it (the
+  // Ram, issue #102). Several on one wall act once, and a stop beats a
+  // halving. Absent, it leaves the regen whole.
+  regen?: "half" | "none";
+  // Whether it also strikes the wall directly behind the one it strikes,
+  // in the same line, for the same damage (the Lance, issue #97). The
+  // line runs from the Arm through the struck wall, so it reads the struck
+  // cell, not the facing.
+  pierce?: true;
 }
 // An Effect's capability, by role (spec chunk 07). A `field` lifts every
 // oscillator, modulator and striking Arm among its 6 neighbours by
@@ -71,8 +98,14 @@ export interface Strike {
 // takes the largest lift, never a product (issue #68). An `echo` copies
 // the modulator behind it (opposite its facing) onto the cell `steps`
 // ahead of it (issue #69). A `filter` faces one wall and cancels that
-// wall's pressure on every module bordering it (issue #70).
-export type EffectSpec = { role: "field"; lift: number } | { role: "echo"; steps: number } | { role: "filter" };
+// wall's pressure on every module bordering it (issue #70). A `chorus`
+// changes geometry only (issue #98): for the own pattern of each
+// oscillator bordering it, its cell counts as holding a copy of that
+// oscillator (the matcher's override, resonance.ts).
+// A `loop` (the Looper, issue #102) copies every placed modulator among
+// its 6 neighbours onto the cell `steps` ahead of it, under the echo's
+// copy rules. It offers no lift.
+export type EffectSpec = { role: "field"; lift: number } | { role: "echo"; steps: number } | { role: "filter" } | { role: "chorus" } | { role: "loop"; steps: number };
 
 export type EffectRole = EffectSpec["role"];
 
@@ -84,6 +117,9 @@ interface ModuleSpec {
   // ν/s in a breather before any factor, where it differs from `base`
   // (issue #41): Release wakes.
   breatherBase?: number;
+  // A breather oscillator (issue #94): it wakes in breathers, stands as a
+  // `breather` partner, and its channel fader raises its breather ν only.
+  breather?: true;
   pattern: Pattern | null;
   // A facing the player turns in upgrade mode (issue #31). A striking
   // Arm's comes from its Strike (`walls: "faced"`), never from this.
@@ -108,6 +144,7 @@ const OSCILLATOR: PartnerRule = { kind: "category", category: "oscillator" };
 const MODULATOR: PartnerRule = { kind: "category", category: "modulator" };
 const ARM: PartnerRule = { kind: "category", category: "arm" };
 const EFFECT: PartnerRule = { kind: "category", category: "effect" };
+const BREATHER: PartnerRule = { kind: "breather" };
 
 const MODULES: Record<ModuleType, ModuleSpec> = {
   // Both cells of one opposite pair of neighbours hold Triangles.
@@ -126,10 +163,27 @@ const MODULES: Record<ModuleType, ModuleSpec> = {
   // The next two cells in one direction hold oscillators: the Saw ends a
   // straight line of three.
   saw: { category: "oscillator", name: "Saw", base: 2, pattern: { paths: [[0], [0, 0]], partner: OSCILLATOR, strength: 2 }, channelBase: 1500 },
+  // The Engineer's third type (spec chunk 08, issue #95; numbers
+  // improvised): the next three cells in one direction hold oscillators,
+  // so it ends a straight line of four. A Sync from it may stand in for
+  // the first step (the matcher's override, #93); the line runs on from
+  // the far end.
+  supersaw: { category: "oscillator", name: "Supersaw", base: 8, pattern: { paths: [[0], [0, 0], [0, 0, 0]], partner: OSCILLATOR, strength: 4 }, channelBase: 1e7 },
+  // The Engineer's capstone (Corundum burst, issue #103; numbers
+  // improvised): one instance per distinct oscillator type among its 6
+  // neighbours and its Sync partners, from it or to it (the matcher's
+  // override; review of #90).
+  unison: {
+    category: "oscillator",
+    name: "Unison",
+    base: 20,
+    pattern: { paths: [[0], [1], [2], [3], [4], [5]], partner: OSCILLATOR, atLeast: 1, mirrored: false, distinct: "type", syncs: "partners", strength: 2 },
+    channelBase: 1e10,
+  },
   // No pattern, and nothing in flow; 6 ν/s in a breather (issue #41). Its
   // channel base is improvised (issue #59): its fader raises the breather
   // rate only, since its flow base is 0.
-  release: { category: "oscillator", name: "Release", base: 0, breatherBase: 6, pattern: null, channelBase: 10000 },
+  release: { category: "oscillator", name: "Release", base: 0, breatherBase: 6, breather: true, pattern: null, channelBase: 10000 },
   // Cross-category types (issue #75; numbers improvised). Formant: one
   // neighbour holds an Effect, and a cable leg ends on it. Each bordering
   // Effect is an instance.
@@ -137,6 +191,30 @@ const MODULES: Record<ModuleType, ModuleSpec> = {
   // Noise: two neighbours that border each other, one holding an Arm and
   // the other a modulator (either way round: the mirror covers it).
   noise: { category: "oscillator", name: "Noise", base: 4, pattern: { paths: [[0], [1]], partner: [ARM, MODULATOR], strength: 3 }, channelBase: 3e5 },
+  // The breather oscillators of Record (issue #94; starting numbers). The
+  // Drone: 1 ν/s in flow, 4 in a breather, and in a breather it resonates
+  // between breather oscillators on two opposite sides.
+  drone: {
+    category: "oscillator",
+    name: "Drone",
+    base: 1,
+    breatherBase: 4,
+    breather: true,
+    pattern: { paths: [[0], [3]], partner: BREATHER, when: "breather", strength: 5 },
+    channelBase: 5e5,
+  },
+  // The Pad: nothing in flow, 8 in a breather, and in a breather it
+  // resonates with breather oscillators on 3 or more of its 6 sides: the
+  // Square's threshold, so one instance at most.
+  pad: {
+    category: "oscillator",
+    name: "Pad",
+    base: 0,
+    breatherBase: 8,
+    breather: true,
+    pattern: { paths: [[0], [1], [2], [3], [4], [5]], partner: BREATHER, atLeast: 3, when: "breather", strength: 6 },
+    channelBase: 2e6,
+  },
   // Modulators make charge, not ν: no base and no pattern.
   // 1 charge/s, +0.1 per credited Producer hour up to 3, to the 2 cells in
   // a straight line in its facing.
@@ -161,6 +239,29 @@ const MODULES: Record<ModuleType, ModuleSpec> = {
     reach: { paths: [[0], [1], [2], [3], [4], [5]], faced: false },
     channelBase: 2000,
   },
+  // The Sequencer (Producer Lv 9, issue #96; numbers improvised): 4
+  // charge/s to every cell down its facing line, to the first wall.
+  sequencer: {
+    category: "modulator",
+    name: "Sequencer",
+    base: 0,
+    pattern: null,
+    faces: true,
+    output: { base: 4 },
+    reach: { paths: [], faced: true, line: "toWall" },
+    channelBase: 5e6,
+  },
+  // The Producer's capstone (Corundum burst, issue #103): 10 charge/s
+  // to every oscillator at either end of a Sync, anywhere on the board.
+  clock: {
+    category: "modulator",
+    name: "Clock",
+    base: 0,
+    pattern: null,
+    output: { base: 10 },
+    reach: { paths: [], faced: false, syncEnds: true },
+    channelBase: 1e10,
+  },
   // Arms (issue #53) make neither ν nor charge. The Blade turns the charge
   // it receives into 10× damage on the wall it faces.
   blade: { category: "arm", name: "Blade", base: 0, pattern: null, strike: { perCharge: 10, walls: "faced" }, channelBase: 500 },
@@ -177,7 +278,15 @@ const MODULES: Record<ModuleType, ModuleSpec> = {
   // The Maul (Roadie Lv 5, issues #74, #81) strikes the wall it faces for 25 ×
   // charge received and, while it deals damage, halves that wall's regen.
   // Channel base 6e4 (improvised).
-  maul: { category: "arm", name: "Maul", base: 0, pattern: null, strike: { perCharge: 25, walls: "faced", halvesRegen: true }, channelBase: 60000 },
+  maul: { category: "arm", name: "Maul", base: 0, pattern: null, strike: { perCharge: 25, walls: "faced", regen: "half" }, channelBase: 60000 },
+  // The Lance (Roadie Lv 9, issue #97) strikes the wall it faces for 8 ×
+  // charge received, and the wall behind it, in the same line, for the
+  // same. Channel base 4e6.
+  lance: { category: "arm", name: "Lance", base: 0, pattern: null, strike: { perCharge: 8, walls: "faced", pierce: true }, channelBase: 4e6 },
+  // The Ram (the Corundum burst, issue #102) strikes the wall it faces for
+  // 60 × charge received and, while it deals damage, stops that wall's
+  // regen. Channel base 1e10.
+  ram: { category: "arm", name: "Ram", base: 0, pattern: null, strike: { perCharge: 60, walls: "faced", regen: "none" }, channelBase: 1e10 },
   // Effects (issue #68) make neither ν nor charge, and work on any open
   // cell. The Reverb has no facing: a ring-1 field, ×1.2 at level 0.
   reverb: { category: "effect", name: "Reverb", base: 0, pattern: null, effect: { role: "field", lift: 0.2 }, channelBase: 5000 },
@@ -187,6 +296,13 @@ const MODULES: Record<ModuleType, ModuleSpec> = {
   // The Filter (issue #70) faces a wall, and that wall presses on no
   // module. Its channel raises the ν of the oscillators it relieves.
   filter: { category: "effect", name: "Filter", base: 0, pattern: null, faces: true, effect: { role: "filter" }, channelBase: 20000 },
+  // The Chorus (Mixer Lv 8, issue #98) has no facing and no fader: it
+  // gives no lift and no number, only geometry.
+  chorus: { category: "effect", name: "Chorus", base: 0, pattern: null, effect: { role: "chorus" } },
+  // The Looper (the Corundum burst, issue #102) turns: it copies every
+  // modulator beside it onto the cell 2 steps ahead of it. Channel base
+  // 1e10.
+  looper: { category: "effect", name: "Looper", base: 0, pattern: null, faces: true, effect: { role: "loop", steps: 2 }, channelBase: 1e10 },
 };
 
 export const MODULE_TYPES = Object.keys(MODULES) as readonly ModuleType[];
@@ -261,6 +377,11 @@ export function baseRate(module: ModuleType): number {
   return MODULES[module].base;
 }
 
+// A breather oscillator (issue #94): the Release, the Drone and the Pad.
+export function isBreatherOscillator(module: ModuleType): boolean {
+  return MODULES[module].breather === true;
+}
+
 export function breatherBaseRate(module: ModuleType): number {
   return MODULES[module].breatherBase ?? MODULES[module].base;
 }
@@ -274,6 +395,11 @@ export function hasFacing(module: ModuleType): boolean {
 
 export function patternOf(module: ModuleType): Pattern | null {
   return MODULES[module].pattern;
+}
+
+// Whether the module's pattern counts only in a breather (issue #94).
+export function breatherOnly(module: ModuleType): boolean {
+  return patternOf(module)?.when === "breather";
 }
 
 const NO_OUTPUT: Output = { base: 0 };

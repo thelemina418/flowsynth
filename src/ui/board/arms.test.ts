@@ -210,3 +210,73 @@ describe("the Maul on the board", () => {
     expect(face.querySelector("[data-jack]")).toBeNull();
   });
 });
+
+// Roadie at Lv 9 (30 credited hours) brings the Lance (issue #97).
+describe("the Lance on the board", () => {
+  const struck = () => [...host.querySelectorAll("[data-struck]")].map((m) => m.getAttribute("data-struck"));
+
+  it("wears the Arm category, its glyph and a facing pointer, with no jack", () => {
+    const s = roadie();
+    s.records.classCredit.roadie = 30 * 3600;
+    mount(s);
+    click(entry("Lance"));
+    click(cell("0,0"));
+    const face = cell("0,0").querySelector('[data-module="lance"]')!;
+    expect(face.getAttribute("data-category")).toBe("arm");
+    expect(face.querySelector('[data-glyph="lance"]')).not.toBeNull();
+    expect(face.textContent).toBe("Lance");
+    expect(facing("0,0")).toBe("NE");
+    expect(face.querySelector("[data-jack]")).toBeNull();
+  });
+
+  it("marks both walls it strikes only while it is inspected", () => {
+    let s = roadie();
+    s.records.classCredit.roadie = 30 * 3600;
+    s.records.classCredit.producer = 4 * 3600;
+    const O = { q: 0, r: 0 };
+    s = apply(s, { type: "placeModule", module: "lance", cell: O }).state;
+    for (let i = 0; i < 4; i++) s = apply(s, { type: "rotateModule", cell: O, turn: "clockwise" }).state;
+    s = apply(s, { type: "placeModule", module: "flywheel", cell: { q: 0, r: 1 } }).state;
+    s = apply(s, { type: "patchCable", cable: "patch", source: { q: 0, r: 1 }, target: O }).state;
+    mount(s);
+    expect(struck()).toEqual([]);
+    click(cell("0,0"));
+    expect(lines()).toEqual(["Lance · Arm · facing NW", "1.4 charge/s received", "Lance · 11.2/s → Basalt, Schist"]);
+    expect(struck()).toEqual(["-1,0", "-2,0"]);
+    press("Escape");
+    expect(struck()).toEqual([]);
+  });
+});
+
+// Arms retarget (issue #101): in Record, a Blade on (1,−1) turned SW onto
+// the open centre strikes the Flint (2,−2), the weakest wall beside it. A
+// thin mark on the edge it shares with the Flint shows the target, and its
+// pointer stays on its facing.
+describe("a retargeted Arm on the board", () => {
+  const marks = () => [...host.querySelectorAll("[data-retarget]")].map((m) => m.getAttribute("data-retarget"));
+
+  function retargeted(arc: "demo" | "record"): GameState {
+    let s = roadie();
+    s.game.board.arc = arc;
+    s.records.classCredit.producer = 4 * 3600;
+    const A = { q: 1, r: -1 };
+    s = apply(s, { type: "placeModule", module: "blade", cell: A }).state;
+    for (let i = 0; i < 3; i++) s = apply(s, { type: "rotateModule", cell: A, turn: "clockwise" }).state;
+    s = apply(s, { type: "placeModule", module: "flywheel", cell: { q: 0, r: 0 } }).state;
+    return apply(s, { type: "patchCable", cable: "patch", source: { q: 0, r: 0 }, target: A }).state;
+  }
+
+  it("marks the wall it strikes, and its pointer stays on its facing", () => {
+    mount(retargeted("record"));
+    expect(marks()).toEqual(["2,-2"]);
+    expect(facing("1,-1")).toBe("SW");
+    click(cell("1,-1"));
+    expect(lines()).toEqual(["Blade · Arm · facing SW", "1.4 charge/s received", "Blade · 14.0/s → Flint · weakest beside it"]);
+  });
+
+  it("draws no mark for an Arm striking the wall it faces, or in Demo", () => {
+    mount(retargeted("demo"));
+    expect(marks()).toEqual([]);
+    expect(host.querySelectorAll(".retarget-mark")).toHaveLength(0);
+  });
+});

@@ -164,6 +164,76 @@ describe("the Hex detail readout", () => {
     expect(texts(s, { q: 3, r: -1 })).toEqual(["Gneiss · Wall · ring 3", `6e7 / 6e7 HP shared · regen 1${T}000/s`, "Twinned with Gneiss (3,-2)", "Pressure 15%"]);
   });
 
+  it("names Only Pulse damage on its ring-4 Granite, under its plain regen (issue #99)", () => {
+    const s = laid([]);
+    s.game.board.arc = "record";
+    expect(texts(s, { q: 1, r: 3 })).toEqual(["Granite · Wall · ring 4", "1e18 / 1e18 HP · regen 1e13/s", "Only Pulse damage", "Pressure 25%"]);
+  });
+
+  it("names Only in breathers on its ring-4 Quartz, and reads what a Blade deals it as breather damage, never as flow damage (issue #99)", () => {
+    let s = createInitialState();
+    openRoadie(s);
+    s.game.board.arc = "record";
+    s.records.classCredit.producer = 4 * 3600;
+    s.game.board.open.push({ q: -3, r: 2 }, { q: -2, r: 2 });
+    expect(texts(s, { q: -4, r: 2 })).toEqual(["Quartz · Wall · ring 4", "1e150 / 1e150 HP · regen 1e145/s", "Only in breathers", "Pressure 30%"]);
+    const steps: Parameters<typeof apply>[1][] = [
+      { type: "placeModule", module: "blade", cell: { q: -3, r: 2 } },
+      ...Array.from({ length: 4 }, () => ({ type: "rotateModule", cell: { q: -3, r: 2 }, turn: "clockwise" }) as const),
+      { type: "placeModule", module: "flywheel", cell: { q: -2, r: 2 } },
+      { type: "patchCable", cable: "patch", source: { q: -2, r: 2 }, target: { q: -3, r: 2 } },
+    ];
+    for (const step of steps) {
+      const result = apply(s, step);
+      expect(result.ok, result.reason).toBe(true);
+      s = result.state;
+    }
+    const lines = read(s, { q: -4, r: 2 });
+    expect(lines.map((l) => l.text)).not.toContainEqual(expect.stringMatching(/^Taking/));
+    // A Flywheel at Producer 4 h puts out 1.4 charge/s; a Blade deals 10
+    // per charge, 14/s, doubled in a breather.
+    expect(lines.at(-1)).toEqual({ text: "In breathers · taking 28.0/s", effect: true });
+  });
+
+  it("names One source counts on its ring-4 Corundum, and reads the largest source it takes among how many (issue #100)", () => {
+    let s = createInitialState();
+    s.game.board.arc = "record";
+    expect(texts(s, { q: -4, r: 0 })).toEqual(["Corundum · Wall · ring 4", "1e280 / 1e280 HP · regen 1e275/s", "One source counts", "Pressure 40%"]);
+    openRoadie(s);
+    s.records.classCredit.producer = 4 * 3600;
+    // Another Corundum owned (the burst's +1 cable), the Obsidian (−3,0)
+    // beside this one, and the Schist (−2,0) and Quartz (−2,−2) behind.
+    s.game.board.open.push({ q: 4, r: 0 }, { q: -3, r: 0 }, { q: -2, r: 0 }, { q: -2, r: -2 });
+    const steps: Parameters<typeof apply>[1][] = [
+      { type: "placeModule", module: "blade", cell: { q: -3, r: 0 } },
+      ...Array.from({ length: 4 }, () => ({ type: "rotateModule", cell: { q: -3, r: 0 }, turn: "clockwise" }) as const),
+      { type: "placeModule", module: "flywheel", cell: { q: -2, r: 0 } },
+      { type: "patchCable", cable: "patch", source: { q: -2, r: 0 }, target: { q: -3, r: 0 } },
+      { type: "placeModule", module: "flywheel", cell: { q: -2, r: -2 } },
+      { type: "patchCable", cable: "patch", source: { q: -2, r: -2 }, target: { q: -4, r: 0 } },
+    ];
+    for (const step of steps) {
+      const result = apply(s, step);
+      expect(result.ok, result.reason).toBe(true);
+      s = result.state;
+    }
+    // The Blade's 14/s counts; the Patch's 1.4/s doesn't.
+    expect(read(s, { q: -4, r: 0 }).at(-1)).toEqual({ text: "Taking 14.0/s · largest of 2", effect: true });
+  });
+
+  it("names Pressure reaches 2 on its ring-4 Granite, and counts the module two cells off it presses on (issue #100)", () => {
+    let s = createInitialState();
+    s.game.board.arc = "record";
+    // The Flint (−1,−1) and its ring of neighbours owned: only the
+    // Granite's reach, through the Gneiss (−1,−2), presses on it.
+    s.game.board.open.push({ q: -1, r: -1 }, { q: -1, r: -2 }, { q: 0, r: -2 }, { q: 0, r: -1 }, { q: -1, r: 0 }, { q: -2, r: 0 }, { q: -2, r: -1 });
+    for (const p of [...s.game.board.placements]) s = apply(s, { type: "removeModule", cell: p.cell }).state;
+    const result = apply(s, { type: "placeModule", module: "sine", cell: { q: -1, r: -1 } });
+    expect(result.ok, result.reason).toBe(true);
+    s = result.state;
+    expect(texts(s, { q: -1, r: -3 })).toEqual(["Granite · Wall · ring 4", "1e18 / 1e18 HP · regen 1e13/s", "Pressure reaches 2", "Pressure 25% on 1 module"]);
+  });
+
   it("names the class a marked wall opens", () => {
     expect(texts(laid([]), { q: 0, r: -2 })).toEqual(["Flint · Wall · ring 2 · opens Roadie", `60${T}000 / 60${T}000 HP · regen 10.0/s`, "Only Arm damage", "Pressure 10%"]);
     expect(texts(laid([]), { q: -2, r: 1 })).toEqual(["Schist · Wall · ring 2 · opens Mixer", "3e6 / 3e6 HP · regen 15.0/s", "Pressure 12%"]);
@@ -463,5 +533,83 @@ describe("the Hex detail of a Delay (issue #69)", () => {
 
   it("with an oscillator behind, it is idle too", () => {
     expect(read(delayed("sine"), { q: 0, r: 0 })[1]).toEqual({ text: "No modulator behind", effect: true });
+  });
+});
+
+// The Lance (issue #97): `Lance · damage/s → wall, wall behind`, the two
+// struck walls joined by name.
+describe("the Hex detail of a Lance (issue #97)", () => {
+  // Roadie at 30 h (the Lance has arrived) and Producer at 4 h; a Lance on
+  // the centre facing NW onto Basalt, the Schist (−2,0) behind it, and a
+  // Flywheel on (0,1) patched into it.
+  function lanced(ownBehind: boolean): GameState {
+    let s = createInitialState();
+    openRoadie(s);
+    if (ownBehind) s.game.board.open.push({ q: -2, r: 0 });
+    s.records.classCredit.roadie = 30 * 3600;
+    s.records.classCredit.producer = 4 * 3600;
+    const O = { q: 0, r: 0 };
+    const SE = { q: 0, r: 1 };
+    const steps: Parameters<typeof apply>[1][] = [
+      { type: "placeModule", module: "lance", cell: O },
+      ...Array.from({ length: 4 }, () => ({ type: "rotateModule", cell: O, turn: "clockwise" }) as const),
+      { type: "placeModule", module: "flywheel", cell: SE },
+      { type: "patchCable", cable: "patch", source: SE, target: O },
+    ];
+    for (const step of steps) {
+      const result = apply(s, step);
+      expect(result.ok, result.reason).toBe(true);
+      s = result.state;
+    }
+    return s;
+  }
+
+  it("names both walls it strikes, at 8 × 1.4 = 11.2/s each", () => {
+    expect(read(lanced(false), { q: 0, r: 0 })).toEqual([
+      { text: "Lance · Arm · facing NW" },
+      { text: "1.4 charge/s received" },
+      { text: "Lance · 11.2/s → Basalt, Schist", effect: true },
+    ]);
+  });
+
+  it("with no wall behind, names the faced wall alone", () => {
+    expect(texts(lanced(true), { q: 0, r: 0 })[2]).toBe("Lance · 11.2/s → Basalt");
+  });
+});
+
+// Arms retarget (issue #101): in Record, a Blade on (1,−1) turned SW onto
+// the open centre strikes the Flint (2,−2), the weakest wall beside it.
+describe("the Hex detail of a retargeted Arm (issue #101)", () => {
+  function retargeted(arc: "demo" | "record"): GameState {
+    let s = createInitialState();
+    openRoadie(s);
+    s.game.board.arc = arc;
+    s.records.classCredit.producer = 4 * 3600;
+    const A = { q: 1, r: -1 };
+    const O = { q: 0, r: 0 };
+    const steps: Parameters<typeof apply>[1][] = [
+      { type: "placeModule", module: "blade", cell: A },
+      ...Array.from({ length: 3 }, () => ({ type: "rotateModule", cell: A, turn: "clockwise" }) as const),
+      { type: "placeModule", module: "flywheel", cell: O },
+      { type: "patchCable", cable: "patch", source: O, target: A },
+    ];
+    for (const step of steps) {
+      const result = apply(s, step);
+      expect(result.ok, result.reason).toBe(true);
+      s = result.state;
+    }
+    return s;
+  }
+
+  it("names the wall it chose, and keeps its facing", () => {
+    expect(texts(retargeted("record"), { q: 1, r: -1 })).toEqual([
+      "Blade · Arm · facing SW",
+      "1.4 charge/s received",
+      "Blade · 14.0/s → Flint · weakest beside it",
+    ]);
+  });
+
+  it("in Demo, strikes nothing", () => {
+    expect(texts(retargeted("demo"), { q: 1, r: -1 })[2]).toBe("No wall in reach");
   });
 });

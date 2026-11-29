@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { isOpen } from "./board";
-import { begin, applyIn, advanceIn, fresh, giveHabit, giveOscillators, giveProducer } from "./fixtures";
+import { begin, applyIn, advanceIn, fresh, giveHabit, giveOscillators, giveProducer, ownCells } from "./fixtures";
+import { cellsWithin } from "./hex";
 import { D } from "./num";
 import { grantsOf } from "./levels";
 import { computeBoardRates } from "./rates";
@@ -139,6 +140,31 @@ describe("recomputing the board's rates", () => {
     expect(counted).not.toHaveBeenCalled();
   });
 
+  it("recomputes once each for a Sync patch, a re-aim and an unplug, and nothing for a refused one (issue #93)", () => {
+    const s = acceptanceLayout();
+    // Producer Lv 8 brings the Sync; Engineer credit for two more oscillators.
+    s.records.classCredit.producer = 23 * 3600;
+    giveOscillators(s, { allowance: 5 });
+    ownCells(s, cellsWithin(2));
+    applyIn(s, { type: "placeModule", module: "triangle", cell: { q: -1, r: 0 } });
+    applyIn(s, { type: "placeModule", module: "triangle", cell: { q: -1, r: 1 } });
+    counted.mockClear();
+    expect(applyIn(s, { type: "patchCable", cable: "sync", source: { q: 1, r: 0 }, target: { q: -1, r: 0 } }).ok).toBe(true);
+    expect(counted).toHaveBeenCalledTimes(1);
+    expect(applyIn(s, { type: "repatchCable", source: { q: 1, r: 0 }, target: { q: -1, r: 1 } }).ok).toBe(true);
+    expect(counted).toHaveBeenCalledTimes(2);
+    counted.mockClear();
+    // Touching, a non-oscillator end, a second from one source, the allowance full.
+    applyIn(s, { type: "patchCable", cable: "sync", source: { q: 0, r: 0 }, target: { q: 1, r: 0 } });
+    applyIn(s, { type: "patchCable", cable: "sync", source: { q: 0, r: 0 }, target: { q: -1, r: -1 } });
+    applyIn(s, { type: "patchCable", cable: "sync", source: { q: 1, r: 0 }, target: { q: -1, r: 0 } });
+    applyIn(s, { type: "patchCable", cable: "sync", source: { q: 0, r: 1 }, target: { q: -1, r: 0 } });
+    applyIn(s, { type: "repatchCable", source: { q: 1, r: 0 }, target: { q: 0, r: 0 } });
+    expect(counted).not.toHaveBeenCalled();
+    expect(applyIn(s, { type: "unplugCable", source: { q: 1, r: 0 } }).ok).toBe(true);
+    expect(counted).toHaveBeenCalledTimes(1);
+  });
+
   it("recomputes once when choosing a class credits Producer time, and nothing when the choice changes no Producer credit or is refused", () => {
     const s = acceptanceLayout();
     applyIn(s, { type: "removeModule", cell: { q: 0, r: 1 } });
@@ -214,6 +240,29 @@ describe("recomputing the board's rates", () => {
     counted.mockClear();
     advanceIn(s, 1000, "flow");
     expect(counted).not.toHaveBeenCalled();
+  });
+
+  it("the first Obsidian's conquest moves the arc to Record inside its one recompute (issue #92)", () => {
+    const s = fresh();
+    s.game.board.arc = "demo";
+    s.game.board.open.push({ q: 0, r: 1 }, { q: 0, r: 2 }, { q: -1, r: 3 });
+    s.game.board.walls = [{ cell: { q: 0, r: 3 }, hp: D(1) }];
+    s.game.console.channels.flywheel = 400;
+    applyIn(s, { type: "placeModule", module: "flywheel", cell: { q: 0, r: 0 } });
+    applyIn(s, { type: "placeModule", module: "sine", cell: { q: -1, r: 3 } });
+    // (−1,3) in Demo: the Pressure ×2 Gneiss (−2,3) and the Schist (−1,2),
+    // 30% + 12%, and the Obsidian (0,3), 20%: capped at 60%.
+    const sine = () => s.game.rates.oscillators.find((o) => o.cell.q === -1 && o.cell.r === 3)!.pressure.toNumber();
+    applyIn(s, { type: "patchCable", cable: "patch", source: { q: 0, r: 0 }, target: { q: 0, r: 3 } });
+    giveHabit(s, "Piano", "engineer");
+    begin(s, null, 0);
+    counted.mockClear();
+    advanceIn(s, 100, "flow");
+    expect(s.game.board.arc).toBe("record");
+    expect(counted).toHaveBeenCalledTimes(1);
+    // The one recompute saw Record: with the Obsidian gone, the Granite
+    // (−1,4) and Quartz (−2,4) keep the cap; in Demo it would be 42%.
+    expect(sine()).toBeCloseTo(0.6, 12);
   });
 
   it("a conquest mid-breather recomputes once, at its instant (issue #51)", () => {

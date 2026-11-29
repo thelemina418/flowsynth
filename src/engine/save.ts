@@ -5,7 +5,7 @@ import { SAVE_VERSION } from "./constants";
 import { D, fromSave, gte, isNum, lte, NumFault, toSave, type Num } from "./num";
 import { ARCS, cellKind, openingBoard } from "./board";
 import { poolFull, poolKey, wallAt } from "./map";
-import { openMixer } from "./conquest";
+import { openMixer, openRecord } from "./conquest";
 import { cellKey, isFacing, LIFETIME_RADIUS, ring, type Cell } from "./hex";
 import { channelBaseOf, hasFacing, isEffect, isModuleCategory, isModuleType } from "./modules";
 import { cableWith, isCableType, legCount, newCableRefusal, type CableRoom } from "./cables";
@@ -423,12 +423,13 @@ function readNested(records: Record<string, unknown>, game: Record<string, unkno
   openMixer({ board, openClasses });
   // The allowance and arrived types are derived from class credit (issue
   // #38): a saved `allowance`, `arrived`, `cableAllowance` or
-  // `arrivedCables` is ignored.
-  const { cableAllowance, arrivedCables, arrived } = grantsOf({ records: { ...fresh.records, classCredit }, game: { ...fresh.game, openClasses } });
+  // `arrivedCables` is ignored. They read the board being loaded, never the
+  // opening one: a Corundum open brings the burst (issue #102).
+  const { cables, arrivedCables, arrived } = grantsOf({ records: { ...fresh.records, classCredit }, game: { ...fresh.game, openClasses, board } });
   // An Effect whose type hasn't arrived (Mixer isn't open) returns to
   // unplaced, as a live placement would refuse it (issue #68).
   board.placements = board.placements.filter((p) => !isEffect(p.module) || arrived.includes(p.module));
-  board.cables = readCables(isRecord(game.board) ? game.board.cables : undefined, { board, cableAllowance, arrivedCables });
+  board.cables = readCables(isRecord(game.board) ? game.board.cables : undefined, { board, cables, arrivedCables });
   const console = readConsole(game.console);
   const nous = readLostable(game.nous);
   const state: GameState = {
@@ -521,7 +522,8 @@ function readCell(value: unknown): Cell | null {
 // (spec chunk 07, issue #67): a chunk-06 save's ended eras count. This is
 // the one place the prestige count, not `demoBegun` (era.ts), decides
 // Demo: a save from before arcs carries no arc to read, and the first
-// prestige is what begins Demo.
+// prestige is what begins Demo. Record follows from Demo and an open
+// Obsidian (issue #92).
 function readBoard(raw: unknown, prestiges: number): Board {
   const opening = openingBoard();
   if (prestiges >= 1) opening.arc = "demo";
@@ -536,8 +538,13 @@ function readBoard(raw: unknown, prestiges: number): Board {
   }
   if (open.length === 0) return opening;
   const saved = typeof raw.arc === "string" && (ARCS as readonly string[]).includes(raw.arc) ? (raw.arc as Arc) : opening.arc;
-  const arc: Arc = saved === "sketch" ? opening.arc : saved;
+  // Record is derived, never read (review of #90): a saved Record reads
+  // as Demo, and Record comes back only through an open Obsidian.
+  const arc: Arc = saved === "sketch" ? opening.arc : saved === "record" ? "demo" : saved;
   const board: Board = { open, arc, placements: readPlacements(raw.placements, seen), cables: [], walls: [] };
+  // An Obsidian open means Record (issue #92), conquest's own rule, read
+  // before the walls so a ring-4 wall's HP is inside the arc.
+  openRecord(board);
   board.walls = readWalls(raw.walls, board);
   return board;
 }

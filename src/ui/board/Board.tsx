@@ -1,21 +1,8 @@
 import type { JSX } from "preact";
 import { boardCells, type CellKind } from "../../engine/board";
 import { useEffect, useRef, useState } from "preact/hooks";
-import {
-  cellKey,
-  corners,
-  LIFETIME_RADIUS,
-  lifetimeCells,
-  neighbours,
-  ring,
-  sameCell,
-  screenNeighbour,
-  toPixel,
-  type Cell,
-  type Point,
-  type ScreenDirection,
-} from "../../engine/hex";
-import { poolKey, twinOf, wallOf, type Modifier } from "../../engine/map";
+import { cellKey, corners, LIFETIME_RADIUS, lifetimeCells, neighbours, ring, sameCell, screenNeighbour, toPixel, type Cell, type Point, type ScreenDirection } from "../../engine/hex";
+import { poolKey, twinOf, wallOf } from "../../engine/map";
 import { moduleName } from "../../engine/modules";
 import { moduleAt } from "../../engine/placement";
 import type { Leg } from "../../engine/cables";
@@ -26,7 +13,11 @@ import { Echoes } from "./Echoes";
 import { ModuleFace } from "./ModuleFace";
 import type { Placing, Target } from "./placing";
 import { outlinePath, Resonances } from "./Resonances";
-import { round } from "./svg";
+import { Retargets } from "./Retargets";
+import { Struck } from "./Struck";
+import { Loop } from "./Loop";
+import { MODIFIER_GLYPHS } from "./modifierGlyphs";
+import { round, sharedEdge } from "./svg";
 
 // The board (spec chunk 02, issue #24): the lifetime board drawn as
 // flat-top hexes in The Rack's style. Open cells are machined plates (a
@@ -64,16 +55,6 @@ function points(center: Point, size: number): string {
     .join(" ");
 }
 
-// The edge a cell shares with its neighbour in `facing`: corner i to
-// i + 1 borders DIRECTIONS[i + 1], so facing f is the edge from corner
-// f − 1 (issue #70).
-function sharedEdge(cell: Cell, facing: number): string {
-  const c = corners(toPixel(cell, SIZE), SIZE);
-  const a = c[(facing + 5) % 6]!;
-  const b = c[facing]!;
-  return `M ${round(a.x)} ${round(a.y)} L ${round(b.x)} ${round(b.y)}`;
-}
-
 // The viewBox spans the lifetime board, so the board never reflows as
 // rings open.
 function viewBox(): string {
@@ -109,22 +90,6 @@ const CLASS_MARKS: Partial<Record<HabitClass, (x: number, y: number) => JSX.Elem
       <path d="M -6 0 L 6 0 M -1 -3 L -1 3 M 1 -3 L 1 3" />
     </g>
   ),
-};
-
-// A modifier's engraved glyph (issue #48): small, in the stone's own tone,
-// never a hue, at the slab's upper right. `Pressure ×2`: two chevrons
-// pressing inward. `Only Arm damage`: a blade's wedge. `Regen ×4`: a
-// closing loop, the wall growing back (issue #82). `No damage from beside
-// it`: a cross between two bars, nothing landing from the sides (issue #83).
-// `No cables`: a cord cut through, its two ends held apart (issue #84).
-// `Twinned`: two rings touching, one pool held by two walls (issue #85).
-const MODIFIER_GLYPHS: Record<Modifier, string> = {
-  pressureDouble: "M -3 -3 L 0 0 L -3 3 M 1 -3 L 4 0 L 1 3",
-  armOnly: "M -3 3 L 3 -3 L 3 0 L 0 3 Z",
-  regenX4: "M 3 0 A 3 3 0 1 1 0 -3 M -1 -5 L 1 -3 L -1 -1",
-  noDamageBeside: "M -4 -3 L -4 3 M 4 -3 L 4 3 M -1.5 -1.5 L 1.5 1.5 M -1.5 1.5 L 1.5 -1.5",
-  noCables: "M -4 1 L -1.5 1 M -1.5 -2 L -1.5 3 M 1.5 -3 L 1.5 2 M 1.5 -1 L 4 -1",
-  twinned: "M -4 0 A 2 2 0 1 1 0 0 A 2 2 0 1 1 -4 0 M 0 0 A 2 2 0 1 1 4 0 A 2 2 0 1 1 0 0",
 };
 
 // The edge a standing Twinned pair shares (issue #85), engraved along the
@@ -390,10 +355,13 @@ export function Board({ board, rates, flowing, placing, inspected, onCell, onPlu
         />
       )}
       {filters.map((f) => (
-        <path key={cellKey(f.cell)} class="filter-mark" aria-hidden="true" data-filtered={cellKey(f.faces)} data-category="effect" d={sharedEdge(f.cell, f.facing)} />
+        <path key={cellKey(f.cell)} class="filter-mark" aria-hidden="true" data-filtered={cellKey(f.faces)} data-category="effect" d={sharedEdge(f.cell, f.facing, SIZE)} />
       ))}
       <Echoes rates={rates} size={SIZE} />
-      <Resonances rates={rates} flowing={flowing} size={SIZE} />
+      <Struck rates={rates} shown={shown} size={SIZE} />
+      <Loop rates={rates} shown={shown} size={SIZE} />
+      <Retargets rates={rates} size={SIZE} />
+      <Resonances rates={rates} board={board} flowing={flowing} size={SIZE} />
     </svg>
   );
 }

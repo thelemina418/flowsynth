@@ -924,3 +924,80 @@ DRY 48.3h–55.0h: 6.7h with no new milestone
 
 - The Obsidian falls at **56.7 h**, inside 55–60 h. Before the Obsidian the runner places the Striker (20.8 h), Filter (29.2 h), Maul (35.8 h), Formant (36.7 h), Noise (40.8 h), Mult (48.3 h), and the Delay, Inverter and Square (55.0 h). Conquered first: Twinned (29.1 h), No cables (31.3 h) and Regen ×4 (36.1 h). Never placed: the Pulse (the Twinned rule, #107). Not conquered before the Obsidian: `No damage from beside it`.
 - **Seven stretches over 2 h remain.** 10.8–20.2 h comes before the first Gneiss, where no modifier reaches. In 40.8–48.3 h no layout nets past any target's regen, so the runner fights nothing. New Effects are the addendum's next lever, and that's opened as a grilling ticket (#106). It notes that the Chorus candidate collides with chunk 08's planned Chorus Record type (#90).
+
+## Chunk 08: Record
+
+Issues #91–#104 (parent #90), on `integration/spec-08-record`.
+
+### Built
+
+- **The matcher's override point (#91).** `instancesOf` and `patternCells` take the origin oscillator, and `resonance.ts` builds one `AdjacencyOverride` per origin (`overrideFor`): `step` replaces a step from the origin itself, and `holds` says a cell counts as holding a type. A partner found through it carries `via` (the Sync's source) or `holds` (a Chorus). An empty override is tested deep-equal to the old matcher. Nothing outside `resonance.ts` builds one.
+- **Record begins at the first Obsidian (#92).** `openRecord` in the conquest step moves the arc `demo` → `record` before the one recompute, so ring 4's pressure is in it. The save reader runs it before reading wall HP. `recordBegun`, `recordArc` and `kindOpen` (era.ts) are the readers. The Goal gains `Conquer Granite`, `Quartz` and `Corundum` after Prestige. `tier` and `capstone` join the banned words.
+- **Sync (#93).** A cable from an oscillator to another oscillator that doesn't touch it. Every rule is on its `CABLE_KINDS` row (`from`, `endsOn`, `cabled: false`, `pool: sync`), with its own allowance (Producer Lv 8 and Lv 10). For the source's own pattern, a step in the Sync's direction lands on the far oscillator. A dangling Sync stays live and is dropped on load.
+- **Drone and Pad (#94).** Breather oscillators (a `breather` catalogue flag) with breather-only patterns (`when: "breather"`). `OscillatorRate.breatherResonance` carries the breather factor; their channels raise breather ν only.
+- **The Supersaw (#95)**, Engineer Lv 10: the end of a line of four. **The Sequencer (#96)**, Producer Lv 9: a line reach to the first wall. **The Lance (#97)**, Roadie Lv 9: it pierces to the wall behind (`struckWalls`, `armDeals`). **The Chorus (#98)**, Mixer Lv 8: each bordering oscillator counts its cell as its own type.
+- **Ring 4's modifiers (#99, #100).** `Only Pulse damage` on the Granite (1,3), `Only in breathers` on the Quartz (−4,2), `One source counts` on the Corundum (−4,0) and `Pressure reaches 2` on the Granite (−1,−3). The map holds 14 modified walls, and ring 5 holds none. `WallDamage` keeps damage per source.
+- **Arms retarget (#101).** From Record on, a faced striking Arm with no damageable wall ahead strikes the weakest one beside it (`aimOf`). A static mark sits on the shared edge.
+- **The Corundum burst, the Ram and the Looper (#102); Unison and the Clock (#103).** The burst is a conquest grant in `grantsOf` (any Corundum open): +1 of each allowance and the four capstones. The save reader now passes the loaded board to `grantsOf`.
+- **The pace runner plays Record (#104).** It places Syncs, weighs breather ν/s from Record on, aims each Arm by its own strike rules, and fights an `Only in breathers` wall by its fall in one breather. It probes Record's arrivals and first placements (the Sync's included), and judges a second window, the first Obsidian to the first Corundum. It runs about three times as fast. The guardrail tests cover the whole Record kit. Granite, Quartz and Corundum are tuned. See the Pace runner section below.
+
+### Improvised
+
+- **The Chorus's rule ships as the spec words it, not as its Sine test (#98).** Story 34 says a bordering oscillator counts the Chorus's cell as holding a copy of itself, read through the partner rule. The spec's test says a Chorus closes a *Sine's* pattern, but a Sine asks for Triangles, so a copy of a Sine never closes it. Asked, the maintainer kept the copy rule: a wildcard would be far stronger than specced. The test uses a Triangle: Triangle (0,0), Sine (0,1) and Chorus (1,0) resonate ×1.75. A Sine beside a Chorus gains nothing.
+- **The Chorus stays an Effect (#98).** Where the partner rule admits what the board holds, that is the partner: a Formant still partners it as its Effect, and a Square counts it as a side. The copy is read only when the real module doesn't fit. The Hex detail reads `Chorus · closes 1 pattern`, and an oscillator's shape names the Chorus (`closes Chorus–Sine`).
+- **A Sync stands in for the Supersaw's first step only (#95).** Under #91's seam, the second and third steps continue from the far oscillator, so the line is `Ss ~~~~ A ─ B ─ C`. The spec's sketch drew the cord at the line's far end. No matcher change was needed.
+- **Breather oscillators' faders (#94).** "Their faders raise breather ν only" is taken literally. In flow a breather oscillator rides the Oscillators bus and Drive, but not its channel. The Release's flow ν was 0 either way.
+- **Breather outlines with no board in a breather (#94).** The breather screen draws no board: the player steps away. `Resonances` takes a `breather` flag that no screen passes today, so breather-only outlines are never on screen. Putting a board on the breather screen is left to a later spec. The browser look for #104 confirmed this.
+- **Breather Hex detail (#94).** The effect line reads `Wakes in breathers · ×6.0 when it resonates` (`fmtRate`, hence `×6.0`). A Drone never reads `Resonating ×1` in flow. The Breather entry's `Board × 2 · Release wakes` is unchanged.
+- **The retarget mark is always drawn (#101)**, like a Filter's mark, since it's the one board cue that an Arm strikes a wall it doesn't face. With no damageable wall beside it, nothing changes.
+- **The burst (#102).** The Ram and Looper glyphs and the Encyclopedia wording are improvised. Each unread entry in the list gets its own quiet dot. A Looper copies its field's modulators as one delivery.
+- **The runner's Record heuristics (#104):**
+  - **Syncs before cables.** Each placed oscillator with no Sync leaving it is tried against every oscillator 2–3 cells away, while the Sync allowance has room. A Sync is kept only where it raises the layout's worth. It goes before the cables, since a Mult laid first crossed the line it needed.
+  - **Breather ν.** From Record on, a layout's worth is its flow ν/s plus its breather ν/s × 1/5. A breather is the credited time before it ÷ 5, so a 50-minute session banks 10 minutes. Before Record, flow ν/s alone, so Sketch and Demo play exactly as before (the 60 h report is unchanged).
+  - **The Arm suits the wall.** `heaviestArmFor`, `armOn` and the pierce count ask `armDeals` for each Arm, so an `Only Pulse damage` wall is a Pulse's alone. The feeder step's Arm swap had already found the Pulse.
+  - **`Only in breathers`.** Flow regenerates the wall whole, so it falls only where one breather takes it from full HP at 2× its breather damage less its regen. Its time reads as that breather's seconds × 5, or never. The fight layout's "most damage" tie counts its breather damage.
+  - **`One source counts`** needed no rule: the feeder step scores by the wall's fall, and a second source adds nothing there.
+- **Runner speed (#104).** #94 found that `npm run pace` didn't finish in 10 minutes. Before #104, a 150 h run took 27 min. A profile showed that every `apply` deep-copied the whole state, and the session history grew with every session. The fixes:
+  - Trials and plans now lay out on a view without `sessionRecords` and `practiceLog`, which no layout action reads. The chosen actions are applied to the real state.
+  - `wallAt` builds each cell's wall once, and `grantsOf` is memoised on the open classes, their levels and the burst.
+  - A one-leg cable is tried only onto cells holding a module that takes charge, and in a fight onto the Goal's walls, instead of every lifetime cell within reach.
+
+  The 60 h report is byte-identical, in 103 s instead of 192 s. The full 250 h run with the tuned walls takes 744 s (12.4 min). Every milestone before the Obsidian prints at the same hour as before #104.
+
+### Pace runner
+
+`npm run pace`, 250 credited hours. New probes: an arrival for each Record type on a ladder (`arrives:<type>`, Sync included), a first placement for every type and the Sync (`placed:sync`; the capstones target `after the burst`), each `modified:<rule>`, `First retarget`, `gate:corundum` and `Burst`. Probes are named windows (`window: { demo, record }`): Demo's runs from the first prestige to the first Obsidian, and Record's from the first Obsidian to the first Corundum. The kit list follows the Record types and the capstones too.
+
+#### Tuning
+
+The tuning order was Granite, Quartz and Corundum first. Walls were tuned under the current prestige rule (#87). Arrival levels and the new types' numbers are unchanged.
+
+| Granite HP / regen | Quartz HP / regen | Corundum HP / regen | Granite | Quartz | Corundum |
+|---|---|---|---|---|---|
+| 1e11 / 3e6 | 1e13 / 2e8 | 1e16 / 1e11 | 68.6 h | 73.3 h | 78.3 h |
+| 1e18 / 3e12 | 1e150 / 1e145 | 1e280 / 1e275 | 113.3 h | 121.7 h | 121.7 h |
+| **1e18 / 1e13** | **1e150 / 1e145** | **1e280 / 1e275** | **130.0 h** | **135.0 h** | **135.8 h** |
+| 1e18 / 2e13 | 1e150 / 1e145 | 1e280 / 1e275 | 143.3 h | 148.3 h | 149.2 h |
+| 1e18 / 3e13 | 1e150 / 1e145 | 1e280 / 1e275 | 150.0 h | 155.0 h | 155.8 h |
+
+- **Granite's regen sets the gate. Quartz and Corundum only have to outlast the Arete jump.** While no layout nets past Granite's regen, the player lays out for ν and holds one era from 56.7 h. ν/s grows polynomially then: about 3e6 at 70 h and 3.5e8 at 150 h. Once a fight starts, ν per credited hour stops rising, and the era ends at the next visit. With 1e13 that's era 8: 72.5 h and 2 842 Arete. The master faders that Arete buys, with every channel and bus rebuilt in one session (one run bought them 50–75 levels), lift damage past 1e90 within 5 h and past 1e140 within 25 h. So Quartz and Corundum fall within hours of Granite whatever their numbers. In the resumed runs (next bullet), 1e60 / 1e55 and 1e75 / 1e70 fell within 4 h of Granite, and a Corundum regen of 1e100–1e200 within 3 h. In full runs, 1e150 / 1e145 and 1e280 / 1e275 spread them to 5 and 6 h. No Corundum regen within the Decimal range held it to 130 h on its own. The authored numbers are therefore a measure of the Arete jump, not of any fight, and #87's answer will move them. Grilling ticket: #110.
+- **A shortcut that didn't hold.** Tuning first ran from a save taken at the first Obsidian. A resumed run loses the runner's per-turn readings, so it prestiged at 58.3 h where the full run holds the era, and it put Granite at 126.7 h where the full run said 178.1 h. Its relative findings (which wall sets the gate, the spacing after the jump) held up in full runs. Every hour in the table comes from a full run.
+- Before #104's changes, the first Corundum fell at 72.5 h (#92's run), and at 78.3 h with the new play.
+
+#### What the runner said
+
+From the 250 h run with the tuned walls:
+
+- The first Granite falls at **130.0 h**, the first Quartz at 135.0 h and the first Corundum (the Record gate, `One source counts` at (−4,0)) at **135.8 h**, with the burst. The Obsidian is still at 56.7 h, and Record begins and the first retarget print there.
+- Placed in Record: the Sync (88.3 h) and the Sequencer (130.8 h), then the Looper after the burst (136.7 h). Never placed in 250 h: the Drone, Pad, Chorus, Lance and Supersaw, and Unison, the Clock and the Ram. The Drone, Pad and Chorus arrive at 83.8, 110.8 and 99.7 h and never win a greedy step against the ν layout. The Lance arrives at 122.5 h, after the last fight that needs it. Once the burst lands every wall is far below the economy, so the capstones never win a step either. The Pulse is still never placed (#107), and the Release never has been.
+- Conquered in Record: `Pressure reaches 2` (130.0 h, the Granite the runner fights first) and `One source counts` (135.8 h). `Only Pulse damage` and `Only in breathers` are never fought: the runner names a plain Granite and Quartz first and doesn't need these two.
+- **The Record window (56.7–135.8 h) has three stretches over 2 h:** 56.7–88.3 h (31.7 h, until the Sync), 88.3–130.0 h (41.7 h, until the first Granite) and 130.8–135.0 h (4.2 h). Earlier arrival levels wouldn't close them, since the runner leaves the Drone, Pad and Chorus unplaced for 30+ hours after they arrive. Grilling ticket #109 asks what Record adds there, and how a Record type can win a step.
+
+### Review fixes (#90)
+
+- **Ram and Maul on `Only in breathers`:** the stop and the halving hold only in a breather, where the wall takes damage. `WallRate.breatherRegen` carries the breather's regen and `scaledWalls` (and the pace runner's breather fall) read it. In flow the Arm's `stops`/`halves` read false, so its Hex detail claims nothing.
+- **Unison's Sync partners:** every Sync from it or to it adds its far oscillator as one more partner. The neighbour the Sync leaves through still counts (`syncs: "partners"` on its pattern, read by the matcher's override).
+- **ADR-0032:** a stale tab's Sync patch and a stale tab carrying the burst are both refused against a newer save (`shared-save.test.ts`).
+- **One effect line:** the Supersaw's Sync clause now sits on its pattern line, and the Ram's entry has one line, `Arm · 60 × charge received to the wall it faces · that wall regenerates nothing`. Unison's Sync line is folded the same way.
+- **Record on load:** derived, never read. A saved `record` with no Obsidian open loads as Demo.
+- **`One source counts` and the Looper:** each modulator a Looper copies is its own source, so the wall takes the largest copy, not their sum.

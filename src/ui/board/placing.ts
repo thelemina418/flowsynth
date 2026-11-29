@@ -1,8 +1,7 @@
 import { computed, signal, type ReadonlySignal } from "@preact/signals";
 import type { Action, ApplyResult } from "../../engine/apply";
-import { cableRefusal, firstLegRefusal, jackRefusal, legCount, type Leg } from "../../engine/cables";
+import { cablePool, cableRefusal, firstLegRefusal, unusedCables, jackRefusal, legCount, type Leg } from "../../engine/cables";
 import { cellKey, lifetimeCells, sameCell, type Cell } from "../../engine/hex";
-import { grantsOf } from "../../engine/levels";
 import { hasFacing } from "../../engine/modules";
 import { cableFrom, moduleAt, placementRefusal, trayRefusal, type Turn } from "../../engine/placement";
 import type { CableType, GameState, ModuleType } from "../../engine/types";
@@ -83,18 +82,18 @@ export class Placing {
     return trayRefusal(this.state.value, module) === null;
   }
 
-  // The cable allowance not yet patched (issue #33).
-  unusedCables(): number {
-    const state = this.state.value;
-    return Math.max(0, grantsOf(state).cableAllowance - state.game.board.cables.length);
+  // The allowance `cable` draws from not yet patched (issue #33): the
+  // cable allowance, or a Sync's own (issue #93).
+  unusedCables(cable: CableType): number {
+    return unusedCables(this.state.value, cablePool(cable));
   }
 
-  // A cable entry is available while allowance is left, or as the place a
-  // picked plug (or module) returns to.
-  canTakeCable(): boolean {
+  // A cable entry is available while its allowance is left, or as the
+  // place a picked plug (or module) returns to.
+  canTakeCable(cable: CableType): boolean {
     if (this.locked.value) return false;
     const pick = this.pick.value;
-    return pick?.from === "cell" || pick?.from === "plug" || this.unusedCables() > 0;
+    return pick?.from === "cell" || pick?.from === "plug" || this.unusedCables(cable) > 0;
   }
 
   clear(): void {
@@ -124,7 +123,7 @@ export class Placing {
     }
     this.note.value = null;
     const holding = pick?.from === "cable" || pick?.from === "jack";
-    this.held.value = holding || this.unusedCables() === 0 ? null : { from: "cable", cable };
+    this.held.value = holding || this.unusedCables(cable) === 0 ? null : { from: "cable", cable };
   }
 
   // A drop or click on the tray: a picked module returns to unplaced, a
@@ -146,8 +145,9 @@ export class Placing {
       return;
     }
     if (pick.from === "cable") {
-      // The second click: a modulator's jack takes the cable.
-      const refused = jackRefusal(this.state.value.game.board, cell);
+      // The second click: a modulator's jack takes the cable (a Sync, an
+      // oscillator's).
+      const refused = jackRefusal(this.state.value.game.board, cell, pick.cable);
       if (refused === null) this.held.value = { from: "jack", cable: pick.cable, source: { q: cell.q, r: cell.r } };
       this.note.value = refused;
       return;
@@ -259,7 +259,7 @@ function actionOnto(pick: Pick, cell: Cell): OntoAction | null {
 function refusalOnto(state: GameState, pick: Pick, cell: Cell): string | null {
   if (pick.from === "jack" && needsFirstLeg(pick)) return firstLegRefusal(state, pick.cable, pick.source, cell);
   const action = actionOnto(pick, cell);
-  if (action === null) return jackRefusal(state.game.board, cell);
+  if (action === null) return jackRefusal(state.game.board, cell, (pick as Extract<Pick, { from: "cable" }>).cable);
   switch (action.type) {
     case "patchCable":
     case "repatchCable":

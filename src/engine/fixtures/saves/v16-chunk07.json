@@ -1,0 +1,1649 @@
+{
+  "app": "flowsynth",
+  "version": 16,
+  "savedAt": 1767929400000,
+  "state": {
+    "records": {
+      "habits": [
+        {
+          "id": "h1",
+          "name": "Engineer practice",
+          "seconds": 57000,
+          "archived": false,
+          "color": "vermillion",
+          "habitClass": "engineer"
+        },
+        {
+          "id": "h2",
+          "name": "Producer practice",
+          "seconds": 54000,
+          "archived": false,
+          "color": "vermillion",
+          "habitClass": "producer"
+        },
+        {
+          "id": "h6",
+          "name": "Roadie practice",
+          "seconds": 48000,
+          "archived": false,
+          "color": "vermillion",
+          "habitClass": "roadie"
+        },
+        {
+          "id": "h12",
+          "name": "Mixer practice",
+          "seconds": 45000,
+          "archived": false,
+          "color": "vermillion",
+          "habitClass": "mixer"
+        }
+      ],
+      "activeHabitId": "h12",
+      "practiceLog": [
+        {
+          "id": "p3",
+          "habitId": "h1",
+          "seconds": 3000,
+          "source": "live",
+          "at": 1767606600000
+        },
+        {
+          "id": "p4",
+          "habitId": "h2",
+          "seconds": 3000,
+          "source": "live",
+          "at": 1767611400000
+        },
+        {
+          "id": "p5",
+          "habitId": "h1",
+          "seconds": 3000,
+          "source": "live",
+          "at": 1767616200000
+        },
+        {
+          "id": "p7",
+          "habitId": "h1",
+          "seconds": 3000,
+          "source": "live",
+          "at": 1767621000000
+        },
+        {
+          "id": "p8",
+          "habitId": "h2",
+          "seconds": 3000,
+          "source": "live",
+          "at": 1767625800000
+        },
+        {
+          "id": "p9",
+          "habitId": "h6",
+          "seconds": 3000,
+          "source": "live",
+          "at": 1767630600000
+        },
+        {
+          "id": "p10",
+          "habitId": "h1",
+          "seconds": 3000,
+          "source": "live",
+          "at": 1767635400000
+        },
+        {
+          "id": "p11",
+          "habitId": "h2",
+          "seconds": 3000,
+          "source": "live",
+          "at": 1767640200000
+        },
+        {
+          "id": "p13",
+          "habitId": "h1",
+          "seconds": 3000,
+          "source": "live",
+          "at": 1767645000000
+        },
+        {
+          "id": "p14",
+          "habitId": "h2",
+          "seconds": 3000,
+          "source": "live",
+          "at": 1767649800000
+        },
+        {
+          "id": "p15",
+          "habitId": "h6",
+          "seconds": 3000,
+          "source": "live",
+          "at": 1767654600000
+        },
+        {
+          "id": "p16",
+          "habitId": "h12",
+          "seconds": 3000,
+          "source": "live",
+          "at": 1767659400000
+        },
+        {
+          "id": "p17",
+          "habitId": "h1",
+          "seconds": 3000,
+          "source": "live",
+          "at": 1767664200000
+        },
+        {
+          "id": "p18",
+          "habitId": "h2",
+          "seconds": 3000,
+          "source": "live",
+          "at": 1767669000000
+        },
+        {
+          "id": "p19",
+          "habitId": "h6",
+          "seconds": 3000,
+          "source": "live",
+          "at": 1767673800000
+        },
+        {
+          "id": "p20",
+          "habitId": "h12",
+          "seconds": 3000,
+          "source": "live",
+          "at": 1767678600000
+        },
+        {
+          "id": "p21",
+          "habitId": "h1",
+          "seconds": 3000,
+          "source": "live",
+          "at": 1767683400000
+        },
+        {
+          "id": "p22",
+          "habitId": "h2",
+          "seconds": 3000,
+          "source": "live",
+          "at": 1767688200000
+        },
+        {
+          "id": "p23",
+          "habitId": "h6",
+          "seconds": 3000,
+          "source": "live",
+          "at": 1767693000000
+        },
+        {
+          "id": "p24",
+          "habitId": "h12",
+          "seconds": 3000,
+          "source": "live",
+          "at": 1767697800000
+        },
+        {
+          "id": "p25",
+          "habitId": "h1",
+          "seconds": 3000,
+          "source": "live",
+          "at": 1767702600000
+        },
+        {
+          "id": "p26",
+          "habitId": "h2",
+          "seconds": 3000,
+          "source": "live",
+          "at": 1767707400000
+        },
+        {
+          "id": "p27",
+          "habitId": "h6",
+          "seconds": 3000,
+          "source": "live",
+          "at": 1767712200000
+        },
+        {
+          "id": "p28",
+          "habitId": "h12",
+          "seconds": 3000,
+          "source": "live",
+          "at": 1767717000000
+        },
+        {
+          "id": "p29",
+          "habitId": "h1",
+          "seconds": 3000,
+          "source": "live",
+          "at": 1767721800000
+        },
+        {
+          "id": "p30",
+          "habitId": "h2",
+          "seconds": 3000,
+          "source": "live",
+          "at": 1767726600000
+        },
+        {
+          "id": "p31",
+          "habitId": "h6",
+          "seconds": 3000,
+          "source": "live",
+          "at": 1767731400000
+        },
+        {
+          "id": "p32",
+          "habitId": "h12",
+          "seconds": 3000,
+          "source": "live",
+          "at": 1767736200000
+        },
+        {
+          "id": "p33",
+          "habitId": "h1",
+          "seconds": 3000,
+          "source": "live",
+          "at": 1767741000000
+        },
+        {
+          "id": "p34",
+          "habitId": "h2",
+          "seconds": 3000,
+          "source": "live",
+          "at": 1767745800000
+        },
+        {
+          "id": "p35",
+          "habitId": "h6",
+          "seconds": 3000,
+          "source": "live",
+          "at": 1767750600000
+        },
+        {
+          "id": "p36",
+          "habitId": "h12",
+          "seconds": 3000,
+          "source": "live",
+          "at": 1767755400000
+        },
+        {
+          "id": "p37",
+          "habitId": "h1",
+          "seconds": 3000,
+          "source": "live",
+          "at": 1767760200000
+        },
+        {
+          "id": "p38",
+          "habitId": "h2",
+          "seconds": 3000,
+          "source": "live",
+          "at": 1767765000000
+        },
+        {
+          "id": "p39",
+          "habitId": "h6",
+          "seconds": 3000,
+          "source": "live",
+          "at": 1767769800000
+        },
+        {
+          "id": "p40",
+          "habitId": "h12",
+          "seconds": 3000,
+          "source": "live",
+          "at": 1767774600000
+        },
+        {
+          "id": "p41",
+          "habitId": "h1",
+          "seconds": 3000,
+          "source": "live",
+          "at": 1767779400000
+        },
+        {
+          "id": "p42",
+          "habitId": "h2",
+          "seconds": 3000,
+          "source": "live",
+          "at": 1767784200000
+        },
+        {
+          "id": "p43",
+          "habitId": "h6",
+          "seconds": 3000,
+          "source": "live",
+          "at": 1767789000000
+        },
+        {
+          "id": "p44",
+          "habitId": "h12",
+          "seconds": 3000,
+          "source": "live",
+          "at": 1767793800000
+        },
+        {
+          "id": "p45",
+          "habitId": "h1",
+          "seconds": 3000,
+          "source": "live",
+          "at": 1767798600000
+        },
+        {
+          "id": "p46",
+          "habitId": "h2",
+          "seconds": 3000,
+          "source": "live",
+          "at": 1767803400000
+        },
+        {
+          "id": "p47",
+          "habitId": "h6",
+          "seconds": 3000,
+          "source": "live",
+          "at": 1767808200000
+        },
+        {
+          "id": "p48",
+          "habitId": "h12",
+          "seconds": 3000,
+          "source": "live",
+          "at": 1767813000000
+        },
+        {
+          "id": "p49",
+          "habitId": "h1",
+          "seconds": 3000,
+          "source": "live",
+          "at": 1767817800000
+        },
+        {
+          "id": "p50",
+          "habitId": "h2",
+          "seconds": 3000,
+          "source": "live",
+          "at": 1767822600000
+        },
+        {
+          "id": "p51",
+          "habitId": "h6",
+          "seconds": 3000,
+          "source": "live",
+          "at": 1767827400000
+        },
+        {
+          "id": "p52",
+          "habitId": "h12",
+          "seconds": 3000,
+          "source": "live",
+          "at": 1767832200000
+        },
+        {
+          "id": "p53",
+          "habitId": "h1",
+          "seconds": 3000,
+          "source": "live",
+          "at": 1767837000000
+        },
+        {
+          "id": "p54",
+          "habitId": "h2",
+          "seconds": 3000,
+          "source": "live",
+          "at": 1767841800000
+        },
+        {
+          "id": "p55",
+          "habitId": "h6",
+          "seconds": 3000,
+          "source": "live",
+          "at": 1767846600000
+        },
+        {
+          "id": "p56",
+          "habitId": "h12",
+          "seconds": 3000,
+          "source": "live",
+          "at": 1767851400000
+        },
+        {
+          "id": "p57",
+          "habitId": "h1",
+          "seconds": 3000,
+          "source": "live",
+          "at": 1767856200000
+        },
+        {
+          "id": "p58",
+          "habitId": "h2",
+          "seconds": 3000,
+          "source": "live",
+          "at": 1767861000000
+        },
+        {
+          "id": "p59",
+          "habitId": "h6",
+          "seconds": 3000,
+          "source": "live",
+          "at": 1767865800000
+        },
+        {
+          "id": "p60",
+          "habitId": "h12",
+          "seconds": 3000,
+          "source": "live",
+          "at": 1767870600000
+        },
+        {
+          "id": "p61",
+          "habitId": "h1",
+          "seconds": 3000,
+          "source": "live",
+          "at": 1767875400000
+        },
+        {
+          "id": "p62",
+          "habitId": "h2",
+          "seconds": 3000,
+          "source": "live",
+          "at": 1767880200000
+        },
+        {
+          "id": "p63",
+          "habitId": "h6",
+          "seconds": 3000,
+          "source": "live",
+          "at": 1767885000000
+        },
+        {
+          "id": "p64",
+          "habitId": "h12",
+          "seconds": 3000,
+          "source": "live",
+          "at": 1767889800000
+        },
+        {
+          "id": "p65",
+          "habitId": "h1",
+          "seconds": 3000,
+          "source": "live",
+          "at": 1767894600000
+        },
+        {
+          "id": "p66",
+          "habitId": "h2",
+          "seconds": 3000,
+          "source": "live",
+          "at": 1767899400000
+        },
+        {
+          "id": "p67",
+          "habitId": "h6",
+          "seconds": 3000,
+          "source": "live",
+          "at": 1767904200000
+        },
+        {
+          "id": "p68",
+          "habitId": "h12",
+          "seconds": 3000,
+          "source": "live",
+          "at": 1767909000000
+        },
+        {
+          "id": "p69",
+          "habitId": "h1",
+          "seconds": 3000,
+          "source": "live",
+          "at": 1767913800000
+        },
+        {
+          "id": "p70",
+          "habitId": "h2",
+          "seconds": 3000,
+          "source": "live",
+          "at": 1767918600000
+        },
+        {
+          "id": "p71",
+          "habitId": "h6",
+          "seconds": 3000,
+          "source": "live",
+          "at": 1767923400000
+        },
+        {
+          "id": "p72",
+          "habitId": "h12",
+          "seconds": 3000,
+          "source": "live",
+          "at": 1767928200000
+        }
+      ],
+      "sessionRecords": [
+        {
+          "sessionNumber": 1,
+          "startedAt": 1767603600000,
+          "endedAt": 1767606600000,
+          "habitId": "h1",
+          "mode": "planned",
+          "plannedTarget": 3000,
+          "creditedSeconds": 3000,
+          "honestyEvents": [],
+          "reflection": null,
+          "goalsAdvanced": []
+        },
+        {
+          "sessionNumber": 2,
+          "startedAt": 1767608400000,
+          "endedAt": 1767611400000,
+          "habitId": "h2",
+          "mode": "planned",
+          "plannedTarget": 3000,
+          "creditedSeconds": 3000,
+          "honestyEvents": [],
+          "reflection": null,
+          "goalsAdvanced": []
+        },
+        {
+          "sessionNumber": 3,
+          "startedAt": 1767613200000,
+          "endedAt": 1767616200000,
+          "habitId": "h1",
+          "mode": "planned",
+          "plannedTarget": 3000,
+          "creditedSeconds": 3000,
+          "honestyEvents": [],
+          "reflection": null,
+          "goalsAdvanced": []
+        },
+        {
+          "sessionNumber": 4,
+          "startedAt": 1767618000000,
+          "endedAt": 1767621000000,
+          "habitId": "h1",
+          "mode": "planned",
+          "plannedTarget": 3000,
+          "creditedSeconds": 3000,
+          "honestyEvents": [],
+          "reflection": null,
+          "goalsAdvanced": []
+        },
+        {
+          "sessionNumber": 5,
+          "startedAt": 1767622800000,
+          "endedAt": 1767625800000,
+          "habitId": "h2",
+          "mode": "planned",
+          "plannedTarget": 3000,
+          "creditedSeconds": 3000,
+          "honestyEvents": [],
+          "reflection": null,
+          "goalsAdvanced": []
+        },
+        {
+          "sessionNumber": 6,
+          "startedAt": 1767627600000,
+          "endedAt": 1767630600000,
+          "habitId": "h6",
+          "mode": "planned",
+          "plannedTarget": 3000,
+          "creditedSeconds": 3000,
+          "honestyEvents": [],
+          "reflection": null,
+          "goalsAdvanced": []
+        },
+        {
+          "sessionNumber": 7,
+          "startedAt": 1767632400000,
+          "endedAt": 1767635400000,
+          "habitId": "h1",
+          "mode": "planned",
+          "plannedTarget": 3000,
+          "creditedSeconds": 3000,
+          "honestyEvents": [],
+          "reflection": null,
+          "goalsAdvanced": []
+        },
+        {
+          "sessionNumber": 8,
+          "startedAt": 1767637200000,
+          "endedAt": 1767640200000,
+          "habitId": "h2",
+          "mode": "planned",
+          "plannedTarget": 3000,
+          "creditedSeconds": 3000,
+          "honestyEvents": [],
+          "reflection": null,
+          "goalsAdvanced": []
+        },
+        {
+          "sessionNumber": 9,
+          "startedAt": 1767642000000,
+          "endedAt": 1767645000000,
+          "habitId": "h1",
+          "mode": "planned",
+          "plannedTarget": 3000,
+          "creditedSeconds": 3000,
+          "honestyEvents": [],
+          "reflection": null,
+          "goalsAdvanced": []
+        },
+        {
+          "sessionNumber": 10,
+          "startedAt": 1767646800000,
+          "endedAt": 1767649800000,
+          "habitId": "h2",
+          "mode": "planned",
+          "plannedTarget": 3000,
+          "creditedSeconds": 3000,
+          "honestyEvents": [],
+          "reflection": null,
+          "goalsAdvanced": []
+        },
+        {
+          "sessionNumber": 11,
+          "startedAt": 1767651600000,
+          "endedAt": 1767654600000,
+          "habitId": "h6",
+          "mode": "planned",
+          "plannedTarget": 3000,
+          "creditedSeconds": 3000,
+          "honestyEvents": [],
+          "reflection": null,
+          "goalsAdvanced": []
+        },
+        {
+          "sessionNumber": 12,
+          "startedAt": 1767656400000,
+          "endedAt": 1767659400000,
+          "habitId": "h12",
+          "mode": "planned",
+          "plannedTarget": 3000,
+          "creditedSeconds": 3000,
+          "honestyEvents": [],
+          "reflection": null,
+          "goalsAdvanced": []
+        },
+        {
+          "sessionNumber": 13,
+          "startedAt": 1767661200000,
+          "endedAt": 1767664200000,
+          "habitId": "h1",
+          "mode": "planned",
+          "plannedTarget": 3000,
+          "creditedSeconds": 3000,
+          "honestyEvents": [],
+          "reflection": null,
+          "goalsAdvanced": []
+        },
+        {
+          "sessionNumber": 14,
+          "startedAt": 1767666000000,
+          "endedAt": 1767669000000,
+          "habitId": "h2",
+          "mode": "planned",
+          "plannedTarget": 3000,
+          "creditedSeconds": 3000,
+          "honestyEvents": [],
+          "reflection": null,
+          "goalsAdvanced": []
+        },
+        {
+          "sessionNumber": 15,
+          "startedAt": 1767670800000,
+          "endedAt": 1767673800000,
+          "habitId": "h6",
+          "mode": "planned",
+          "plannedTarget": 3000,
+          "creditedSeconds": 3000,
+          "honestyEvents": [],
+          "reflection": null,
+          "goalsAdvanced": []
+        },
+        {
+          "sessionNumber": 16,
+          "startedAt": 1767675600000,
+          "endedAt": 1767678600000,
+          "habitId": "h12",
+          "mode": "planned",
+          "plannedTarget": 3000,
+          "creditedSeconds": 3000,
+          "honestyEvents": [],
+          "reflection": null,
+          "goalsAdvanced": []
+        },
+        {
+          "sessionNumber": 17,
+          "startedAt": 1767680400000,
+          "endedAt": 1767683400000,
+          "habitId": "h1",
+          "mode": "planned",
+          "plannedTarget": 3000,
+          "creditedSeconds": 3000,
+          "honestyEvents": [],
+          "reflection": null,
+          "goalsAdvanced": []
+        },
+        {
+          "sessionNumber": 18,
+          "startedAt": 1767685200000,
+          "endedAt": 1767688200000,
+          "habitId": "h2",
+          "mode": "planned",
+          "plannedTarget": 3000,
+          "creditedSeconds": 3000,
+          "honestyEvents": [],
+          "reflection": null,
+          "goalsAdvanced": []
+        },
+        {
+          "sessionNumber": 19,
+          "startedAt": 1767690000000,
+          "endedAt": 1767693000000,
+          "habitId": "h6",
+          "mode": "planned",
+          "plannedTarget": 3000,
+          "creditedSeconds": 3000,
+          "honestyEvents": [],
+          "reflection": null,
+          "goalsAdvanced": []
+        },
+        {
+          "sessionNumber": 20,
+          "startedAt": 1767694800000,
+          "endedAt": 1767697800000,
+          "habitId": "h12",
+          "mode": "planned",
+          "plannedTarget": 3000,
+          "creditedSeconds": 3000,
+          "honestyEvents": [],
+          "reflection": null,
+          "goalsAdvanced": []
+        },
+        {
+          "sessionNumber": 21,
+          "startedAt": 1767699600000,
+          "endedAt": 1767702600000,
+          "habitId": "h1",
+          "mode": "planned",
+          "plannedTarget": 3000,
+          "creditedSeconds": 3000,
+          "honestyEvents": [],
+          "reflection": null,
+          "goalsAdvanced": []
+        },
+        {
+          "sessionNumber": 22,
+          "startedAt": 1767704400000,
+          "endedAt": 1767707400000,
+          "habitId": "h2",
+          "mode": "planned",
+          "plannedTarget": 3000,
+          "creditedSeconds": 3000,
+          "honestyEvents": [],
+          "reflection": null,
+          "goalsAdvanced": []
+        },
+        {
+          "sessionNumber": 23,
+          "startedAt": 1767709200000,
+          "endedAt": 1767712200000,
+          "habitId": "h6",
+          "mode": "planned",
+          "plannedTarget": 3000,
+          "creditedSeconds": 3000,
+          "honestyEvents": [],
+          "reflection": null,
+          "goalsAdvanced": []
+        },
+        {
+          "sessionNumber": 24,
+          "startedAt": 1767714000000,
+          "endedAt": 1767717000000,
+          "habitId": "h12",
+          "mode": "planned",
+          "plannedTarget": 3000,
+          "creditedSeconds": 3000,
+          "honestyEvents": [],
+          "reflection": null,
+          "goalsAdvanced": []
+        },
+        {
+          "sessionNumber": 25,
+          "startedAt": 1767718800000,
+          "endedAt": 1767721800000,
+          "habitId": "h1",
+          "mode": "planned",
+          "plannedTarget": 3000,
+          "creditedSeconds": 3000,
+          "honestyEvents": [],
+          "reflection": null,
+          "goalsAdvanced": []
+        },
+        {
+          "sessionNumber": 26,
+          "startedAt": 1767723600000,
+          "endedAt": 1767726600000,
+          "habitId": "h2",
+          "mode": "planned",
+          "plannedTarget": 3000,
+          "creditedSeconds": 3000,
+          "honestyEvents": [],
+          "reflection": null,
+          "goalsAdvanced": []
+        },
+        {
+          "sessionNumber": 27,
+          "startedAt": 1767728400000,
+          "endedAt": 1767731400000,
+          "habitId": "h6",
+          "mode": "planned",
+          "plannedTarget": 3000,
+          "creditedSeconds": 3000,
+          "honestyEvents": [],
+          "reflection": null,
+          "goalsAdvanced": []
+        },
+        {
+          "sessionNumber": 28,
+          "startedAt": 1767733200000,
+          "endedAt": 1767736200000,
+          "habitId": "h12",
+          "mode": "planned",
+          "plannedTarget": 3000,
+          "creditedSeconds": 3000,
+          "honestyEvents": [],
+          "reflection": null,
+          "goalsAdvanced": []
+        },
+        {
+          "sessionNumber": 29,
+          "startedAt": 1767738000000,
+          "endedAt": 1767741000000,
+          "habitId": "h1",
+          "mode": "planned",
+          "plannedTarget": 3000,
+          "creditedSeconds": 3000,
+          "honestyEvents": [],
+          "reflection": null,
+          "goalsAdvanced": []
+        },
+        {
+          "sessionNumber": 30,
+          "startedAt": 1767742800000,
+          "endedAt": 1767745800000,
+          "habitId": "h2",
+          "mode": "planned",
+          "plannedTarget": 3000,
+          "creditedSeconds": 3000,
+          "honestyEvents": [],
+          "reflection": null,
+          "goalsAdvanced": []
+        },
+        {
+          "sessionNumber": 31,
+          "startedAt": 1767747600000,
+          "endedAt": 1767750600000,
+          "habitId": "h6",
+          "mode": "planned",
+          "plannedTarget": 3000,
+          "creditedSeconds": 3000,
+          "honestyEvents": [],
+          "reflection": null,
+          "goalsAdvanced": []
+        },
+        {
+          "sessionNumber": 32,
+          "startedAt": 1767752400000,
+          "endedAt": 1767755400000,
+          "habitId": "h12",
+          "mode": "planned",
+          "plannedTarget": 3000,
+          "creditedSeconds": 3000,
+          "honestyEvents": [],
+          "reflection": null,
+          "goalsAdvanced": []
+        },
+        {
+          "sessionNumber": 33,
+          "startedAt": 1767757200000,
+          "endedAt": 1767760200000,
+          "habitId": "h1",
+          "mode": "planned",
+          "plannedTarget": 3000,
+          "creditedSeconds": 3000,
+          "honestyEvents": [],
+          "reflection": null,
+          "goalsAdvanced": []
+        },
+        {
+          "sessionNumber": 34,
+          "startedAt": 1767762000000,
+          "endedAt": 1767765000000,
+          "habitId": "h2",
+          "mode": "planned",
+          "plannedTarget": 3000,
+          "creditedSeconds": 3000,
+          "honestyEvents": [],
+          "reflection": null,
+          "goalsAdvanced": []
+        },
+        {
+          "sessionNumber": 35,
+          "startedAt": 1767766800000,
+          "endedAt": 1767769800000,
+          "habitId": "h6",
+          "mode": "planned",
+          "plannedTarget": 3000,
+          "creditedSeconds": 3000,
+          "honestyEvents": [],
+          "reflection": null,
+          "goalsAdvanced": []
+        },
+        {
+          "sessionNumber": 36,
+          "startedAt": 1767771600000,
+          "endedAt": 1767774600000,
+          "habitId": "h12",
+          "mode": "planned",
+          "plannedTarget": 3000,
+          "creditedSeconds": 3000,
+          "honestyEvents": [],
+          "reflection": null,
+          "goalsAdvanced": []
+        },
+        {
+          "sessionNumber": 37,
+          "startedAt": 1767776400000,
+          "endedAt": 1767779400000,
+          "habitId": "h1",
+          "mode": "planned",
+          "plannedTarget": 3000,
+          "creditedSeconds": 3000,
+          "honestyEvents": [],
+          "reflection": null,
+          "goalsAdvanced": []
+        },
+        {
+          "sessionNumber": 38,
+          "startedAt": 1767781200000,
+          "endedAt": 1767784200000,
+          "habitId": "h2",
+          "mode": "planned",
+          "plannedTarget": 3000,
+          "creditedSeconds": 3000,
+          "honestyEvents": [],
+          "reflection": null,
+          "goalsAdvanced": []
+        },
+        {
+          "sessionNumber": 39,
+          "startedAt": 1767786000000,
+          "endedAt": 1767789000000,
+          "habitId": "h6",
+          "mode": "planned",
+          "plannedTarget": 3000,
+          "creditedSeconds": 3000,
+          "honestyEvents": [],
+          "reflection": null,
+          "goalsAdvanced": []
+        },
+        {
+          "sessionNumber": 40,
+          "startedAt": 1767790800000,
+          "endedAt": 1767793800000,
+          "habitId": "h12",
+          "mode": "planned",
+          "plannedTarget": 3000,
+          "creditedSeconds": 3000,
+          "honestyEvents": [],
+          "reflection": null,
+          "goalsAdvanced": []
+        },
+        {
+          "sessionNumber": 41,
+          "startedAt": 1767795600000,
+          "endedAt": 1767798600000,
+          "habitId": "h1",
+          "mode": "planned",
+          "plannedTarget": 3000,
+          "creditedSeconds": 3000,
+          "honestyEvents": [],
+          "reflection": null,
+          "goalsAdvanced": []
+        },
+        {
+          "sessionNumber": 42,
+          "startedAt": 1767800400000,
+          "endedAt": 1767803400000,
+          "habitId": "h2",
+          "mode": "planned",
+          "plannedTarget": 3000,
+          "creditedSeconds": 3000,
+          "honestyEvents": [],
+          "reflection": null,
+          "goalsAdvanced": []
+        },
+        {
+          "sessionNumber": 43,
+          "startedAt": 1767805200000,
+          "endedAt": 1767808200000,
+          "habitId": "h6",
+          "mode": "planned",
+          "plannedTarget": 3000,
+          "creditedSeconds": 3000,
+          "honestyEvents": [],
+          "reflection": null,
+          "goalsAdvanced": []
+        },
+        {
+          "sessionNumber": 44,
+          "startedAt": 1767810000000,
+          "endedAt": 1767813000000,
+          "habitId": "h12",
+          "mode": "planned",
+          "plannedTarget": 3000,
+          "creditedSeconds": 3000,
+          "honestyEvents": [],
+          "reflection": null,
+          "goalsAdvanced": []
+        },
+        {
+          "sessionNumber": 45,
+          "startedAt": 1767814800000,
+          "endedAt": 1767817800000,
+          "habitId": "h1",
+          "mode": "planned",
+          "plannedTarget": 3000,
+          "creditedSeconds": 3000,
+          "honestyEvents": [],
+          "reflection": null,
+          "goalsAdvanced": []
+        },
+        {
+          "sessionNumber": 46,
+          "startedAt": 1767819600000,
+          "endedAt": 1767822600000,
+          "habitId": "h2",
+          "mode": "planned",
+          "plannedTarget": 3000,
+          "creditedSeconds": 3000,
+          "honestyEvents": [],
+          "reflection": null,
+          "goalsAdvanced": []
+        },
+        {
+          "sessionNumber": 47,
+          "startedAt": 1767824400000,
+          "endedAt": 1767827400000,
+          "habitId": "h6",
+          "mode": "planned",
+          "plannedTarget": 3000,
+          "creditedSeconds": 3000,
+          "honestyEvents": [],
+          "reflection": null,
+          "goalsAdvanced": []
+        },
+        {
+          "sessionNumber": 48,
+          "startedAt": 1767829200000,
+          "endedAt": 1767832200000,
+          "habitId": "h12",
+          "mode": "planned",
+          "plannedTarget": 3000,
+          "creditedSeconds": 3000,
+          "honestyEvents": [],
+          "reflection": null,
+          "goalsAdvanced": []
+        },
+        {
+          "sessionNumber": 49,
+          "startedAt": 1767834000000,
+          "endedAt": 1767837000000,
+          "habitId": "h1",
+          "mode": "planned",
+          "plannedTarget": 3000,
+          "creditedSeconds": 3000,
+          "honestyEvents": [],
+          "reflection": null,
+          "goalsAdvanced": []
+        },
+        {
+          "sessionNumber": 50,
+          "startedAt": 1767838800000,
+          "endedAt": 1767841800000,
+          "habitId": "h2",
+          "mode": "planned",
+          "plannedTarget": 3000,
+          "creditedSeconds": 3000,
+          "honestyEvents": [],
+          "reflection": null,
+          "goalsAdvanced": []
+        },
+        {
+          "sessionNumber": 51,
+          "startedAt": 1767843600000,
+          "endedAt": 1767846600000,
+          "habitId": "h6",
+          "mode": "planned",
+          "plannedTarget": 3000,
+          "creditedSeconds": 3000,
+          "honestyEvents": [],
+          "reflection": null,
+          "goalsAdvanced": []
+        },
+        {
+          "sessionNumber": 52,
+          "startedAt": 1767848400000,
+          "endedAt": 1767851400000,
+          "habitId": "h12",
+          "mode": "planned",
+          "plannedTarget": 3000,
+          "creditedSeconds": 3000,
+          "honestyEvents": [],
+          "reflection": null,
+          "goalsAdvanced": []
+        },
+        {
+          "sessionNumber": 53,
+          "startedAt": 1767853200000,
+          "endedAt": 1767856200000,
+          "habitId": "h1",
+          "mode": "planned",
+          "plannedTarget": 3000,
+          "creditedSeconds": 3000,
+          "honestyEvents": [],
+          "reflection": null,
+          "goalsAdvanced": []
+        },
+        {
+          "sessionNumber": 54,
+          "startedAt": 1767858000000,
+          "endedAt": 1767861000000,
+          "habitId": "h2",
+          "mode": "planned",
+          "plannedTarget": 3000,
+          "creditedSeconds": 3000,
+          "honestyEvents": [],
+          "reflection": null,
+          "goalsAdvanced": []
+        },
+        {
+          "sessionNumber": 55,
+          "startedAt": 1767862800000,
+          "endedAt": 1767865800000,
+          "habitId": "h6",
+          "mode": "planned",
+          "plannedTarget": 3000,
+          "creditedSeconds": 3000,
+          "honestyEvents": [],
+          "reflection": null,
+          "goalsAdvanced": []
+        },
+        {
+          "sessionNumber": 56,
+          "startedAt": 1767867600000,
+          "endedAt": 1767870600000,
+          "habitId": "h12",
+          "mode": "planned",
+          "plannedTarget": 3000,
+          "creditedSeconds": 3000,
+          "honestyEvents": [],
+          "reflection": null,
+          "goalsAdvanced": []
+        },
+        {
+          "sessionNumber": 57,
+          "startedAt": 1767872400000,
+          "endedAt": 1767875400000,
+          "habitId": "h1",
+          "mode": "planned",
+          "plannedTarget": 3000,
+          "creditedSeconds": 3000,
+          "honestyEvents": [],
+          "reflection": null,
+          "goalsAdvanced": []
+        },
+        {
+          "sessionNumber": 58,
+          "startedAt": 1767877200000,
+          "endedAt": 1767880200000,
+          "habitId": "h2",
+          "mode": "planned",
+          "plannedTarget": 3000,
+          "creditedSeconds": 3000,
+          "honestyEvents": [],
+          "reflection": null,
+          "goalsAdvanced": []
+        },
+        {
+          "sessionNumber": 59,
+          "startedAt": 1767882000000,
+          "endedAt": 1767885000000,
+          "habitId": "h6",
+          "mode": "planned",
+          "plannedTarget": 3000,
+          "creditedSeconds": 3000,
+          "honestyEvents": [],
+          "reflection": null,
+          "goalsAdvanced": []
+        },
+        {
+          "sessionNumber": 60,
+          "startedAt": 1767886800000,
+          "endedAt": 1767889800000,
+          "habitId": "h12",
+          "mode": "planned",
+          "plannedTarget": 3000,
+          "creditedSeconds": 3000,
+          "honestyEvents": [],
+          "reflection": null,
+          "goalsAdvanced": []
+        },
+        {
+          "sessionNumber": 61,
+          "startedAt": 1767891600000,
+          "endedAt": 1767894600000,
+          "habitId": "h1",
+          "mode": "planned",
+          "plannedTarget": 3000,
+          "creditedSeconds": 3000,
+          "honestyEvents": [],
+          "reflection": null,
+          "goalsAdvanced": []
+        },
+        {
+          "sessionNumber": 62,
+          "startedAt": 1767896400000,
+          "endedAt": 1767899400000,
+          "habitId": "h2",
+          "mode": "planned",
+          "plannedTarget": 3000,
+          "creditedSeconds": 3000,
+          "honestyEvents": [],
+          "reflection": null,
+          "goalsAdvanced": []
+        },
+        {
+          "sessionNumber": 63,
+          "startedAt": 1767901200000,
+          "endedAt": 1767904200000,
+          "habitId": "h6",
+          "mode": "planned",
+          "plannedTarget": 3000,
+          "creditedSeconds": 3000,
+          "honestyEvents": [],
+          "reflection": null,
+          "goalsAdvanced": []
+        },
+        {
+          "sessionNumber": 64,
+          "startedAt": 1767906000000,
+          "endedAt": 1767909000000,
+          "habitId": "h12",
+          "mode": "planned",
+          "plannedTarget": 3000,
+          "creditedSeconds": 3000,
+          "honestyEvents": [],
+          "reflection": null,
+          "goalsAdvanced": []
+        },
+        {
+          "sessionNumber": 65,
+          "startedAt": 1767910800000,
+          "endedAt": 1767913800000,
+          "habitId": "h1",
+          "mode": "planned",
+          "plannedTarget": 3000,
+          "creditedSeconds": 3000,
+          "honestyEvents": [],
+          "reflection": null,
+          "goalsAdvanced": []
+        },
+        {
+          "sessionNumber": 66,
+          "startedAt": 1767915600000,
+          "endedAt": 1767918600000,
+          "habitId": "h2",
+          "mode": "planned",
+          "plannedTarget": 3000,
+          "creditedSeconds": 3000,
+          "honestyEvents": [],
+          "reflection": null,
+          "goalsAdvanced": []
+        },
+        {
+          "sessionNumber": 67,
+          "startedAt": 1767920400000,
+          "endedAt": 1767923400000,
+          "habitId": "h6",
+          "mode": "planned",
+          "plannedTarget": 3000,
+          "creditedSeconds": 3000,
+          "honestyEvents": [],
+          "reflection": null,
+          "goalsAdvanced": []
+        },
+        {
+          "sessionNumber": 68,
+          "startedAt": 1767925200000,
+          "endedAt": 1767928200000,
+          "habitId": "h12",
+          "mode": "planned",
+          "plannedTarget": 3000,
+          "creditedSeconds": 3000,
+          "honestyEvents": [],
+          "reflection": null,
+          "goalsAdvanced": []
+        }
+      ],
+      "notes": [],
+      "intentions": [],
+      "classCredit": {
+        "engineer": 57000,
+        "producer": 54000,
+        "mixer": 45000,
+        "roadie": 48000
+      },
+      "sessionIndex": 68,
+      "sessionsCompleted": 68,
+      "nextId": 73
+    },
+    "game": {
+      "nous": "0",
+      "eraNous": "0",
+      "arete": "2",
+      "prestiges": 7,
+      "mode": "upgrade",
+      "session": null,
+      "summary": {
+        "sessionNumber": 68,
+        "seconds": 3000,
+        "nous": "22686748.092218865",
+        "habitClass": "mixer",
+        "classSeconds": 3000,
+        "levelBefore": 5,
+        "levelAfter": 6,
+        "breather": 600,
+        "plannedTarget": 3000,
+        "honestyEvents": [],
+        "reflection": null,
+        "seen": true,
+        "walls": [
+          {
+            "cell": {
+              "q": -3,
+              "r": 1
+            },
+            "lost": "7239349.62102212",
+            "conquered": false,
+            "fought": true
+          }
+        ]
+      },
+      "breather": {
+        "banked": null,
+        "running": null,
+        "result": null
+      },
+      "encyclopedia": {
+        "revealed": [
+          "sine",
+          "triangle",
+          "walls",
+          "cables",
+          "pressure",
+          "classes",
+          "breather",
+          "resonance",
+          "charge",
+          "arms",
+          "square",
+          "effects",
+          "prestige",
+          "saw",
+          "formant",
+          "release",
+          "noise"
+        ],
+        "seen": []
+      },
+      "openClasses": [
+        "engineer",
+        "producer",
+        "roadie",
+        "mixer"
+      ],
+      "legacyLine": null,
+      "board": {
+        "open": [
+          {
+            "q": 0,
+            "r": 0
+          },
+          {
+            "q": 1,
+            "r": 0
+          },
+          {
+            "q": 0,
+            "r": 1
+          },
+          {
+            "q": 1,
+            "r": -1
+          },
+          {
+            "q": -1,
+            "r": 1
+          },
+          {
+            "q": 0,
+            "r": -1
+          },
+          {
+            "q": 0,
+            "r": -2
+          },
+          {
+            "q": -2,
+            "r": 1
+          },
+          {
+            "q": -1,
+            "r": -2
+          },
+          {
+            "q": 1,
+            "r": -2
+          },
+          {
+            "q": 2,
+            "r": -1
+          },
+          {
+            "q": 3,
+            "r": -2
+          },
+          {
+            "q": 3,
+            "r": -1
+          },
+          {
+            "q": 2,
+            "r": -3
+          },
+          {
+            "q": -2,
+            "r": -1
+          },
+          {
+            "q": 0,
+            "r": -3
+          }
+        ],
+        "arc": "demo",
+        "placements": [
+          {
+            "cell": {
+              "q": -1,
+              "r": -2
+            },
+            "module": "maul",
+            "facing": 0
+          },
+          {
+            "cell": {
+              "q": 1,
+              "r": -2
+            },
+            "module": "flywheel",
+            "facing": 4
+          },
+          {
+            "cell": {
+              "q": 0,
+              "r": -1
+            },
+            "module": "reverb"
+          },
+          {
+            "cell": {
+              "q": 0,
+              "r": 0
+            },
+            "module": "flywheel",
+            "facing": 5
+          },
+          {
+            "cell": {
+              "q": 1,
+              "r": -1
+            },
+            "module": "flywheel",
+            "facing": 0
+          },
+          {
+            "cell": {
+              "q": 0,
+              "r": -2
+            },
+            "module": "blade",
+            "facing": 5
+          },
+          {
+            "cell": {
+              "q": 1,
+              "r": 0
+            },
+            "module": "flywheel",
+            "facing": 0
+          },
+          {
+            "cell": {
+              "q": 0,
+              "r": 1
+            },
+            "module": "reverb"
+          },
+          {
+            "cell": {
+              "q": -1,
+              "r": 1
+            },
+            "module": "sine"
+          },
+          {
+            "cell": {
+              "q": 2,
+              "r": -1
+            },
+            "module": "sine"
+          },
+          {
+            "cell": {
+              "q": 3,
+              "r": -2
+            },
+            "module": "sine"
+          },
+          {
+            "cell": {
+              "q": 3,
+              "r": -1
+            },
+            "module": "triangle"
+          },
+          {
+            "cell": {
+              "q": -2,
+              "r": -1
+            },
+            "module": "sine"
+          },
+          {
+            "cell": {
+              "q": 2,
+              "r": -3
+            },
+            "module": "filter",
+            "facing": 2
+          },
+          {
+            "cell": {
+              "q": -2,
+              "r": 1
+            },
+            "module": "filter",
+            "facing": 5
+          }
+        ],
+        "cables": [
+          {
+            "type": "patch",
+            "source": {
+              "q": 1,
+              "r": -1
+            },
+            "target": {
+              "q": 0,
+              "r": -2
+            }
+          },
+          {
+            "type": "patch",
+            "source": {
+              "q": 1,
+              "r": 0
+            },
+            "target": {
+              "q": 0,
+              "r": -2
+            }
+          }
+        ],
+        "walls": [
+          {
+            "cell": {
+              "q": -3,
+              "r": 1
+            },
+            "hp": "11314933.57620046"
+          }
+        ]
+      },
+      "console": {
+        "channels": {},
+        "buses": {},
+        "master": {
+          "channelTaper": 4,
+          "busTaper": 4,
+          "drive": 3
+        },
+        "shown": {
+          "console": true,
+          "buses": true
+        },
+        "autoBuy": true
+      }
+    }
+  }
+}

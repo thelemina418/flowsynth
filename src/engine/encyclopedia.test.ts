@@ -112,6 +112,27 @@ describe("Encyclopedia reveals", () => {
     expect(ids(s)).toContain("release");
   });
 
+  it("Drone and Pad arrive with Engineer Lv 8 and Lv 9, each with its breather-only pattern (issue #94)", () => {
+    const s = fresh();
+    giveOscillators(s, { arrive: ["drone"] });
+    expect(applyIn(s, { type: "selectHabit", id: null }).ok).toBe(true);
+    expect(ids(s)).toContain("drone");
+    expect(ids(s)).not.toContain("pad");
+    giveOscillators(s, { arrive: ["pad"] });
+    expect(applyIn(s, { type: "selectHabit", id: null }).ok).toBe(true);
+    const entry = (id: string) => entriesOf(s).find((e) => e.id === id)!;
+    expect(entry("drone")).toEqual({
+      id: "drone",
+      title: "Drone",
+      lines: ["Flow · 1 ν/s", "Breather · 4 ν/s", "Pattern · breather oscillators on two opposite sides · in breathers only", "R · 5", "Engineer Lv 8"],
+    });
+    expect(entry("pad")).toEqual({
+      id: "pad",
+      title: "Pad",
+      lines: ["Flow · 0 ν/s", "Breather · 8 ν/s", "Pattern · breather oscillators on 3 or more of its 6 neighbours · in breathers only", "R · 6 · one instance at most", "Engineer Lv 9"],
+    });
+  });
+
   it("Formant and Noise arrive with Engineer Lv 7 and Lv 8, each with its pattern (issue #75)", () => {
     const s = fresh();
     giveOscillators(s, { arrive: ["formant"] });
@@ -188,12 +209,34 @@ describe("Encyclopedia reveals", () => {
     ]);
   });
 
+  it("Walls gains its Only Pulse damage and Only in breathers lines once Record lights ring 4 (issue #99)", () => {
+    const lines = ["Only Pulse damage · only a Pulse's strike damages it", "Only in breathers · it takes damage only in a breather, and regenerates always"];
+    const s = fresh();
+    s.game.board.arc = "demo";
+    for (const line of lines) expect(entriesOf(s).find((e) => e.id === "walls")!.lines).not.toContain(line);
+    s.game.board.arc = "record";
+    const walls = entriesOf(s).find((e) => e.id === "walls")!.lines;
+    for (const line of lines) expect(walls).toContain(line);
+  });
+
+  it("Walls gains its One source counts and Pressure reaches 2 lines once Record lights ring 4 (issue #100)", () => {
+    const lines = ["One source counts · each second it takes only its largest single source of damage", "Pressure reaches 2 · its pressure also lands two cells off, in a straight line"];
+    const s = fresh();
+    s.game.board.arc = "demo";
+    for (const line of lines) expect(entriesOf(s).find((e) => e.id === "walls")!.lines).not.toContain(line);
+    s.game.board.arc = "record";
+    const walls = entriesOf(s).find((e) => e.id === "walls")!.lines;
+    for (const line of lines) expect(walls).toContain(line);
+  });
+
   it("Walls gains its Twinned line once Demo lights ring 3 (issue #85)", () => {
     const line = "Twinned · two touching walls share one HP pool and fall together";
     const s = fresh();
     expect(entriesOf(s).find((e) => e.id === "walls")!.lines).not.toContain(line);
     s.game.board.arc = "demo";
     expect(entriesOf(s).find((e) => e.id === "walls")!.lines.at(-1)).toBe(line);
+    s.game.board.arc = "record";
+    expect(entriesOf(s).find((e) => e.id === "walls")!.lines).toContain(line);
   });
 
   it("Walls gains its No cables line once Demo lights ring 3 (issue #84)", () => {

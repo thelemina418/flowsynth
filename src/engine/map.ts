@@ -31,9 +31,9 @@ const KINDS: Record<WallKind, WallKindStats> = {
   schist: { name: "Schist", hp: "3e6", regen: "15", pressure: 0.12 },
   gneiss: { name: "Gneiss", hp: "3e7", regen: "500", pressure: 0.15 },
   obsidian: { name: "Obsidian", hp: "2.2e7", regen: "2e5", pressure: 0.2 },
-  granite: { name: "Granite", hp: "1e11", regen: "3e6", pressure: 0.25 },
-  quartz: { name: "Quartz", hp: "1e13", regen: "2e8", pressure: 0.3 },
-  corundum: { name: "Corundum", hp: "1e16", regen: "1e11", pressure: 0.4 },
+  granite: { name: "Granite", hp: "1e18", regen: "1e13", pressure: 0.25 },
+  quartz: { name: "Quartz", hp: "1e150", regen: "1e145", pressure: 0.3 },
+  corundum: { name: "Corundum", hp: "1e280", regen: "1e275", pressure: 0.4 },
 };
 
 // A modifier (GLOSSARY: Modifier): a wall's authored rule that changes how
@@ -44,8 +44,13 @@ const KINDS: Record<WallKind, WallKindStats> = {
 // neither an Arm nor a cable leg from a bordering modulator (issue #83).
 // `noCables`: no cable leg ends on it or beside it (issue #84).
 // `twinned`: it shares one HP pool with the touching wall carrying it too
-// (issue #85).
-export type Modifier = "pressureDouble" | "armOnly" | "regenX4" | "noDamageBeside" | "noCables" | "twinned";
+// (issue #85). `onlyPulse`: only a Pulse's strike damages it; a Patch into
+// it is allowed but deals nothing (spec 08, issue #99). `breatherOnly`: it
+// takes damage only during a breather, and regenerates always (#99).
+// `oneSource`: each second only its largest single damage source counts
+// (issue #100). `pressureReach`: its pressure also lands on the modules two
+// cells away in a straight line through a bordering cell (#100).
+export type Modifier = "pressureDouble" | "armOnly" | "regenX4" | "noDamageBeside" | "noCables" | "twinned" | "onlyPulse" | "breatherOnly" | "oneSource" | "pressureReach";
 
 interface ModifierSpec {
   name: string;
@@ -62,15 +67,35 @@ interface ModifierSpec {
   // True when the wall shares one HP pool with the touching wall that
   // carries the same modifier. False when absent.
   pooled?: boolean;
+  // False when a delivery that isn't an Arm's (a cable leg, a copy) deals
+  // the wall nothing. True when absent.
+  delivered?: boolean;
+  // The one kind of strike that damages the wall, by the walls it aims at
+  // (`bordering`: the Pulse's). Any strike when absent.
+  strikes?: "faced" | "bordering";
+  // False when the wall takes damage only in a breather. True when absent.
+  flow?: boolean;
+  // True when only the wall's largest single damage source counts (one
+  // Arm's strike, one cable leg, one copy). False when absent: every
+  // source sums.
+  oneSource?: boolean;
+  // How far, in cells along a straight line, its pressure lands: 2 also
+  // presses the modules two cells off through each bordering cell. 1 when
+  // absent.
+  pressureReach?: number;
 }
 
 const MODIFIER_SPECS: Record<Modifier, ModifierSpec> = {
   pressureDouble: { name: "Pressure ×2", pressure: 2 },
-  armOnly: { name: "Only Arm damage" },
+  armOnly: { name: "Only Arm damage", delivered: false },
   regenX4: { name: "Regen ×4", regen: 4 },
   noDamageBeside: { name: "No damage from beside it", besideDeals: false },
   noCables: { name: "No cables", cableEndsBeside: false },
   twinned: { name: "Twinned", pooled: true },
+  onlyPulse: { name: "Only Pulse damage", delivered: false, strikes: "bordering" },
+  breatherOnly: { name: "Only in breathers", flow: false },
+  oneSource: { name: "One source counts", oneSource: true },
+  pressureReach: { name: "Pressure reaches 2", pressureReach: 2 },
 };
 
 export const MODIFIERS = Object.keys(MODIFIER_SPECS) as readonly Modifier[];
@@ -101,6 +126,36 @@ export function besideDeals(wall: AuthoredWall): boolean {
 // cable rules read this, never a modifier name.
 export function cableEndsBeside(wall: AuthoredWall): boolean {
   return wall.modifier === null || (MODIFIER_SPECS[wall.modifier].cableEndsBeside ?? true);
+}
+
+// Whether a delivery that isn't an Arm's (a cable leg, a Delay's copy)
+// damages the wall at all. The rates read this, never a modifier name.
+export function deliveredDeals(wall: AuthoredWall): boolean {
+  return wall.modifier === null || (MODIFIER_SPECS[wall.modifier].delivered ?? true);
+}
+
+// Whether a strike aimed at `walls` (the faced wall, or every bordering
+// one) may damage the wall. The rates read this from the Strike row.
+export function strikeDeals(wall: AuthoredWall, walls: "faced" | "bordering"): boolean {
+  const only = wall.modifier === null ? undefined : MODIFIER_SPECS[wall.modifier].strikes;
+  return only === undefined || only === walls;
+}
+
+// Whether the wall takes damage in flow, or only in a breather.
+export function flowDeals(wall: AuthoredWall): boolean {
+  return wall.modifier === null || (MODIFIER_SPECS[wall.modifier].flow ?? true);
+}
+
+// Whether only the wall's largest single damage source counts (issue
+// #100). The rates read this, never a modifier name.
+export function oneSourceCounts(wall: AuthoredWall): boolean {
+  return wall.modifier !== null && (MODIFIER_SPECS[wall.modifier].oneSource ?? false);
+}
+
+// How many cells along a straight line the wall's pressure reaches: 1
+// (its bordering cells), or 2 (issue #100).
+export function pressureReachOf(wall: AuthoredWall): number {
+  return wall.modifier === null ? 1 : (MODIFIER_SPECS[wall.modifier].pressureReach ?? 1);
 }
 
 // The touching wall that shares this wall's HP pool (issue #85), or null
@@ -187,30 +242,31 @@ const MAP: Record<string, Entry> = {
   "-3,3": ["obsidian", null, null],
   "-3,2": ["gneiss", null, null],
   "-3,1": ["gneiss", "noDamageBeside", null],
-  // Ring 4.
-  "-4,0": ["corundum", null, null],
+  // Ring 4. Its modified walls carry Record's rules (spec 08, issues #99,
+  // #100); ring 5 carries none.
+  "-4,0": ["corundum", "oneSource", null],
   "-3,-1": ["granite", null, null],
-  "-2,-2": ["quartz", "armOnly", null],
-  "-1,-3": ["granite", null, null],
+  "-2,-2": ["quartz", null, null],
+  "-1,-3": ["granite", "pressureReach", null],
   "0,-4": ["corundum", null, null],
   "1,-4": ["granite", null, null],
   "2,-4": ["quartz", null, null],
-  "3,-4": ["granite", "pressureDouble", null],
+  "3,-4": ["granite", null, null],
   "4,-4": ["corundum", null, null],
   "4,-3": ["granite", null, null],
   "4,-2": ["quartz", null, null],
   "4,-1": ["granite", null, null],
   "4,0": ["corundum", null, null],
-  "3,1": ["granite", "pressureDouble", null],
+  "3,1": ["granite", null, null],
   "2,2": ["quartz", null, null],
-  "1,3": ["granite", null, null],
+  "1,3": ["granite", "onlyPulse", null],
   "0,4": ["corundum", null, null],
   "-1,4": ["granite", null, null],
-  "-2,4": ["quartz", "armOnly", null],
+  "-2,4": ["quartz", null, null],
   "-3,4": ["granite", null, null],
   "-4,4": ["corundum", null, null],
   "-4,3": ["granite", null, null],
-  "-4,2": ["quartz", null, null],
+  "-4,2": ["quartz", "breatherOnly", null],
   "-4,1": ["granite", null, null],
   // Ring 5.
   "-5,0": ["corundum", null, null],
@@ -264,12 +320,23 @@ export const SCHIST_CELL: Cell = { q: -2, r: 1 };
 // The wall authored at a cell, or null at an opening cell or beyond the
 // lifetime board. A conquered wall's cell still answers with its wall:
 // whether a cell is a wall now is the board's derived kind.
+// Each cell's is built once and shared (issue #104: the pace runner reads
+// it millions of times); an authored wall is read, never changed.
+const AUTHORED = new Map<string, AuthoredWall | null>();
+
 export function wallAt(cell: Cell): AuthoredWall | null {
-  const entry = MAP[cellKey(cell)];
-  if (!entry) return null;
-  const [kind, modifier, opens] = entry;
-  const stats = KINDS[kind];
-  return { kind, name: stats.name, hp: D(stats.hp), regen: D(stats.regen), pressure: stats.pressure, modifier, opens };
+  const key = cellKey(cell);
+  const known = AUTHORED.get(key);
+  if (known !== undefined) return known;
+  const entry = MAP[key];
+  let wall: AuthoredWall | null = null;
+  if (entry) {
+    const [kind, modifier, opens] = entry;
+    const stats = KINDS[kind];
+    wall = Object.freeze({ kind, name: stats.name, hp: D(stats.hp), regen: D(stats.regen), pressure: stats.pressure, modifier, opens });
+  }
+  AUTHORED.set(key, wall);
+  return wall;
 }
 
 // The wall authored at a cell already known to be a wall's: a fought,

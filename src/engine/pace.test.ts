@@ -1,10 +1,11 @@
 import { describe, expect, it } from "vitest";
 import { applyIn, giveHabit, giveOscillators, giveProducer, openRoadie, ownCells } from "./fixtures";
-import { buyCheapestFader, creditedHoursOf, DEFAULT_TENDING, followGoal, goalWalls, formatPaceReport, placeAllowanceGreedily, prestigeWhenWorthwhile, PROGRESSION_MILESTONES, runPace, type MilestoneProbe, type PaceTurn } from "./pace";
+import { buyCheapestFader, creditedHoursOf, secondsToFall, DEFAULT_TENDING, followGoal, goalWalls, formatPaceReport, placeAllowanceGreedily, prestigeWhenWorthwhile, PROGRESSION_MILESTONES, runPace, type MilestoneProbe, type PaceTurn } from "./pace";
 import { D, gt } from "./num";
 import { wallAt } from "./map";
-import { distance } from "./hex";
+import { cellsWithin, distance } from "./hex";
 import { PRESTIGE_AT } from "./era";
+import { grantsOf } from "./levels";
 import { cloneState, createInitialState } from "./state";
 import { advance } from "./advance";
 import { apply } from "./apply";
@@ -23,7 +24,7 @@ describe("the pace report", () => {
       "class-open:engineer", "class-open:roadie", "class-open:mixer",
       "class-level-5:producer",
       "first-prestige",
-      "arc:demo",
+      "arc:demo", "arc:record", "first-retarget",
       "gate:obsidian", "gate:corundum", "gate:master",
     ]));
     for (const m of report.milestones) {
@@ -107,17 +108,19 @@ describe("the counting probes (spec 07 addendum, issue #80)", () => {
   });
 });
 
-describe("the judged window (spec 07 addendum, issue #80)", () => {
+describe("the judged windows (spec 07 addendum, issue #80; spec 08, issue #104)", () => {
   const probes: MilestoneProbe[] = [
     { id: "a", label: "A", target: "0.5h", reached: (s) => creditedHoursOf(s) >= 0.5 },
-    { id: "open", label: "Opens", target: "1h", reached: (s) => creditedHoursOf(s) >= 1, closesStretch: false, window: "opens" },
+    { id: "open", label: "Opens", target: "1h", reached: (s) => creditedHoursOf(s) >= 1, closesStretch: false, window: { demo: "opens" } },
     { id: "b", label: "B", target: "3.5h", reached: (s) => creditedHoursOf(s) >= 3.5 },
-    { id: "close", label: "Closes", target: "5h", reached: (s) => creditedHoursOf(s) >= 5, window: "closes" },
+    { id: "close", label: "Closes", target: "5h", reached: (s) => creditedHoursOf(s) >= 5, window: { demo: "closes", record: "opens" } },
+    { id: "c", label: "C", target: "5.5h", reached: (s) => creditedHoursOf(s) >= 5.5 },
+    { id: "end", label: "Ends", target: "8h", reached: (s) => creditedHoursOf(s) >= 8, window: { record: "closes" } },
   ];
 
   it("runs from the probe that opens it to the one that closes it, and holds the stretches inside it", () => {
     const report = runPace({ creditedHours: 6, milestones: probes });
-    expect(report.window).toEqual({
+    expect(report.windows.demo).toEqual({
       fromLabel: "Opens", toLabel: "Closes",
       fromHours: expect.closeTo(1), toHours: expect.closeTo(5),
       dryStretches: [{ fromHours: expect.closeTo(1), toHours: expect.closeTo(3.5) }],
@@ -126,18 +129,34 @@ describe("the judged window (spec 07 addendum, issue #80)", () => {
     expect(report.dryStretches[0]).toEqual({ fromHours: expect.closeTo(0.5), toHours: expect.closeTo(3.5) });
   });
 
+  it("a probe can close one window and open the next", () => {
+    const report = runPace({ creditedHours: 9, milestones: probes });
+    expect(report.windows.record).toEqual({
+      fromLabel: "Closes", toLabel: "Ends",
+      fromHours: expect.closeTo(5), toHours: expect.closeTo(8),
+      dryStretches: [{ fromHours: expect.closeTo(5.5), toHours: expect.closeTo(8) }],
+    });
+  });
+
   it("is labelled in the printed report", () => {
-    const text = formatPaceReport(runPace({ creditedHours: 6, milestones: probes }));
-    expect(text).toContain("Judged window: Opens at 1.0h to Closes at 5.0h\nDRY 1.0h–3.5h: 2.5h with no new milestone\n");
+    const text = formatPaceReport(runPace({ creditedHours: 9, milestones: probes }));
+    expect(text).toContain("Judged window (Demo): Opens at 1.0h to Closes at 5.0h\nDRY 1.0h–3.5h: 2.5h with no new milestone\n");
+    expect(text).toContain("Judged window (Record): Closes at 5.0h to Ends at 8.0h\nDRY 5.5h–8.0h: 2.5h with no new milestone\n");
   });
 
   it("runs to the end of the run while its closing probe is unreached, and is absent before it opens", () => {
-    expect(runPace({ creditedHours: 4, milestones: probes }).window).toMatchObject({ toLabel: "the end of the run", toHours: expect.closeTo(25 / 6) });
-    expect(runPace({ creditedHours: 0.5, milestones: probes }).window).toBeNull();
+    expect(runPace({ creditedHours: 4, milestones: probes }).windows.demo).toMatchObject({ toLabel: "the end of the run", toHours: expect.closeTo(25 / 6) });
+    const early = runPace({ creditedHours: 0.5, milestones: probes });
+    expect(early.windows.demo).toBeUndefined();
+    expect(early.windows.record).toBeUndefined();
   });
 
-  it("is the first prestige to the first Obsidian", () => {
-    expect(PROGRESSION_MILESTONES.filter((p) => p.window).map((p) => [p.id, p.window])).toEqual([["first-prestige", "opens"], ["gate:obsidian", "closes"]]);
+  it("Demo's is the first prestige to the first Obsidian, Record's the first Obsidian to the first Corundum", () => {
+    expect(PROGRESSION_MILESTONES.filter((p) => p.window).map((p) => [p.id, p.window])).toEqual([
+      ["first-prestige", { demo: "opens" }],
+      ["gate:obsidian", { demo: "closes", record: "opens" }],
+      ["gate:corundum", { record: "closes" }],
+    ]);
   });
 });
 
@@ -678,6 +697,66 @@ describe("the Demo Goal's walls", () => {
   });
 });
 
+// Record (spec chunk 08, issue #92): the report gains `Record begins`, and
+// the Goal-following player fights ring 4's kinds in turn, Prestige or not.
+describe("the Record probe and Goal walls", () => {
+  const probe = (id: string) => PROGRESSION_MILESTONES.find((p) => p.id === id)!;
+
+  it("print Record begins against the first Obsidian", () => {
+    expect(probe("arc:record").label).toBe("Record begins");
+    expect(probe("arc:record").target).toBe("the first Obsidian, 55–60h");
+    const start = createInitialState();
+    start.game.board.arc = "demo";
+    expect(probe("arc:record").reached!(start)).toBe(false);
+    start.game.board.arc = "record";
+    expect(probe("arc:record").reached!(start)).toBe(true);
+  });
+
+  it("report each Record type's arrival and first placement, the Sync's included (issue #104)", () => {
+    for (const type of ["drone", "pad", "supersaw", "sequencer", "lance", "chorus", "sync"]) {
+      expect(probe(`arrives:${type}`), type).toBeDefined();
+    }
+    for (const type of ["drone", "pad", "supersaw", "sequencer", "lance", "chorus", "unison", "clock", "ram", "looper", "sync"]) {
+      expect(probe(`placed:${type}`), type).toBeDefined();
+    }
+    expect(probe("arrives:sync").target).toBe("Producer Lv 8 (23h on the class)");
+    expect(probe("placed:sync").label).toBe("Sync first placed");
+    expect(probe("placed:sync").target).toBe("after Producer Lv 8 (23h on the class)");
+    expect(probe("placed:ram").target).toBe("after the burst");
+    // Only the Demo kit is the answer before the Obsidian.
+    expect(probe("placed:maul").target).toMatch(/before the Obsidian$/);
+    const start = createInitialState();
+    start.game.board.cables = [{ type: "sync", source: { q: 1, r: -1 }, target: { q: 0, r: 1 } }];
+    expect(probe("placed:sync").reached!(start)).toBe(true);
+  });
+
+  it("print the first retarget when an Arm strikes a wall it doesn't face (issue #101)", () => {
+    const s = createInitialState();
+    expect(probe("first-retarget").label).toBe("First retarget");
+    expect(probe("first-retarget").reached!(s)).toBe(false);
+    s.game.rates.arms = [{ cell: { q: 1, r: -1 }, role: "strike", module: "blade", facing: 3, chargeReceived: D(1), struck: [], damage: D(0), halves: false, stops: false, aimed: 2, retargeted: true }];
+    expect(probe("first-retarget").reached!(s)).toBe(true);
+  });
+
+  it("name the nearest standing Granite, then Quartz, then Corundum; a Prestige Goal leaves the fight on", () => {
+    const start = createInitialState();
+    // The Obsidian (0,3) and the cells to it owned, as Record begins.
+    ownCells(start, [{ q: 0, r: 1 }, { q: 0, r: 2 }, { q: 0, r: 3 }]);
+    start.game.board.arc = "record";
+    // The Granites (1,3) and (−1,4) border (0,3); the plain one first,
+    // ahead of `Only Pulse damage` on (1,3) (issue #99).
+    expect(goalWalls(start)).toEqual([{ q: -1, r: 4 }, { q: 1, r: 3 }]);
+    start.game.eraNous = D(PRESTIGE_AT);
+    expect(goalWalls(start)).toEqual([{ q: -1, r: 4 }, { q: 1, r: 3 }]);
+    ownCells(start, [{ q: 1, r: 3 }]);
+    expect(goalWalls(start)!.every((c) => wallAt(c)!.kind === "quartz")).toBe(true);
+    ownCells(start, [{ q: -2, r: -2 }]);
+    expect(goalWalls(start)).toEqual([{ q: 0, r: 4 }]);
+    ownCells(start, [{ q: 0, r: 4 }]);
+    expect(goalWalls(start)).toBeNull();
+  });
+});
+
 describe("the No damage from beside it wall in the Demo fight (issue #83)", () => {
   it("joins the targets after the first Gneiss once an owned cell borders it", () => {
     const start = createInitialState();
@@ -900,4 +979,110 @@ describe("closing the cross-category patterns", () => {
     const formants = turn.state.game.rates.oscillators.filter((o) => o.module === "formant");
     expect(formants.some((o) => o.instances.length > 0)).toBe(true);
   });
+});
+
+// The Record kit in the greedy placement (spec chunk 08, issue #104).
+describe("placing the Record kit", () => {
+  it("patches a Sync where it closes a pattern and raises ν/s", () => {
+    // Producer Lv 8 brings the Sync; Engineer Lv 1 leaves three
+    // oscillators: a Sine at O, a Triangle NE of it and one across the
+    // empty SW, where the Sine asks for its second.
+    const start = createInitialState();
+    start.records.classCredit.producer = 23 * 3600;
+    start.records.classCredit.engineer = 0.5 * 3600;
+    ownCells(start, cellsWithin(2));
+    const turn = turnOn(start);
+    for (const action of [
+      { type: "placeModule", module: "sine", cell: { q: 0, r: 0 } },
+      { type: "placeModule", module: "triangle", cell: { q: 1, r: -1 } },
+      { type: "placeModule", module: "triangle", cell: { q: -2, r: 2 } },
+    ] as const) expect(turn.apply(action).ok).toBe(true);
+    const before = turn.state.game.rates.total;
+    placeAllowanceGreedily(turn);
+    expect(turn.state.game.board.cables.filter((c) => c.type === "sync")).toEqual([{ type: "sync", source: { q: 0, r: 0 }, target: { q: -2, r: 2 } }]);
+    expect(gt(turn.state.game.rates.total, before)).toBe(true);
+    expect(turn.state.game.rates.oscillators.find((o) => o.module === "sine")!.instances).toHaveLength(1);
+  });
+});
+
+describe("laying out the breather oscillators", () => {
+  // Engineer Lv 8 (the Drone), two Releases on either side of O, and every
+  // oscillator but one already placed off to the side: lone Sines, which
+  // close nothing.
+  function gap(arc: "demo" | "record"): PaceTurn {
+    const start = createInitialState();
+    start.records.classCredit.engineer = 23 * 3600;
+    ownCells(start, cellsWithin(2));
+    start.game.board.arc = arc;
+    start.game.prestiges = 1;
+    const turn = turnOn(start);
+    const cells = [{ q: 1, r: -1 }, { q: -1, r: 1 }];
+    for (const cell of cells) expect(turn.apply({ type: "placeModule", module: "release", cell }).ok).toBe(true);
+    const rest = [{ q: 2, r: 0 }, { q: 1, r: 1 }, { q: 0, r: 2 }, { q: -1, r: 2 }, { q: -2, r: 2 }, { q: -2, r: 1 }, { q: -2, r: 0 }];
+    const allowance = grantsOf(turn.state).allowance.oscillator;
+    for (const cell of rest.slice(0, allowance - 3)) expect(turn.apply({ type: "placeModule", module: "sine", cell }).ok).toBe(true);
+    return turn;
+  }
+  const atO = (turn: PaceTurn) => turn.state.game.board.placements.find((p) => p.cell.q === 0 && p.cell.r === 0)?.module;
+
+  it("in Record, weighs breather ν/s by the breather's share of credited time: a Drone between two Releases", () => {
+    const turn = gap("record");
+    placeAllowanceGreedily(turn);
+    expect(atO(turn)).toBe("drone");
+  });
+
+  it("before Record, reads flow ν/s alone", () => {
+    const turn = gap("demo");
+    placeAllowanceGreedily(turn);
+    expect(atO(turn)).not.toBe("drone");
+  });
+});
+
+// The Record fight (issue #104): the Goal's wall fought with the Arm its
+// modifier asks for.
+describe("fighting a Record wall", () => {
+  // Record begun, every class far up its ladder, and the cells to the
+  // `Only Pulse damage` Granite (1,3) owned: it is the nearest Granite.
+  function toOnlyPulse(): GameState {
+    const start = createInitialState();
+    start.game.openClasses = ["engineer", "producer", "mixer", "roadie"];
+    for (const habitClass of ["engineer", "producer", "mixer", "roadie"] as const) start.records.classCredit[habitClass] = 40 * 3600;
+    ownCells(start, [{ q: 0, r: 1 }, { q: 0, r: 2 }, { q: 1, r: 2 }]);
+    start.game.board.arc = "record";
+    start.game.prestiges = 3;
+    start.game.console.channels.flywheel = 200;
+    start.game.console.channels.pulse = 200;
+    return start;
+  }
+
+  // The `Only in breathers` Quartz (−4,2): flow regenerates it whole, so
+  // it falls only where one breather (10 minutes of a 50-minute session)
+  // takes it from full. Its time reads as credited time, the breather's
+  // seconds × 5.
+  function breatherWall(full: number, breatherDamage: number): GameState {
+    const s = createInitialState();
+    const cell = { q: -4, r: 2 };
+    s.game.rates.walls = [{ cell, damage: D(0), regen: D(2e8), net: D(-2e8), full: D(full), pressure: 0.3, pressed: 0, filtered: false, breatherDamage: D(breatherDamage) }];
+    return s;
+  }
+
+  it("weighs an Only in breathers wall by its fall in one breather", () => {
+    const target = [{ q: -4, r: 2 }];
+    // 2 × 3e8 − 2e8 = 4e8 a breather second: 1e10 falls in 25 s.
+    expect(secondsToFall(breatherWall(1e10, 3e8), target)).toBeCloseTo(25 * 5, 6);
+    // 1e13 would take 25 000 s, longer than a breather.
+    expect(secondsToFall(breatherWall(1e13, 3e8), target)).toBe(Infinity);
+    // Outpaced by its regen even in a breather.
+    expect(secondsToFall(breatherWall(1e10, 5e7), target)).toBe(Infinity);
+  });
+
+  it("strikes an Only Pulse damage wall with a Pulse", () => {
+    const start = toOnlyPulse();
+    expect(goalWalls(start)).toEqual([{ q: 1, r: 3 }]);
+    const turn = turnOn(start);
+    followGoal(turn);
+    const onIt = turn.state.game.rates.arms.filter((a) => a.role === "strike" && a.struck.some((w) => w.cell.q === 1 && w.cell.r === 3 && gt(w.damage, 0)));
+    expect(onIt.map((a) => a.module)).toContain("pulse");
+    expect(onIt.every((a) => a.module === "pulse")).toBe(true);
+  }, 120_000);
 });
