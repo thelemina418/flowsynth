@@ -64,7 +64,7 @@ An Arm with no facing that deals 3 × the charge it receives to every wall it bo
 _Avoid_: Pulsewell (the modulator), which is a different type
 
 **Maul**:
-An Arm with a facing that strikes the wall it faces for 25 × the charge it receives and, while it deals damage, halves that wall's regen. Several Mauls on one wall halve it once; a Maul dealing nothing halves nothing. It arrives alongside Roadie Lv 6.
+An Arm with a facing that strikes the wall it faces for 25 × the charge it receives and, while it deals damage, halves that wall's regen. Several Mauls on one wall halve it once; a Maul dealing nothing halves nothing. It arrives alongside Roadie Lv 5.
 
 **Cable**:
 A link from one module's output jack to another module within a maximum length. A cable occupies no cell and may not cross another cable. Cable types are Patch, Mult, Inverter and Sync. Cables belong to the Producer class.

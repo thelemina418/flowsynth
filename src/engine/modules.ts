@@ -174,7 +174,7 @@ const MODULES: Record<ModuleType, ModuleSpec> = {
   // The Pulse (Roadie Lv 4, issue #73) has no facing: 3 × charge received
   // to every wall it borders, each. Channel base improvised.
   pulse: { category: "arm", name: "Pulse", base: 0, pattern: null, strike: { perCharge: 3, walls: "bordering" }, channelBase: 20000 },
-  // The Maul (Roadie Lv 6, issue #74) strikes the wall it faces for 25 ×
+  // The Maul (Roadie Lv 5, issues #74, #81) strikes the wall it faces for 25 ×
   // charge received and, while it deals damage, halves that wall's regen.
   // Channel base 6e4 (improvised).
   maul: { category: "arm", name: "Maul", base: 0, pattern: null, strike: { perCharge: 25, walls: "faced", halvesRegen: true }, channelBase: 60000 },

@@ -85,7 +85,7 @@ describe("the counting probes (spec 07 addendum, issue #80)", () => {
       expect(counts(id), id).toBe(true);
     }
     expect(probe("placed:maul")!.label).toBe("Maul first placed");
-    expect(probe("placed:maul")!.target).toBe("after Roadie Lv 6 (12h on the class), before the Obsidian");
+    expect(probe("placed:maul")!.target).toBe("after Roadie Lv 5 (8h on the class), before the Obsidian");
     expect(probe("placed:sine")!.target).toBe("at the start (0h)");
     const start = createInitialState();
     expect(probe("placed:sine")!.reached!(start)).toBe(false);
