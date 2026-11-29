@@ -560,7 +560,7 @@ function cableCandidates(state: GameState): Candidate[] {
   return [
     ...oneLegCables(state).flatMap((cable) =>
       sources.flatMap((source) =>
-        lifetimeCells().map((target): Candidate => [{ type: "patchCable", cable, source, target }]))),
+        patchTargets(state, source, []).map((target): Candidate => [{ type: "patchCable", cable, source, target }]))),
     ...sources.flatMap((source) => multsFrom(state, source, charged.filter((c) => distance(c, source) <= 3))),
   ];
 }
@@ -585,6 +585,16 @@ function syncCandidates(state: GameState): Candidate[] {
     }
   }
   return out;
+}
+
+// The cells a one-leg cable from `source` is worth ending on (issue #104):
+// within a cable's length, those holding a module that takes charge, and
+// the fight's walls. A leg anywhere else changes neither ν/s nor any
+// target's fall, so it never wins a step; trying every cell of the
+// lifetime board made each Record replan tens of seconds long.
+function patchTargets(state: GameState, source: Cell, walls: readonly Cell[]): Cell[] {
+  const charged = state.game.board.placements.filter((p) => takesCharge(p.module)).map((p) => p.cell);
+  return [...charged, ...walls].filter((t, i, all) => distance(source, t) <= 3 && !sameCell(t, source) && all.findIndex((o) => sameCell(o, t)) === i);
 }
 
 // Each arrived modulator on each owned cell, in each of the six facings: a
@@ -967,7 +977,7 @@ function multsFrom(state: GameState, source: Cell, legs: readonly Cell[]): Candi
 function feederCandidates(state: GameState, targets: readonly Cell[]): Candidate[] {
   const board = state.game.board;
   const grants = grantsOf(state);
-  const targetsFrom = (source: Cell) => lifetimeCells().filter((t) => distance(source, t) <= 3 && !sameCell(t, source));
+  const targetsFrom = (source: Cell) => patchTargets(state, source, targets);
   const patches = (source: Cell): Candidate[] =>
     oneLegCables(state).flatMap((cable) => targetsFrom(source).map((target): Candidate => [{ type: "patchCable", cable, source, target }]));
   const out: Candidate[] = [];
@@ -1063,6 +1073,10 @@ export interface PaceScript {
   // The state the player starts from; a fresh start when absent. Tests use
   // it to start from given class credit, say.
   start?: GameState;
+  // The credited hours the start's era began at, when the start is a run
+  // picked up mid-era (a tuning run from a saved Record start, issue
+  // #104); the start's own hours when absent.
+  eraStartHours?: number;
 }
 
 export interface MilestoneRow {
@@ -1172,7 +1186,7 @@ export function runPace(script: PaceScript): PaceReport {
   let state = script.start ?? createInitialState();
   let now = START_EPOCH_MS;
   let breathersTaken = 0;
-  let eraStartHours = creditedHoursOf(state);
+  let eraStartHours = script.eraStartHours ?? creditedHoursOf(state);
   const eras: EraRow[] = [];
   const turn: PaceTurn = {
     get state() {
