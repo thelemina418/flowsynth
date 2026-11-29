@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { advanceIn, applyIn, begin, fresh, giveHabit, openRoadie, ownCells, woundWall } from "./fixtures";
 import { entriesOf, revealEntries } from "./encyclopedia";
+import { wallOf } from "./map";
 import { wallRateAt } from "./rates";
 import { deserialize, serialize } from "./save";
 import type { Cell } from "./hex";
@@ -190,7 +191,7 @@ describe("a retarget reads the wall's modifier", () => {
 
   it("never turns a Blade onto an `Only Pulse damage` wall, even the weakest beside it", () => {
     // The Blade on the ring-3 Gneiss (1,2) faces N onto its Flywheel (1,1).
-    // Beside it: Gneiss (2,1) 3e7, Quartz (2,2) 1e13, the Only-Pulse
+    // Beside it: Gneiss (2,1) 3e7, Quartz (2,2) 1e150, the Only-Pulse
     // Granite (1,3) worn to 1000, Obsidian (0,3) 2.2e7; Flint (0,2) is owned.
     const GRANITE = { q: 1, r: 3 };
     const OBS = { q: 0, r: 3 };
@@ -203,7 +204,8 @@ describe("a retarget reads the wall's modifier", () => {
     expect(a.struck.map((w) => w.cell)).toEqual([OBS]);
     expect(wallRateAt(s.game.rates, GRANITE).damage.toNumber()).toBe(0);
     session(s);
-    expect(hpAt(s, GRANITE)).toBeCloseTo(1000 + 3e6 * 1500, 0);
+    const regen = wallOf(GRANITE).regen.toNumber();
+    expect(hpAt(s, GRANITE) / (1000 + regen * 1500)).toBeCloseTo(1, 9);
   });
 
   it("turns a Blade onto an `Only in breathers` wall, whose damage counts only in a breather", () => {
@@ -212,9 +214,13 @@ describe("a retarget reads the wall's modifier", () => {
     // (−3,1) (`No damage from beside it`), so the Quartz (−4,2) is the
     // only wall it can damage.
     const QUARTZ = { q: -4, r: 2 };
-    const REGEN = 2e8;
-    const WOUNDED = 1e12;
+    // The Quartz's numbers as tuned (issue #104), and a Blade channel
+    // that brings its strike up to their scale (14/s × 1.1^3475).
+    const REGEN = wallOf(QUARTZ).regen.toNumber();
+    const WOUNDED = 1e149;
+    const near = (actual: number, expected: number) => expect(actual / expected).toBeCloseTo(1, 9);
     const s = armed();
+    s.game.console.channels.blade = 3475;
     ownCells(s, [{ q: -2, r: 2 }, { q: -3, r: 2 }, { q: -2, r: 1 }, { q: -3, r: 3 }, { q: -4, r: 3 }]);
     woundWall(s, QUARTZ, WOUNDED);
     arm(s, "blade", { q: -3, r: 2 }, 1, { q: -2, r: 2 });
@@ -225,15 +231,16 @@ describe("a retarget reads the wall's modifier", () => {
     expect(strike).toBeGreaterThan(0);
     const rate = wallRateAt(s.game.rates, QUARTZ);
     expect(rate.damage.toNumber()).toBe(0);
-    expect(rate.breatherDamage!.toNumber()).toBeCloseTo(strike, 9);
+    near(rate.breatherDamage!.toNumber(), strike);
     // Flow: it only heals.
     session(s);
-    expect(hpAt(s, QUARTZ)).toBeCloseTo(WOUNDED + REGEN * 1500, 0);
+    near(hpAt(s, QUARTZ), WOUNDED + REGEN * 1500);
     // A breather: the retargeted strike lands, at 2×.
     expect(armAt(s, { q: -3, r: 2 }).struck.map((w) => w.cell)).toEqual([QUARTZ]);
     const before = hpAt(s, QUARTZ);
     must(s, { type: "takeBreather", now: 0 });
     advanceIn(s, 3600, "breather");
-    expect(hpAt(s, QUARTZ)).toBeCloseTo(before + REGEN * 300 - 2 * strike * 300, 0);
+    near(hpAt(s, QUARTZ), before + REGEN * 300 - 2 * strike * 300);
+    expect(hpAt(s, QUARTZ)).toBeLessThan(before);
   });
 });
