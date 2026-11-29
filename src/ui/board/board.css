@@ -284,6 +284,16 @@
 
 /* A Filter's facing at the wall it faces (issue #70): the shared edge,
    solid in the Effect hue. Static, so reduced motion needs nothing. */
+/* A Lance's struck walls (issue #97), only while it is inspected. */
+.struck-mark {
+  fill: none;
+  stroke: var(--hue-arm);
+  stroke-width: 1.6;
+  stroke-opacity: 0.9;
+  stroke-linejoin: round;
+  pointer-events: none;
+}
+
 .filter-mark {
   fill: none;
   stroke: var(--hue-effect);

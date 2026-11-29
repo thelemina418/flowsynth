@@ -2,7 +2,7 @@ import { cellKind, wallHp } from "../../engine/board";
 import { FACING_NAMES, ring, sameCell, type Cell, type Facing } from "../../engine/hex";
 import { className } from "../../engine/habits";
 import { modifierName, twinOf, wallOf } from "../../engine/map";
-import { categoryName, categoryOf, moduleName, reachOf, takesCharge } from "../../engine/modules";
+import { categoryName, categoryOf, moduleName, reachOf, strikeOf, takesCharge } from "../../engine/modules";
 import { cableFrom, moduleAt } from "../../engine/placement";
 import { D, eq, fmtHp, fmtPercent, fmtRate, gt, mul } from "../../engine/num";
 import { cableName, legCharges, legCount, legDamage, legShare } from "../../engine/cables";
@@ -128,9 +128,11 @@ function armLines(a: ArmRate): DetailLine[] {
     return [{ text: nameLine(a.module) }, { text: `Cancels pressure on ${modules(a.shields)}`, effect: true }];
   }
   // One wall by name, several by count (the Pulse, issue #73), with the
-  // damage each takes.
+  // damage each takes. A Lance's walls, faced then behind, read by name
+  // (issue #97).
   const [first] = a.struck;
-  const target = a.struck.length === 1 ? wallOf(first!.cell).name : `${a.struck.length} walls`;
+  const named = a.struck.length === 1 || strikeOf(a.module).pierce === true;
+  const target = named ? a.struck.map((w) => wallOf(w.cell).name).join(", ") : `${a.struck.length} walls`;
   // A dealing Maul names the regen it halves (issue #74).
   const halves = a.halves ? " · regen ÷2" : "";
   const effect = first ? `${moduleName(a.module)} · ${fmtRate(first.damage)}/s → ${target}${halves}` : NO_WALL;

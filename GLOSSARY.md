@@ -70,6 +70,9 @@ _Avoid_: Pulsewell (the modulator), which is a different type
 **Maul**:
 An Arm with a facing that strikes the wall it faces for 25 × the charge it receives and, while it deals damage, halves that wall's regen. Several Mauls on one wall halve it once; a Maul dealing nothing halves nothing. It arrives alongside Roadie Lv 5.
 
+**Lance**:
+An Arm with a facing that strikes the wall it faces for 8 × the charge it receives and, when the cell directly behind that wall in the same line is also a wall, strikes that one for the same. Each struck wall takes its own modifier's rule. It arrives alongside Roadie Lv 9.
+
 **Cable**:
 A link from one module's output jack to another module within a maximum length. A cable occupies no cell and may not cross another cable. Cable types are Patch, Mult, Inverter and Sync. Cables belong to the Producer class.
 _Avoid_: Wire, spacer, conduit, connector, link
