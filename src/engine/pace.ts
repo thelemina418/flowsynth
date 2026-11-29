@@ -135,6 +135,9 @@ const MODIFIED = MODIFIERS.map((m) => ({
   reached: modifiedConquered(m),
 }));
 
+// Whether any Arm strikes a wall other than the one it faces (issue #101).
+const retargeting = (s: GameState) => s.game.rates.arms.some((a) => a.role === "strike" && a.retargeted);
+
 // The era's end: the prestige count (spec chunk 06, issue #64).
 const prestigedAtLeast = (count: number) => (s: GameState) => s.game.prestiges >= count;
 
@@ -161,6 +164,9 @@ export const PROGRESSION_MILESTONES: MilestoneProbe[] = [
   { id: "gate:obsidian", label: "Obsidian conquered (Demo gate)", target: "55–60h", reached: kindConquered("obsidian"), window: "closes" },
   // Record begins at the first Obsidian (spec chunk 08, issue #92).
   { id: "arc:record", label: "Record begins", target: "the first Obsidian, 55–60h", reached: recordBegun, closesStretch: false },
+  // Arms retarget from Record on (issue #101): an Arm strikes a wall it
+  // doesn't face. Not a placement, so it closes no stretch.
+  { id: "first-retarget", label: "First retarget", target: "after Record begins, 55–60h on", reached: retargeting, closesStretch: false },
   { id: "gate:corundum", label: "Corundum conquered (Record gate)", target: "140h" },
   { id: "gate:master", label: "Master finished (Encore opens)", target: "250h" },
 ];

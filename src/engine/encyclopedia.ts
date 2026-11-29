@@ -2,6 +2,7 @@ import type { ActionResult } from "./actions";
 import { prestigeIsGoal } from "./goal";
 import { grantsOf } from "./levels";
 import { cellKind } from "./board";
+import { recordBegun } from "./era";
 import { lifetimeCells } from "./hex";
 import { modifierName, wallAt, type Modifier } from "./map";
 import { gt } from "./num";
@@ -172,6 +173,8 @@ export const ENTRIES: readonly AuthoredEntry[] = [
       { text: "Pulse · 3 × charge received to every bordering wall", when: arrived("pulse") },
       { text: "Maul · 25 × charge received to the wall it faces · halves its regen", when: arrived("maul") },
       { text: "Lance · 8 × charge received to the wall it faces and the wall behind it", when: arrived("lance") },
+      // From Record on, Arms retarget (issue #101).
+      { text: "Facing nothing · strikes the weakest wall beside it", when: recordBegun },
     ],
     revealed: (s) => s.game.openClasses.includes("roadie"),
   },
