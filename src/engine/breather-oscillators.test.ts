@@ -84,6 +84,22 @@ describe("the Drone", () => {
   });
 });
 
+describe("beside a Chorus (issue #98)", () => {
+  it("a Drone counts the Chorus's cell as a Drone, a breather oscillator", () => {
+    const s = fresh();
+    s.records.classCredit.engineer = 23 * 3600;
+    s.records.classCredit.mixer = 23 * 3600;
+    s.game.openClasses.push("mixer");
+    ownCells(s, AROUND);
+    for (const [module, cell] of [["drone", CENTRE], ["release", SIDE[0]!], ["chorus", SIDE[3]!]] as const) {
+      const placed = applyIn(s, { type: "placeModule", module, cell });
+      if (!placed.ok) throw new Error(placed.reason);
+    }
+    expect(at(s, CENTRE).resonance.toNumber()).toBe(1);
+    expect(at(s, CENTRE).breatherResonance.toNumber()).toBe(6);
+  });
+});
+
 describe("the Pad", () => {
   it("resonates only with 3 or more breather-oscillator sides, and only in breathers", () => {
     const two = layout("pad", { 0: "release", 2: "release", 4: "sine", 5: "sine" });

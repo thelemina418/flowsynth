@@ -424,11 +424,11 @@ function readNested(records: Record<string, unknown>, game: Record<string, unkno
   // The allowance and arrived types are derived from class credit (issue
   // #38): a saved `allowance`, `arrived`, `cableAllowance` or
   // `arrivedCables` is ignored.
-  const { cableAllowance, arrivedCables, arrived } = grantsOf({ records: { ...fresh.records, classCredit }, game: { ...fresh.game, openClasses } });
+  const { cableAllowance, syncAllowance, arrivedCables, arrived } = grantsOf({ records: { ...fresh.records, classCredit }, game: { ...fresh.game, openClasses } });
   // An Effect whose type hasn't arrived (Mixer isn't open) returns to
   // unplaced, as a live placement would refuse it (issue #68).
   board.placements = board.placements.filter((p) => !isEffect(p.module) || arrived.includes(p.module));
-  board.cables = readCables(isRecord(game.board) ? game.board.cables : undefined, { board, cableAllowance, arrivedCables });
+  board.cables = readCables(isRecord(game.board) ? game.board.cables : undefined, { board, cableAllowance, syncAllowance, arrivedCables });
   const console = readConsole(game.console);
   const nous = readLostable(game.nous);
   const state: GameState = {

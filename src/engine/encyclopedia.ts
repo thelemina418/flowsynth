@@ -127,6 +127,13 @@ export const ENTRIES: readonly AuthoredEntry[] = [
     ],
     revealed: (s) => s.game.rates.oscillators.some((o) => gt(o.chargeReceived, 0)),
   },
+  // The Producer's third type (issue #96).
+  {
+    id: "sequencer",
+    title: "Sequencer",
+    lines: ["Output · 4 charge/s", "Line · every cell down its facing, stopping at the first wall", "Producer Lv 9"],
+    revealed: arrived("sequencer"),
+  },
   {
     id: "cables",
     title: "Cables",
@@ -134,6 +141,7 @@ export const ENTRIES: readonly AuthoredEntry[] = [
       "Patch · a modulator's whole output to one target, in place of its reach",
       { text: "Mult · 0.6 × output on each of two legs, for one cable", when: cableArrived("mult") },
       { text: "Inverter · 5 × output as damage to one wall, in place of its reach", when: cableArrived("inverter") },
+      { text: "Sync · joins two oscillators · the far one counts as the source's neighbour, for its pattern alone · its own allowance", when: cableArrived("sync") },
       "Length · 3 at most",
       "Cables never cross",
       "Allowance · Producer levels",
@@ -176,6 +184,7 @@ export const ENTRIES: readonly AuthoredEntry[] = [
       { text: "Striker · 6 × charge as damage · bordering modulators feed it", when: arrived("striker") },
       { text: "Pulse · 3 × charge received to every bordering wall", when: arrived("pulse") },
       { text: "Maul · 25 × charge received to the wall it faces · halves its regen", when: arrived("maul") },
+      { text: "Lance · 8 × charge received to the wall it faces and the wall behind it", when: arrived("lance") },
     ],
     revealed: (s) => s.game.openClasses.includes("roadie"),
   },
@@ -191,6 +200,7 @@ export const ENTRIES: readonly AuthoredEntry[] = [
       "Lifts never stack · a module takes its strongest",
       { text: "Delay · copies the modulator behind it 2 cells ahead", when: arrived("delay") },
       { text: "Filter · the wall it faces presses on nothing", when: arrived("filter") },
+      { text: "Chorus · each oscillator beside it counts it as one of its own type", when: arrived("chorus") },
     ],
     revealed: (s) => s.game.openClasses.includes("mixer"),
   },

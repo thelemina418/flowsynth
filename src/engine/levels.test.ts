@@ -32,6 +32,7 @@ describe("class levels", () => {
     expect(grantsOf(s)).toEqual({
       allowance: { oscillator: 2, modulator: 1, arm: 0, effect: 0 },
       cableAllowance: 1,
+      syncAllowance: 0,
       arrived: ["sine", "triangle", "flywheel"],
       arrivedCables: ["patch"],
     });

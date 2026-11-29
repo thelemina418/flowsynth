@@ -111,11 +111,15 @@ export function giveOscillators(state: GameState, grant: { allowance?: number; a
 // Modulator and cable allowance and arrived modulators beyond the
 // opening: Producer credit at the lowest level that grants them. Producer
 // credit also raises a Flywheel's output (0.1 charge/s per hour).
-export function giveProducer(state: GameState, grant: { modulators?: number; cables?: number; arrive?: ModuleType[] }): void {
+export function giveProducer(state: GameState, grant: { modulators?: number; cables?: number; syncs?: number; arrive?: ModuleType[] }): void {
   creditUntil(
     state,
     "producer",
-    (g) => g.allowance.modulator >= (grant.modulators ?? 0) && g.cableAllowance >= (grant.cables ?? 0) && (grant.arrive ?? []).every((m) => g.arrived.includes(m)),
+    (g) =>
+      g.allowance.modulator >= (grant.modulators ?? 0) &&
+      g.cableAllowance >= (grant.cables ?? 0) &&
+      g.syncAllowance >= (grant.syncs ?? 0) &&
+      (grant.arrive ?? []).every((m) => g.arrived.includes(m)),
   );
 }
 

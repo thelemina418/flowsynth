@@ -1,7 +1,9 @@
-import { corners, DIRECTIONS, cellKey, toPixel, addCell, type Cell, type Point } from "../../engine/hex";
+import { corners, DIRECTIONS, cellKey, sameCell, toPixel, addCell, type Cell, type Point } from "../../engine/hex";
+import { joinsOscillators } from "../../engine/cables";
+import { cordPath } from "./Cords";
 import { patternOf } from "../../engine/modules";
 import { round } from "./svg";
-import type { BoardRates } from "../../engine/types";
+import type { Board, BoardRates } from "../../engine/types";
 
 // The resonance outlines (spec chunk 02, issue #26): for each satisfied
 // instance, the oscillator's cell and its partner cells share one thin
@@ -9,6 +11,10 @@ import type { BoardRates } from "../../engine/types";
 // that cover the same cells draw one outline, since they would coincide.
 // In flow the outline carries data-pulse and pulses slowly; the stylesheet
 // holds it still under prefers-reduced-motion. No number is drawn.
+//
+// An instance closed through a Sync (issue #93) has a far partner apart
+// from the rest: its outline runs along the Sync's cord, joining the two
+// loops, so the reason it resonates is drawn.
 // A breather-only pattern's instances (issue #94) draw, and pulse, only
 // in a breather; the shell draws no board then (the player steps away),
 // so on today's screens they stay hidden: calm by default.
@@ -16,18 +22,26 @@ import type { BoardRates } from "../../engine/types";
 interface Outline {
   members: Cell[];
   key: string;
+  // The Syncs the instance went through, each from its source to its far end.
+  cords: { source: Cell; target: Cell }[];
 }
 
 // The satisfied instances' member sets, one per distinct set of cells, in
-// placement order. Outside a breather, breather-only instances are left out.
-export function outlinesOf(rates: BoardRates, breather = false): Outline[] {
+// placement order. With the board, each names the Syncs it went through.
+// Outside a breather, breather-only instances are left out.
+export function outlinesOf(rates: BoardRates, board?: Board, breather = false): Outline[] {
   const seen = new Map<string, Outline>();
   for (const oscillator of rates.oscillators) {
     if (!breather && patternOf(oscillator.module)?.when === "breather") continue;
     for (const instance of oscillator.instances) {
       const members = [oscillator.cell, ...instance.partners.map((p) => p.cell)];
       const key = members.map(cellKey).sort().join(" ");
-      if (!seen.has(key)) seen.set(key, { members, key });
+      const vias = instance.partners.flatMap((p) => (p.via ? [p.via] : [])).filter((via, i, all) => all.findIndex((other) => sameCell(other, via)) === i);
+      const cords = vias.flatMap((via) => {
+        const cable = board?.cables.find((c) => joinsOscillators(c.type) && sameCell(c.source, via));
+        return cable ? [{ source: cable.source, target: cable.target }] : [];
+      });
+      if (!seen.has(key)) seen.set(key, { members, key, cords });
     }
   }
   return [...seen.values()];
@@ -68,17 +82,18 @@ export function outlinePath(members: Cell[], size: number): string {
   return loops.join(" ");
 }
 
-export function Resonances({ rates, flowing, breather = false, size }: { rates: BoardRates; flowing: boolean; breather?: boolean; size: number }) {
+export function Resonances({ rates, board, flowing, breather = false, size }: { rates: BoardRates; board: Board; flowing: boolean; breather?: boolean; size: number }) {
   return (
     <g class="resonances" aria-hidden="true">
-      {outlinesOf(rates, breather).map(({ members, key }) => (
+      {outlinesOf(rates, board, breather).map(({ members, key, cords }) => (
         <path
           key={key}
           class="resonance"
           data-category="oscillator"
           data-members={key}
+          data-via={cords.length > 0 ? cords.map((cord) => cellKey(cord.source)).join(" ") : undefined}
           data-pulse={flowing || breather ? "" : undefined}
-          d={outlinePath(members, size)}
+          d={[outlinePath(members, size), ...cords.map((cord) => cordPath(cord.source, cord.target, size))].join(" ")}
         />
       ))}
     </g>
