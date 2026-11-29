@@ -2,7 +2,7 @@ import { cellKind, wallHp } from "../../engine/board";
 import { FACING_NAMES, ring, sameCell, type Cell, type Facing } from "../../engine/hex";
 import { className } from "../../engine/habits";
 import { modifierName, twinOf, wallOf } from "../../engine/map";
-import { categoryName, categoryOf, moduleName, takesCharge } from "../../engine/modules";
+import { categoryName, categoryOf, moduleName, reachOf, takesCharge } from "../../engine/modules";
 import { cableFrom, moduleAt } from "../../engine/placement";
 import { D, eq, fmtHp, fmtPercent, fmtRate, gt, mul } from "../../engine/num";
 import { cableName, legCharges, legCount, legDamage, legShare } from "../../engine/cables";
@@ -109,6 +109,11 @@ function modulatorLines(board: Board, m: ModulatorRate): DetailLine[] {
     return [name, { text: `${fmtRate(m.output)} charge/s · patched → ${targetName(cell, holds)}`, effect: true }];
   }
   const charged = m.deliveries.flatMap((d) => (takesCharge(d.holds) ? [moduleName(d.holds)] : []));
+  if (reachOf(m.module).line) {
+    // A line reach (the Sequencer, issue #96) counts what it charges.
+    const count = charged.length === 0 ? "nothing" : `${charged.length}`;
+    return [name, { text: `${moduleName(m.module)} · ${fmtRate(m.output)} charge/s → ${count} in line`, effect: true }];
+  }
   const reach = charged.length === 0 ? "no module in reach" : `reach → ${charged.join(", ")}`;
   return [name, { text: `${fmtRate(m.output)} charge/s · ${reach}`, effect: true }];
 }

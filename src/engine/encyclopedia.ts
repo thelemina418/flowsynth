@@ -114,6 +114,13 @@ export const ENTRIES: readonly AuthoredEntry[] = [
     ],
     revealed: (s) => s.game.rates.oscillators.some((o) => gt(o.chargeReceived, 0)),
   },
+  // The Producer's third type (issue #96).
+  {
+    id: "sequencer",
+    title: "Sequencer",
+    lines: ["Output · 4 charge/s", "Line · every cell down its facing, stopping at the first wall", "Producer Lv 9"],
+    revealed: arrived("sequencer"),
+  },
   {
     id: "cables",
     title: "Cables",

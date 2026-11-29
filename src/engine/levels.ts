@@ -91,8 +91,8 @@ const LADDERS: Record<HabitClass, Ladder> = {
     after: (level) => ((level - 2) % 2 === 0 ? MODULATOR : CABLE),
     // The Inverter arrives with Lv 5's cable (issue #72; Lv 7's until the
     // chunk 07 review moved it inside Demo), the Mult with Lv 6's Modulator
-    // (issue #71).
-    alongside: { 5: [{ kind: "cableType", cable: "inverter" }], 6: [{ kind: "cableType", cable: "mult" }] },
+    // (issue #71), the Sequencer with Lv 9's cable (issue #96).
+    alongside: { 5: [{ kind: "cableType", cable: "inverter" }], 6: [{ kind: "cableType", cable: "mult" }], 9: [{ kind: "type", module: "sequencer" }] },
   },
   // Lv 0 the Blade and 1 Arm, Lv 1 +1 Arm, Lv 2 the Guard Plate (issue
   // #54), then +1 Arm each (issue #53). The Striker arrives with Lv 3's

@@ -38,10 +38,21 @@ function modulatorOutput(module: ModulatorType, producerSeconds: number, console
 }
 
 // The cells a placed modulator's reach covers, in reach order: each path
-// turned by the facing (a faced reach) and walked from the modulator.
-function reachCells(placement: Placement): Cell[] {
+// turned by the facing (a faced reach) and walked from the modulator. A
+// line reach (issue #96) walks the facing over open cells, ending on the
+// first wall or before the first dark cell (the arc's edge).
+function reachCells(board: Board, placement: Placement): Cell[] {
   const reach = reachOf(placement.module);
   const turn = reach.faced ? (placement.facing ?? 0) : 0;
+  if (reach.line === "toWall") {
+    const cells: Cell[] = [];
+    for (let cell = addCell(placement.cell, DIRECTIONS[turn]!); ; cell = addCell(cell, DIRECTIONS[turn]!)) {
+      const kind = cellKind(board, cell);
+      if (kind === "dark") return cells;
+      cells.push(cell);
+      if (kind === "wall") return cells;
+    }
+  }
   return reach.paths.map((path) => path.reduce<Cell>((cell, step) => addCell(cell, DIRECTIONS[(step + turn) % 6]!), placement.cell));
 }
 
@@ -286,7 +297,7 @@ export function computeBoardRates(board: Board, producerSeconds: number, console
     // its reach (issue #33): a Patch its whole (lifted) output to one
     // target, a Mult 0.6 × lifted output on each of its two legs (issue #71).
     const cable = cableFrom(board, placement.cell);
-    const cells = cable ? legsOf(cable).map((cell) => ({ q: cell.q, r: cell.r })) : reachCells(placement);
+    const cells = cable ? legsOf(cable).map((cell) => ({ q: cell.q, r: cell.r })) : reachCells(board, placement);
     const each = cable ? mul(output, legShare(cable.type)) : output;
     const deliveries: ChargeDelivery[] = cells.map((cell) => {
       const holds = holdsAt(board, cell);

@@ -18,6 +18,9 @@ const PATHS: Record<ModuleType, string> = {
   flywheel: "M -4 0 A 4 4 0 1 0 4 0 A 4 4 0 1 0 -4 0 M -9 0 L -4 0 M 4 0 L 9 0 M 0 -4 L 0 4",
   // A pulse rising out of a flat line and back (chunk 04 brings it on).
   pulsewell: "M -9 2 L -4 2 L -2 -4 L 2 4 L 4 2 L 9 2",
+  // A step sequencer's row: four steps of differing height down one
+  // line, then an arrow on (issue #96).
+  sequencer: "M -9 4 L -9 -1 L -6 -1 L -6 4 M -4.5 4 L -4.5 -4 L -1.5 -4 L -1.5 4 M 0 4 L 0 1 L 3 1 L 3 4 M 4.5 0 L 9 0 M 6.5 -2.5 L 9 0 L 6.5 2.5",
   // A blade's edge: a hilt, then a wedge tapering to its point (issue #53).
   blade: "M -9 0 L -5 0 M -5 -4 L -5 4 M -5 -2.5 L 9 0 L -5 2.5",
   // A plate's outline: a flat top over a shield's point, with a rib down
