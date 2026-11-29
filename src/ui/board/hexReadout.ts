@@ -141,7 +141,8 @@ function armLines(a: ArmRate): DetailLine[] {
 // echo names its copy and where it lands (issue #69); idle, it names its
 // facing and says it has no modulator behind. A filter names the wall it
 // faces and how many oscillators it relieves, or, facing no wall, its
-// facing and that it does nothing (issue #70).
+// facing and that it does nothing (issue #70). A chorus names how many
+// bordering oscillators close their pattern through it (issue #98).
 function effectLines(e: EffectRate): DetailLine[] {
   switch (e.role) {
     case "field":
@@ -152,6 +153,9 @@ function effectLines(e: EffectRate): DetailLine[] {
     case "filter":
       if (!e.facesWall) return idle(facedName(e.module, e.facing), NO_WALL);
       return [{ text: `${moduleName(e.module)} · ${wallOf(e.faces).name} · ${e.relieved} relieved`, effect: true }];
+    case "chorus":
+      if (e.closes === 0) return idle(nameLine(e.module), "Closes no pattern beside it");
+      return [{ text: `${moduleName(e.module)} · closes ${e.closes} ${e.closes === 1 ? "pattern" : "patterns"}`, effect: true }];
   }
 }
 
@@ -197,7 +201,7 @@ function oscillatorLines(o: OscillatorRate): DetailLine[] {
   } else if (count === 0) {
     lines.push({ text: `Not resonating · ${words.needs}`, effect: true });
   } else {
-    const shapes = [...new Set(o.instances.map((i) => i.partners.map((p) => moduleName(p.module)).sort().join("–")))];
+    const shapes = [...new Set(o.instances.map((i) => i.partners.map((p) => moduleName(p.holds ?? p.module)).sort().join("–")))];
     lines.push({ text: `Resonating ×${count} · ${words.verb} ${shapes.join(", ")}`, effect: true });
   }
   // The legs line: base, then each leg that isn't identity. The charge leg

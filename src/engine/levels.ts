@@ -106,8 +106,14 @@ const LADDERS: Record<HabitClass, Ladder> = {
   },
   // Lv 0 the Reverb and 1 Effect, Lv 1 +1 Effect, Lv 2 the Delay, Lv 3
   // +1, Lv 4 the Filter, then +1 Effect each (issue #68, improvised). The
-  // Delay landed in issue #69 and the Filter in issue #70.
-  mixer: { start: [{ kind: "type", module: "reverb" }, EFFECT], levels: [EFFECT, { kind: "type", module: "delay" }, EFFECT, { kind: "type", module: "filter" }], after: () => EFFECT },
+  // Delay landed in issue #69 and the Filter in issue #70. The Chorus
+  // arrives alongside Lv 8's Effect (issue #98).
+  mixer: {
+    start: [{ kind: "type", module: "reverb" }, EFFECT],
+    levels: [EFFECT, { kind: "type", module: "delay" }, EFFECT, { kind: "type", module: "filter" }],
+    after: () => EFFECT,
+    alongside: { 8: [{ kind: "type", module: "chorus" }] },
+  },
 };
 
 // Everything Lv `level` (≥ 1) grants: its own grant, then what arrives
