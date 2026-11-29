@@ -901,3 +901,26 @@ DRY 36.1h–38.3h: 2.2h with no new milestone
 - **The Pulse is still never placed.** From (2,−1) a Blade facing one twin nets d − 500 (only the other twin's regen counts), and a Pulse nets 2 × 0.3 d with no regen, so the Pulse wins only while d is under about 1 250/s. When the Pulse arrives (22.5 h) the Blade on (2,−1) already deals 1 866/s, rising to about 2 500/s by 27 h. A further point: the rule as written ("only from a wall that took no damage that second") lets any damage at all on the second twin stop its regen, even 1.4/s from a modulator's reach. A low-charge runner test shows exactly that: a Striker on one twin plus a Flywheel reach grazing the other. If the Pulse is meant to be *the* answer, that's a rule question (say, a twin's regen stops only while its damage outpaces it) for the addendum's owner, not a cost to flatten here.
 - **The Obsidian moved earlier again, to 38.3 h** (45.8 h after #84). The pair and (2,−1) give the run three more owned cells by 29 h, which lifts its rates. The Obsidian retune is #86's. The Striker (20.8 h), Maul (35.8 h) and Filter (29.2 h) are placed before it. The Delay, Pulse and Inverter aren't, and `No damage from beside it` is still not reached.
 - Walls here are tuned under chunk 06's current prestige rule.
+
+### Obsidian retune (#86)
+
+- **The numbers.** Obsidian regen goes from 1e4 to 2e5, and its HP stays 2.2e7 (pressure 20%). With the Maul striking it the regen nets at 1e5, still far beyond any Blade layout, so the regen is still what makes it the gate. Recorded in `mechanics-sketch.md`. No cost was flattened and the runner wasn't changed.
+- **Why regen and not HP.** The runner fights only once a layout nets past a target's regen, and once it does, 2.2e7 HP goes in minutes. So the fall moves in steps set by when the era's damage first beats half the regen. Probes (Obsidian regen at 2.2e7 HP, not shipped): 1e4 → 38.3 h; 2e4–8e4 → 48.3 h; 1.2e5 → 55.0 h; **2e5–2.2e5 → 56.7 h**; 2.3e5–3.5e5 → 60.8 h; 4e5 → 61.7 h. HP barely moves it: 1e8 at 1e4 regen → 42.5 h, and 1e8 at 3e5 → 60.8 h, the same as 2.2e7.
+- **The trade-off.** At 2.3e5 and above, `No damage from beside it` falls first, at 57.5 h (the Inverter and the Delay go down at 55.0 h), but the Obsidian then misses its window at 60.8 h. 2e5 keeps the Obsidian at 56.7 h. The Inverter and the Delay are still first placed against (−3,1) at 55.0 h, before the Obsidian, but the Obsidian falls before that wall does.
+- Walls here are tuned under chunk 06's current prestige rule.
+
+#### `npm run pace` after #86
+
+```
+Judged window: First prestige (Sketch gate) at 10.0h to Obsidian conquered (Demo gate) at 56.7h
+DRY 10.8h–20.2h: 9.3h with no new milestone
+DRY 22.5h–29.1h: 6.6h with no new milestone
+DRY 29.2h–31.3h: 2.1h with no new milestone
+DRY 31.3h–35.8h: 4.5h with no new milestone
+DRY 36.7h–40.8h: 4.2h with no new milestone
+DRY 40.8h–48.3h: 7.5h with no new milestone
+DRY 48.3h–55.0h: 6.7h with no new milestone
+```
+
+- The Obsidian falls at **56.7 h**, inside 55–60 h. Before the Obsidian the runner places the Striker (20.8 h), Filter (29.2 h), Maul (35.8 h), Formant (36.7 h), Noise (40.8 h), Mult (48.3 h), and the Delay, Inverter and Square (55.0 h). Conquered first: Twinned (29.1 h), No cables (31.3 h) and Regen ×4 (36.1 h). Never placed: the Pulse (the Twinned rule, #107). Not conquered before the Obsidian: `No damage from beside it`.
+- **Seven stretches over 2 h remain.** 10.8–20.2 h comes before the first Gneiss, where no modifier reaches. In 40.8–48.3 h no layout nets past any target's regen, so the runner fights nothing. New Effects are the addendum's next lever, and that's opened as a grilling ticket (#106). It notes that the Chorus candidate collides with chunk 08's planned Chorus Record type (#90).
