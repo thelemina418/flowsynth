@@ -17,6 +17,10 @@ const BANNED: { word: string; pattern: RegExp }[] = [
     word: stem === "optimiz" ? "optimize" : stem,
     pattern: new RegExp(`\\b${stem}\\w*`, "i"),
   })),
+  // Build vocabulary that must not reach the player (spec 08, issue #92):
+  // the third types are named for what they do, never their rank.
+  { word: "tier", pattern: /\btier\w*/i },
+  { word: "capstone", pattern: /\bcapstone\w*/i },
   { word: "level up", pattern: /\blevel(s|led|ling|ing)?[ -]up\b/i },
   { word: "exclamation marks", pattern: /!/ },
 ];
@@ -85,12 +89,16 @@ describe("UI copy (philosophy.md, Words rule 5)", () => {
       `const c = <p>Ready to go!</p>;`,
       `const d = <p>A quiet line.</p>; // a comment may say unlock`,
       `const e = { "hue-booster": "#1f95b5", label: "Booster" };`,
+      `const f = "A third-tier type";`,
+      `const g = <p>Capstones of the craft</p>;`,
     ].join("\n");
     expect(bannedCopy(sample, "sample.tsx")).toEqual([
       `sample.tsx: unlock in "Unlocked the Sine"`,
       `sample.tsx: level up in "Level up"`,
       `sample.tsx: exclamation marks in "Ready to go!"`,
       `sample.tsx: boost in "Booster"`,
+      `sample.tsx: tier in "A third-tier type"`,
+      `sample.tsx: capstone in "Capstones of the craft"`,
     ]);
   });
 });
