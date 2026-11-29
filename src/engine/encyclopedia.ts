@@ -171,6 +171,8 @@ export const ENTRIES: readonly AuthoredEntry[] = [
       { text: `${modifierName("twinned")} · two touching walls share one HP pool and fall together`, when: sighted("twinned") },
       { text: `${modifierName("onlyPulse")} · only a Pulse's strike damages it`, when: sighted("onlyPulse") },
       { text: `${modifierName("breatherOnly")} · it takes damage only in a breather, and regenerates always`, when: sighted("breatherOnly") },
+      { text: `${modifierName("oneSource")} · each second it takes only its largest single source of damage`, when: sighted("oneSource") },
+      { text: `${modifierName("pressureReach")} · its pressure also lands two cells off, in a straight line`, when: sighted("pressureReach") },
     ],
     revealed: () => true,
   },

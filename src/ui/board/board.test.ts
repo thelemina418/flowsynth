@@ -150,6 +150,8 @@ describe("the board on a fresh start", () => {
     expect(named("Corundum").every((c) => c.textContent === "C")).toBe(true);
     const modified = ring(4).flatMap((c) => [...c.querySelectorAll("[data-modifier]")].map((g) => [c.getAttribute("data-cell"), g.getAttribute("data-modifier")]));
     expect(modified.sort()).toEqual([
+      ["-1,-3", "pressureReach"],
+      ["-4,0", "oneSource"],
       ["-4,2", "breatherOnly"],
       ["1,3", "onlyPulse"],
     ]);
@@ -175,6 +177,28 @@ describe("the board on a fresh start", () => {
       expect(earlier).not.toContain(glyph.getAttribute("d"));
     }
     expect(pulse.getAttribute("d")).not.toBe(breather.getAttribute("d"));
+  });
+
+  it("engraves One source counts and Pressure reaches 2 on their ring-4 walls once Record begins, apart from every other mark (issue #100)", () => {
+    const shell = mountFresh();
+    const s = createInitialState();
+    s.game.board.arc = "demo";
+    act(() => void (shell.state.value = s));
+    expect(host.querySelector('[data-modifier="oneSource"], [data-modifier="pressureReach"]')).toBeNull();
+    const record = createInitialState();
+    record.game.board.arc = "record";
+    act(() => void (shell.state.value = record));
+    const others = ["pressureDouble", "armOnly", "regenX4", "noDamageBeside", "noCables", "twinned", "onlyPulse", "breatherOnly"].map((m) => host.querySelector(`[data-modifier="${m}"]`)!.getAttribute("d"));
+    const one = host.querySelector('[data-modifier="oneSource"]')!;
+    const reach = host.querySelector('[data-modifier="pressureReach"]')!;
+    expect(one.closest("[data-cell]")!.getAttribute("data-cell")).toBe("-4,0");
+    expect(reach.closest("[data-cell]")!.getAttribute("data-cell")).toBe("-1,-3");
+    for (const glyph of [one, reach]) {
+      expect(glyph.getAttribute("class")).toBe("modifier-glyph");
+      expect(glyph.getAttribute("d")).toMatch(/^M /);
+      expect(others).not.toContain(glyph.getAttribute("d"));
+    }
+    expect(one.getAttribute("d")).not.toBe(reach.getAttribute("d"));
   });
 
   it("leaves open and dark cells without detail", () => {

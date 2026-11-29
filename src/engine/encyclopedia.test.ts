@@ -215,7 +215,18 @@ describe("Encyclopedia reveals", () => {
     s.game.board.arc = "demo";
     for (const line of lines) expect(entriesOf(s).find((e) => e.id === "walls")!.lines).not.toContain(line);
     s.game.board.arc = "record";
-    expect(entriesOf(s).find((e) => e.id === "walls")!.lines.slice(-2)).toEqual(lines);
+    const walls = entriesOf(s).find((e) => e.id === "walls")!.lines;
+    for (const line of lines) expect(walls).toContain(line);
+  });
+
+  it("Walls gains its One source counts and Pressure reaches 2 lines once Record lights ring 4 (issue #100)", () => {
+    const lines = ["One source counts · each second it takes only its largest single source of damage", "Pressure reaches 2 · its pressure also lands two cells off, in a straight line"];
+    const s = fresh();
+    s.game.board.arc = "demo";
+    for (const line of lines) expect(entriesOf(s).find((e) => e.id === "walls")!.lines).not.toContain(line);
+    s.game.board.arc = "record";
+    const walls = entriesOf(s).find((e) => e.id === "walls")!.lines;
+    for (const line of lines) expect(walls).toContain(line);
   });
 
   it("Walls gains its Twinned line once Demo lights ring 3 (issue #85)", () => {

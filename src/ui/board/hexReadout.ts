@@ -84,7 +84,10 @@ function wallLines(board: Board, rates: BoardRates, cell: Cell): DetailLine[] {
   // A Filter facing it cancels its pressure on every module (issue #70).
   const on = rate.filtered ? " · filtered" : rate.pressed === 0 ? "" : ` on ${modules(rate.pressed)}`;
   lines.push({ text: `Pressure ${fmtPercent(rate.pressure)}%${on}` });
-  if (gt(rate.damage, 0)) lines.push({ text: `Taking ${fmtRate(rate.damage)}/s`, effect: true });
+  // A `One source counts` wall (issue #100) taking from several sources
+  // says the damage is its largest one's.
+  const among = rate.sources !== undefined && rate.sources > 1 ? ` · largest of ${rate.sources}` : "";
+  if (gt(rate.damage, 0)) lines.push({ text: `Taking ${fmtRate(rate.damage)}/s${among}`, effect: true });
   // A wall that takes damage only in a breather (issue #99) claims none in
   // flow; it reads what a breather deals it, at the breather's 2×.
   if (rate.breatherDamage && gt(rate.breatherDamage, 0)) lines.push({ text: `In breathers · taking ${fmtRate(mul(rate.breatherDamage, BREATHER_DAMAGE))}/s`, effect: true });

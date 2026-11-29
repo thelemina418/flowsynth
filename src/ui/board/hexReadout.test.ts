@@ -195,6 +195,45 @@ describe("the Hex detail readout", () => {
     expect(lines.at(-1)).toEqual({ text: "In breathers · taking 28.0/s", effect: true });
   });
 
+  it("names One source counts on its ring-4 Corundum, and reads the largest source it takes among how many (issue #100)", () => {
+    let s = createInitialState();
+    s.game.board.arc = "record";
+    expect(texts(s, { q: -4, r: 0 })).toEqual(["Corundum · Wall · ring 4", "1e16 / 1e16 HP · regen 1e11/s", "One source counts", "Pressure 40%"]);
+    openRoadie(s);
+    s.records.classCredit.producer = 4 * 3600;
+    // Another Corundum owned (the burst's +1 cable), the Obsidian (−3,0)
+    // beside this one, and the Schist (−2,0) and Quartz (−2,−2) behind.
+    s.game.board.open.push({ q: 4, r: 0 }, { q: -3, r: 0 }, { q: -2, r: 0 }, { q: -2, r: -2 });
+    const steps: Parameters<typeof apply>[1][] = [
+      { type: "placeModule", module: "blade", cell: { q: -3, r: 0 } },
+      ...Array.from({ length: 4 }, () => ({ type: "rotateModule", cell: { q: -3, r: 0 }, turn: "clockwise" }) as const),
+      { type: "placeModule", module: "flywheel", cell: { q: -2, r: 0 } },
+      { type: "patchCable", cable: "patch", source: { q: -2, r: 0 }, target: { q: -3, r: 0 } },
+      { type: "placeModule", module: "flywheel", cell: { q: -2, r: -2 } },
+      { type: "patchCable", cable: "patch", source: { q: -2, r: -2 }, target: { q: -4, r: 0 } },
+    ];
+    for (const step of steps) {
+      const result = apply(s, step);
+      expect(result.ok, result.reason).toBe(true);
+      s = result.state;
+    }
+    // The Blade's 14/s counts; the Patch's 1.4/s doesn't.
+    expect(read(s, { q: -4, r: 0 }).at(-1)).toEqual({ text: "Taking 14.0/s · largest of 2", effect: true });
+  });
+
+  it("names Pressure reaches 2 on its ring-4 Granite, and counts the module two cells off it presses on (issue #100)", () => {
+    let s = createInitialState();
+    s.game.board.arc = "record";
+    // The Flint (−1,−1) and its ring of neighbours owned: only the
+    // Granite's reach, through the Gneiss (−1,−2), presses on it.
+    s.game.board.open.push({ q: -1, r: -1 }, { q: -1, r: -2 }, { q: 0, r: -2 }, { q: 0, r: -1 }, { q: -1, r: 0 }, { q: -2, r: 0 }, { q: -2, r: -1 });
+    for (const p of [...s.game.board.placements]) s = apply(s, { type: "removeModule", cell: p.cell }).state;
+    const result = apply(s, { type: "placeModule", module: "sine", cell: { q: -1, r: -1 } });
+    expect(result.ok, result.reason).toBe(true);
+    s = result.state;
+    expect(texts(s, { q: -1, r: -3 })).toEqual(["Granite · Wall · ring 4", "1e11 / 1e11 HP · regen 3e6/s", "Pressure reaches 2", "Pressure 25% on 1 module"]);
+  });
+
   it("names the class a marked wall opens", () => {
     expect(texts(laid([]), { q: 0, r: -2 })).toEqual(["Flint · Wall · ring 2 · opens Roadie", `60${T}000 / 60${T}000 HP · regen 10.0/s`, "Only Arm damage", "Pressure 10%"]);
     expect(texts(laid([]), { q: -2, r: 1 })).toEqual(["Schist · Wall · ring 2 · opens Mixer", "3e6 / 3e6 HP · regen 15.0/s", "Pressure 12%"]);

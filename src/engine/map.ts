@@ -47,7 +47,10 @@ const KINDS: Record<WallKind, WallKindStats> = {
 // (issue #85). `onlyPulse`: only a Pulse's strike damages it; a Patch into
 // it is allowed but deals nothing (spec 08, issue #99). `breatherOnly`: it
 // takes damage only during a breather, and regenerates always (#99).
-export type Modifier = "pressureDouble" | "armOnly" | "regenX4" | "noDamageBeside" | "noCables" | "twinned" | "onlyPulse" | "breatherOnly";
+// `oneSource`: each second only its largest single damage source counts
+// (issue #100). `pressureReach`: its pressure also lands on the modules two
+// cells away in a straight line through a bordering cell (#100).
+export type Modifier = "pressureDouble" | "armOnly" | "regenX4" | "noDamageBeside" | "noCables" | "twinned" | "onlyPulse" | "breatherOnly" | "oneSource" | "pressureReach";
 
 interface ModifierSpec {
   name: string;
@@ -72,6 +75,14 @@ interface ModifierSpec {
   strikes?: "faced" | "bordering";
   // False when the wall takes damage only in a breather. True when absent.
   flow?: boolean;
+  // True when only the wall's largest single damage source counts (one
+  // Arm's strike, one cable leg, one copy). False when absent: every
+  // source sums.
+  oneSource?: boolean;
+  // How far, in cells along a straight line, its pressure lands: 2 also
+  // presses the modules two cells off through each bordering cell. 1 when
+  // absent.
+  pressureReach?: number;
 }
 
 const MODIFIER_SPECS: Record<Modifier, ModifierSpec> = {
@@ -83,6 +94,8 @@ const MODIFIER_SPECS: Record<Modifier, ModifierSpec> = {
   twinned: { name: "Twinned", pooled: true },
   onlyPulse: { name: "Only Pulse damage", delivered: false, strikes: "bordering" },
   breatherOnly: { name: "Only in breathers", flow: false },
+  oneSource: { name: "One source counts", oneSource: true },
+  pressureReach: { name: "Pressure reaches 2", pressureReach: 2 },
 };
 
 export const MODIFIERS = Object.keys(MODIFIER_SPECS) as readonly Modifier[];
@@ -131,6 +144,18 @@ export function strikeDeals(wall: AuthoredWall, walls: "faced" | "bordering"): b
 // Whether the wall takes damage in flow, or only in a breather.
 export function flowDeals(wall: AuthoredWall): boolean {
   return wall.modifier === null || (MODIFIER_SPECS[wall.modifier].flow ?? true);
+}
+
+// Whether only the wall's largest single damage source counts (issue
+// #100). The rates read this, never a modifier name.
+export function oneSourceCounts(wall: AuthoredWall): boolean {
+  return wall.modifier !== null && (MODIFIER_SPECS[wall.modifier].oneSource ?? false);
+}
+
+// How many cells along a straight line the wall's pressure reaches: 1
+// (its bordering cells), or 2 (issue #100).
+export function pressureReachOf(wall: AuthoredWall): number {
+  return wall.modifier === null ? 1 : (MODIFIER_SPECS[wall.modifier].pressureReach ?? 1);
 }
 
 // The touching wall that shares this wall's HP pool (issue #85), or null
@@ -219,10 +244,10 @@ const MAP: Record<string, Entry> = {
   "-3,1": ["gneiss", "noDamageBeside", null],
   // Ring 4. Its modified walls carry Record's rules (spec 08, issues #99,
   // #100); ring 5 carries none.
-  "-4,0": ["corundum", null, null],
+  "-4,0": ["corundum", "oneSource", null],
   "-3,-1": ["granite", null, null],
   "-2,-2": ["quartz", null, null],
-  "-1,-3": ["granite", null, null],
+  "-1,-3": ["granite", "pressureReach", null],
   "0,-4": ["corundum", null, null],
   "1,-4": ["granite", null, null],
   "2,-4": ["quartz", null, null],
