@@ -121,6 +121,7 @@ const PLACED = [...MODULE_TYPES, ...CABLE_TYPES].map((type) => ({
 const MODIFIER_TARGETS: Record<Modifier, string> = {
   pressureDouble: "the ring-1 Basalt (Sketch, 0–15h)",
   armOnly: "the marked Flint, after Roadie opens (Sketch, 0–15h)",
+  regenX4: "the ring-3 Gneiss (−2,−1), with the Maul, before the Obsidian (Demo)",
 };
 const modifiedConquered = (modifier: Modifier) => (s: GameState) => s.game.board.open.some((cell) => wallAt(cell)?.modifier === modifier);
 
@@ -558,16 +559,32 @@ export function goalWalls(state: GameState): Cell[] | null {
     case "Conquer Gneiss":
       return standingOfKind(state, "gneiss");
     case "Conquer Obsidian":
-      return standingOfKind(state, "obsidian");
+      return afterGneiss(state);
     case PRESTIGE_GOAL:
       // In Demo the era can end while a wall is still to fight: the player
       // keeps fighting the wall the list names next (issue #77), until
       // the first Obsidian leaves the list with nothing to name.
       if (state.game.board.arc !== "demo" || kindConquered("obsidian")(state)) return null;
-      return standingOfKind(state, kindConquered("gneiss")(state) ? "obsidian" : "gneiss");
+      return kindConquered("gneiss")(state) ? afterGneiss(state) : standingOfKind(state, "gneiss");
     default:
       return null;
   }
+}
+
+// The modifiers authored as Demo puzzles (spec 07 addendum): walls the
+// runner fights once the first Gneiss is down, before the Obsidian.
+const DEMO_PUZZLES: readonly Modifier[] = ["regenX4"];
+
+// After the first Gneiss (spec 07 addendum, issue #82): the standing Demo
+// puzzle walls an owned cell borders, then the nearest Obsidians. Every
+// target is weighed, so the soonest to fall is fought.
+function afterGneiss(state: GameState): Cell[] {
+  const board = state.game.board;
+  const puzzles = lifetimeCells().filter((cell) => {
+    const modifier = wallAt(cell)?.modifier;
+    return modifier != null && DEMO_PUZZLES.includes(modifier) && cellKind(board, cell) === "wall" && board.open.some((o) => distance(o, cell) === 1);
+  });
+  return [...puzzles, ...standingOfKind(state, "obsidian")];
 }
 
 // The lit walls of a kind nearest the owned cells (spec chunk 07, issue

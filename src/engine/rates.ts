@@ -3,7 +3,7 @@ import { addCell, cellKey, DIRECTIONS, neighbours, sameCell, type Cell } from ".
 import { add, D, div, gt, ln, min, mul, pow, sub, type Num } from "./num";
 import { armRole, baseRate, breatherBaseRate, effectOf, hasFacing, isArm, isEffect, isModulator, isOscillator, outputOf, patternOf, reachOf, strikeOf, takesCharge } from "./modules";
 import { channelMultiplier, driveMultiplier, emptyConsole, faderMultiplier } from "./console";
-import { wallOf } from "./map";
+import { pressureOf, regenOf, wallOf } from "./map";
 import { legCharges, legDamage, legShare, legsOf } from "./cables";
 import { cableFrom, moduleAt } from "./placement";
 import { instancesOf } from "./resonance";
@@ -55,11 +55,10 @@ function holdsAt(board: Board, cell: Cell): ReachHolds {
 // but never shuts an oscillator off.
 const PRESSURE_CAP = 0.6;
 
-// The pressure one wall exerts on each module bordering it, doubled for
-// `Pressure ×2` (issue #52).
+// The pressure one wall exerts on each module bordering it, its
+// modifier's factor applied (`Pressure ×2`, issue #52).
 function wallPressure(cell: Cell): number {
-  const wall = wallOf(cell);
-  return wall.pressure * (wall.modifier === "pressureDouble" ? 2 : 1);
+  return pressureOf(wallOf(cell));
 }
 
 // A wall's rate at `damage`, read against the oscillators' rates: the one
@@ -74,7 +73,9 @@ function wallRateOf(cell: Cell, damage: Num, oscillators: readonly OscillatorRat
   const around = neighbours(cell);
   const filtered = filteredWalls.has(cellKey(cell));
   const pressed = filtered ? 0 : oscillators.filter((o) => gt(o.pressure, 0) && around.some((n) => sameCell(n, o.cell))).length;
-  const regen = halved ? div(wall.regen, 2) : wall.regen;
+  // Its modifier's factor applies first (`Regen ×4`, issue #82), then a
+  // Maul's halving.
+  const regen = halved ? div(regenOf(wall), 2) : regenOf(wall);
   return { cell, damage, regen, net: sub(damage, regen), full: wall.hp, pressure: wallPressure(cell), pressed, filtered };
 }
 

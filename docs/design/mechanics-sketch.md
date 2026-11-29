@@ -59,6 +59,11 @@ Roadie opens on first contact with Flint, when a conquest makes an open cell bor
 
 An Arm must sit on a cell that borders a wall. If it doesn't, it does nothing and its Hex detail says `No wall in reach`.
 
+### Modified walls (spec 07 addendum, #79)
+
+- **`Regen ×4` (#82)** sits on the ring-3 Gneiss at (−2,−1). Its regen counts four times: 2 000/s, and 1 000/s with a dealing Maul striking it (the factor applies first, then the Maul's halving, once however many Mauls). An unattacked, wounded one heals at 2 000/s too. It borders the ring-2 Flint (−1,−1) and Schist (−2,0), and the Gneiss (−1,−2) the pace runner takes first, so it is in reach the moment the first Gneiss falls. Hex detail: `Gneiss · Wall · ring 3`, `3e7 / 3e7 HP · regen 2 000/s`, `Regen ×4`. Board: a closing loop engraved in the stone's tone. Encyclopedia, Walls: `Regen ×4 · its regen counts four times`, from the first time a wall carrying it is inside the arc (Demo). Modifiers are data (`map.ts`, a regen and a pressure factor per modifier) that the rates and the wall step read.
+- **Ring 5 is plain.** To keep the cap (at most 1 wall in 6, 14 of 87) with the addendum's five new modified walls, every ring-5 modifier was cleared in #82: the Corundums at (−2,−3) and (2,3) (`Pressure ×2`) and (5,−4) and (−5,4) (`Only Arm damage`). The addendum assumed 10 modified walls; the map had 13. Chunk 08 re-authors the late modifiers. Rings 1–3 end at 10 once #83–#85 land, ring 4 keeps its 4.
+
 ## Walls
 
 | Wall | Band | HP | Regen /s | Pressure on bordering modules |

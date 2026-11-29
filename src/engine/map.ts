@@ -1,5 +1,5 @@
 import { cellKey, type Cell } from "./hex";
-import { D, type Num } from "./num";
+import { D, mul, type Num } from "./num";
 import type { HabitClass } from "./types";
 
 // The authored map (spec chunk 05, issue #48): the lifetime board's 91
@@ -37,19 +37,41 @@ const KINDS: Record<WallKind, WallKindStats> = {
 };
 
 // A modifier (GLOSSARY: Modifier): a wall's authored rule that changes how
-// it is fought. `pressureDouble`: the wall's pressure counts twice.
-// `armOnly`: only Blades damage it, and a Patch into it is refused.
-export type Modifier = "pressureDouble" | "armOnly";
+// it is fought, as data the rates read. `pressureDouble`: the wall's
+// pressure counts twice. `armOnly`: only Blades damage it, and a Patch
+// into it is refused. `regenX4`: its regen counts four times (spec 07
+// addendum, issue #82).
+export type Modifier = "pressureDouble" | "armOnly" | "regenX4";
 
-const MODIFIER_NAMES: Record<Modifier, string> = {
-  pressureDouble: "Pressure ×2",
-  armOnly: "Only Arm damage",
+interface ModifierSpec {
+  name: string;
+  // What the wall's kind regen and pressure are multiplied by. 1 when absent.
+  regen?: number;
+  pressure?: number;
+}
+
+const MODIFIER_SPECS: Record<Modifier, ModifierSpec> = {
+  pressureDouble: { name: "Pressure ×2", pressure: 2 },
+  armOnly: { name: "Only Arm damage" },
+  regenX4: { name: "Regen ×4", regen: 4 },
 };
 
-export const MODIFIERS = Object.keys(MODIFIER_NAMES) as readonly Modifier[];
+export const MODIFIERS = Object.keys(MODIFIER_SPECS) as readonly Modifier[];
 
 export function modifierName(modifier: Modifier): string {
-  return MODIFIER_NAMES[modifier];
+  return MODIFIER_SPECS[modifier].name;
+}
+
+// A wall's regen per second: its kind's, times its modifier's factor.
+// Every reader of a wall's regen (the rates, the wall step) reads this.
+export function regenOf(wall: AuthoredWall): Num {
+  return mul(wall.regen, wall.modifier === null ? 1 : (MODIFIER_SPECS[wall.modifier].regen ?? 1));
+}
+
+// The pressure a wall exerts on each bordering module: its kind's, times
+// its modifier's factor.
+export function pressureOf(wall: AuthoredWall): number {
+  return wall.pressure * (wall.modifier === null ? 1 : (MODIFIER_SPECS[wall.modifier].pressure ?? 1));
 }
 
 export interface AuthoredWall {
@@ -58,6 +80,8 @@ export interface AuthoredWall {
   name: string;
   // Full HP.
   hp: Num;
+  // The kind's regen and pressure; `regenOf` and `pressureOf` apply the
+  // modifier.
   regen: Num;
   pressure: number;
   modifier: Modifier | null;
@@ -90,7 +114,7 @@ const MAP: Record<string, Entry> = {
   "-2,1": ["schist", null, "mixer"],
   // Ring 3.
   "-3,0": ["obsidian", null, null],
-  "-2,-1": ["gneiss", null, null],
+  "-2,-1": ["gneiss", "regenX4", null],
   "-1,-2": ["gneiss", null, null],
   "0,-3": ["obsidian", null, null],
   "1,-3": ["gneiss", "pressureDouble", null],
@@ -136,7 +160,7 @@ const MAP: Record<string, Entry> = {
   "-5,0": ["corundum", null, null],
   "-4,-1": ["corundum", null, null],
   "-3,-2": ["corundum", null, null],
-  "-2,-3": ["corundum", "pressureDouble", null],
+  "-2,-3": ["corundum", null, null],
   "-1,-4": ["corundum", null, null],
   "0,-5": ["corundum", null, null],
   "1,-5": ["corundum", null, null],
@@ -144,14 +168,14 @@ const MAP: Record<string, Entry> = {
   "3,-5": ["corundum", null, null],
   "4,-5": ["corundum", null, null],
   "5,-5": ["corundum", null, null],
-  "5,-4": ["corundum", "armOnly", null],
+  "5,-4": ["corundum", null, null],
   "5,-3": ["corundum", null, null],
   "5,-2": ["corundum", null, null],
   "5,-1": ["corundum", null, null],
   "5,0": ["corundum", null, null],
   "4,1": ["corundum", null, null],
   "3,2": ["corundum", null, null],
-  "2,3": ["corundum", "pressureDouble", null],
+  "2,3": ["corundum", null, null],
   "1,4": ["corundum", null, null],
   "0,5": ["corundum", null, null],
   "-1,5": ["corundum", null, null],
@@ -159,7 +183,7 @@ const MAP: Record<string, Entry> = {
   "-3,5": ["corundum", null, null],
   "-4,5": ["corundum", null, null],
   "-5,5": ["corundum", null, null],
-  "-5,4": ["corundum", "armOnly", null],
+  "-5,4": ["corundum", null, null],
   "-5,3": ["corundum", null, null],
   "-5,2": ["corundum", null, null],
   "-5,1": ["corundum", null, null],

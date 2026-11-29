@@ -1,7 +1,7 @@
 import { cellKind, isOpen } from "./board";
 import { EPS } from "./constants";
 import { addCell, cellKey, DIRECTIONS, type Cell } from "./hex";
-import { FLINT_CELL, SCHIST_CELL, wallAt } from "./map";
+import { FLINT_CELL, regenOf, SCHIST_CELL, wallAt } from "./map";
 import { add, D, div, gt, gte, lte, min, mul, requireNotNaN, sub, type Num } from "./num";
 import { computeBoardRates } from "./rates";
 import type { Board, BoardRates, GameState, HabitClass, WallTally } from "./types";
@@ -36,7 +36,7 @@ function movingWalls(state: GameState, damage: number): Moving[] {
   for (const entry of board.walls) {
     const wall = wallAt(entry.cell);
     if (!wall || cellKind(board, entry.cell) !== "wall") continue;
-    byKey.set(cellKey(entry.cell), { cell: entry.cell, hp: entry.hp, full: wall.hp, net: sub(0, wall.regen), attacked: false });
+    byKey.set(cellKey(entry.cell), { cell: entry.cell, hp: entry.hp, full: wall.hp, net: sub(0, regenOf(wall)), attacked: false });
   }
   for (const rate of scaledWalls(state.game.rates, damage).walls) {
     if (cellKind(board, rate.cell) !== "wall") continue;

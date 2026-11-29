@@ -653,9 +653,22 @@ describe("the Demo Goal's walls", () => {
     start.game.eraNous = D(PRESTIGE_AT);
     expect(goalWalls(start)).toEqual(gneiss);
     ownCells(start, [{ q: -1, r: -2 }]);
-    // Gneiss done: the Obsidians.
+    // Gneiss done: the Regen ×4 Gneiss it borders, then the Obsidians.
     const obsidian = goalWalls(start)!;
-    expect(obsidian).toEqual([{ q: 0, r: -3 }]);
+    expect(obsidian).toEqual([{ q: -2, r: -1 }, { q: 0, r: -3 }]);
+  });
+
+  it("add the bordered Regen ×4 wall ahead of the Obsidians after the first Gneiss (issue #82)", () => {
+    const start = createInitialState();
+    openRoadie(start);
+    ownCells(start, [{ q: 0, r: -2 }, { q: -1, r: -2 }]);
+    start.game.board.arc = "demo";
+    // (−1,−2) borders the Regen ×4 Gneiss (−2,−1) and the Obsidian (0,−3).
+    expect(goalWalls(start)).toEqual([{ q: -2, r: -1 }, { q: 0, r: -3 }]);
+    start.game.eraNous = D(PRESTIGE_AT);
+    expect(goalWalls(start)).toEqual([{ q: -2, r: -1 }, { q: 0, r: -3 }]);
+    ownCells(start, [{ q: -2, r: -1 }]);
+    expect(goalWalls(start)).toEqual([{ q: -3, r: 0 }, { q: 0, r: -3 }]);
   });
 });
 

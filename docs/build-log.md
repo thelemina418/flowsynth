@@ -821,3 +821,25 @@ DRY 45.0h–49.3h: 4.3h with no new milestone
 - What closes a stretch inside the window: Saw placed (10.8 h), first Gneiss (20.2 h), Formant (24.2 h), Filter (26.7 h), Noise and Guard Plate (40.8 h), Mult (45.0 h). The Obsidian at 49.3 h closes it.
 - Never placed: Square, Release, Pulsewell, Striker, Pulse, Maul, Delay, Inverter. `First Pressure ×2 wall conquered` is never reached, since the run never takes the ring-1 Basalt at (−1,0) or a modified Gneiss. The Obsidian still falls 6 h before the 55–60 h target.
 - Outside the window, Sketch has 2.5–6.3 h and 6.7–10.8 h, and after the Obsidian it's dry to 250 h (Record is chunk 08's).
+
+### Regen ×4 (#82)
+
+- **The cell.** The ring-3 Gneiss at (−2,−1). It borders the Gneiss (−1,−2) the runner takes first (20.2 h), so it is a target the moment that falls, and leaves (3,−2)/(3,−1) for `Twinned`. Recorded in `mechanics-sketch.md` (Demo, Modified walls).
+- **The cap.** The addendum counted 10 modified walls; `map.ts` had 13. Every ring-5 modifier is cleared here, not just (−2,−3)'s: the Corundums (−2,−3) and (2,3) lose `Pressure ×2`, (5,−4) and (−5,4) lose `Only Arm damage`. The map now has 10; rings 1–3 reach 10 and ring 4 keeps 4, 14 of 87, once #83–#85 land. Chunk 08 re-authors the late modifiers.
+- **The rule as data.** Each modifier carries a regen and a pressure factor (`map.ts`); the rates and the wall step read `regenOf` / `pressureOf`, never a modifier name. The Maul's halving applies after the factor.
+- **The runner.** After the first Gneiss, the fight's targets are the standing Demo puzzle walls an owned cell borders (`DEMO_PUZZLES`), then the nearest Obsidians; the fight takes whichever falls soonest.
+
+#### `npm run pace` after #82
+
+```
+Judged window: First prestige (Sketch gate) at 10.0h to Obsidian conquered (Demo gate) at 55.7h
+DRY 10.8h–20.2h: 9.3h with no new milestone
+DRY 20.2h–24.2h: 4.0h with no new milestone
+DRY 24.2h–26.7h: 2.5h with no new milestone
+DRY 26.7h–35.8h: 9.2h with no new milestone
+DRY 35.8h–50.8h: 15.0h with no new milestone
+DRY 51.7h–55.7h: 4.0h with no new milestone
+```
+
+- `First Regen ×4 wall conquered` at 50.8 h. The Maul is first placed at 35.8 h (0.3 h after it arrives, against the Regen ×4 wall), and the Delay with it, both before the Obsidian, which now falls at 55.7 h, inside its 55–60 h target (49.1 h before).
+- The fight is long: era 9 runs 14.2 h (38.3–52.5 h) on the one wall, which opens a 15.0 h stretch between the Maul and the conquest. The 26.7–40.8 h hole moves to 26.7–35.8 h. The later modifier tickets and the Obsidian retune are where the remaining stretches are to close.

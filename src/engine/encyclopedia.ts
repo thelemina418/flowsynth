@@ -1,7 +1,9 @@
 import type { ActionResult } from "./actions";
 import { prestigeIsGoal } from "./goal";
 import { grantsOf } from "./levels";
-import { modifierName } from "./map";
+import { cellKind } from "./board";
+import { lifetimeCells } from "./hex";
+import { modifierName, wallAt, type Modifier } from "./map";
 import { gt } from "./num";
 import type { CableType, EncyclopediaState, EntryId, GameState, ModuleType } from "./types";
 
@@ -36,6 +38,12 @@ export interface Entry {
 export function lineText(line: Line): string {
   return typeof line === "string" ? line : line.text;
 }
+
+// The first time the player sees a wall carrying the modifier: one inside
+// the arc, standing or conquered. Arcs only widen, so a sighted line never
+// goes (spec 07 addendum).
+const sighted = (modifier: Modifier) => (s: GameState) =>
+  lifetimeCells().some((cell) => wallAt(cell)?.modifier === modifier && cellKind(s.game.board, cell) !== "dark");
 
 const arrived = (module: ModuleType) => (s: GameState) => grantsOf(s).arrived.includes(module);
 const cableArrived = (cable: CableType) => (s: GameState) => grantsOf(s).arrivedCables.includes(cable);
@@ -128,6 +136,7 @@ export const ENTRIES: readonly AuthoredEntry[] = [
       "Conquered · the cell is yours for good",
       "Shale first, outward to Corundum",
       `Some walls carry a rule · ${modifierName("pressureDouble")} · ${modifierName("armOnly")}`,
+      { text: `${modifierName("regenX4")} · its regen counts four times`, when: sighted("regenX4") },
     ],
     revealed: () => true,
   },

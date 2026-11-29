@@ -92,6 +92,14 @@ describe("the authored map", () => {
     expect(modified.length * 6).toBeLessThanOrEqual(87);
   });
 
+  it("leaves every ring-5 wall plain, for chunk 08 to re-author (issue #82)", () => {
+    expect(walls().filter((w) => ring(w.cell) === 5 && w.wall.modifier !== null)).toEqual([]);
+  });
+
+  it("puts Regen ×4 on the ring-3 Gneiss (−2,−1)", () => {
+    expect(brief({ q: -2, r: -1 })).toEqual({ name: "Gneiss", modifier: "regenX4", opens: null });
+  });
+
   it("marks only Flint and the Schist", () => {
     const marked = walls().filter((w) => w.wall.opens !== null).map((w) => [cellKey(w.cell), w.wall.opens]);
     expect(marked).toEqual([
