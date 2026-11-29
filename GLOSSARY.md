@@ -80,7 +80,7 @@ A cable that splits one output to two targets at reduced strength: each leg carr
 A cable that turns a modulator's output against a wall: it ends only on a wall and deals 5 × the output there as damage, delivering no charge. It arrives alongside Producer Lv 5 and uses one cable allowance.
 
 **Sync**:
-A rare cable that makes two oscillators count as adjacent for one resonance pattern.
+A rare cable from one oscillator to another that makes them count as adjacent for one resonance pattern: the source's own. For that pattern, the far oscillator stands in as the source's neighbour in the direction the Sync leaves it (the hex direction of the first cell its straight line passes through, ties in direction order). It carries no charge, never counts as a cable in for a Formant, and has its own Sync allowance, apart from the cable allowance. It arrives alongside Producer Lv 8 (1 Sync), with +1 alongside Lv 10.
 
 **Resonance**:
 The effect an oscillator gains while its resonance pattern is satisfied. One module can take part in several resonances at once.

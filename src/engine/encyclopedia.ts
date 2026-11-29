@@ -121,6 +121,7 @@ export const ENTRIES: readonly AuthoredEntry[] = [
       "Patch · a modulator's whole output to one target, in place of its reach",
       { text: "Mult · 0.6 × output on each of two legs, for one cable", when: cableArrived("mult") },
       { text: "Inverter · 5 × output as damage to one wall, in place of its reach", when: cableArrived("inverter") },
+      { text: "Sync · joins two oscillators · the far one counts as the source's neighbour, for its pattern alone · its own allowance", when: cableArrived("sync") },
       "Length · 3 at most",
       "Cables never cross",
       "Allowance · Producer levels",

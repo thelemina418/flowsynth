@@ -49,6 +49,8 @@ export function classLevel(state: GameState, habitClass: HabitClass): ClassLevel
 type Grant =
   | { kind: "allowance"; category: ModuleCategory }
   | { kind: "cable" }
+  // +1 Sync allowance (issue #93), apart from the cable allowance.
+  | { kind: "sync" }
   | { kind: "type"; module: ModuleType }
   | { kind: "cableType"; cable: CableType };
 
@@ -92,7 +94,14 @@ const LADDERS: Record<HabitClass, Ladder> = {
     // The Inverter arrives with Lv 5's cable (issue #72; Lv 7's until the
     // chunk 07 review moved it inside Demo), the Mult with Lv 6's Modulator
     // (issue #71).
-    alongside: { 5: [{ kind: "cableType", cable: "inverter" }], 6: [{ kind: "cableType", cable: "mult" }] },
+    // The Sync and its first allowance come with Lv 8's Modulator, a
+    // second Sync with Lv 10's (issue #93).
+    alongside: {
+      5: [{ kind: "cableType", cable: "inverter" }],
+      6: [{ kind: "cableType", cable: "mult" }],
+      8: [{ kind: "cableType", cable: "sync" }, { kind: "sync" }],
+      10: [{ kind: "sync" }],
+    },
   },
   // Lv 0 the Blade and 1 Arm, Lv 1 +1 Arm, Lv 2 the Guard Plate (issue
   // #54), then +1 Arm each (issue #53). The Striker arrives with Lv 3's
@@ -123,6 +132,8 @@ export interface Grants {
   // Allowance), and how many cables.
   allowance: Record<ModuleCategory, number>;
   cableAllowance: number;
+  // How many Syncs (issue #93): their own allowance, never the cables'.
+  syncAllowance: number;
   // The start types first, then in arrival order.
   arrived: ModuleType[];
   arrivedCables: CableType[];
@@ -136,6 +147,7 @@ function opening(): Grants {
   return {
     allowance: { oscillator: 2, modulator: 1, arm: 0, effect: 0 },
     cableAllowance: 1,
+    syncAllowance: 0,
     arrived: ["sine", "triangle", "flywheel"],
     arrivedCables: ["patch"],
   };
@@ -163,6 +175,9 @@ export function grantsOf(state: GameState): Grants {
         break;
       case "cable":
         grants.cableAllowance += 1;
+        break;
+      case "sync":
+        grants.syncAllowance += 1;
         break;
       case "type":
         if (!grants.arrived.includes(grant.module)) grants.arrived.push(grant.module);

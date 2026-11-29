@@ -393,7 +393,7 @@ export function Board({ board, rates, flowing, placing, inspected, onCell, onPlu
         <path key={cellKey(f.cell)} class="filter-mark" aria-hidden="true" data-filtered={cellKey(f.faces)} data-category="effect" d={sharedEdge(f.cell, f.facing)} />
       ))}
       <Echoes rates={rates} size={SIZE} />
-      <Resonances rates={rates} flowing={flowing} size={SIZE} />
+      <Resonances rates={rates} board={board} flowing={flowing} size={SIZE} />
     </svg>
   );
 }

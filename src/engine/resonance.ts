@@ -1,5 +1,5 @@
-import { legsOf } from "./cables";
-import { addCell, DIRECTIONS, cellKey, mirror, rotate, sameCell, type Cell } from "./hex";
+import { isCabled, joinsOscillators, legsOf } from "./cables";
+import { addCell, DIRECTIONS, cellKey, lineDirection, mirror, rotate, sameCell, type Cell } from "./hex";
 import { categoryOf, patternOf, type PartnerRule, type Pattern } from "./modules";
 import { moduleAt } from "./placement";
 import type { Board, ModuleType, Placement, ResonanceInstance, ResonancePartner } from "./types";
@@ -23,10 +23,24 @@ export interface AdjacencyOverride {
   holds?(cell: Cell): ModuleType | undefined;
 }
 
-// The override for `origin`'s own pattern. Nothing fills it yet: #93 adds
-// the Sync leaving `origin`, #98 the Chorus cells bordering it.
-function overrideFor(_board: Board, _origin: Placement): AdjacencyOverride {
-  return {};
+// The override for `origin`'s own pattern: the Sync leaving `origin`
+// (#93), and (#98) the Chorus cells bordering it.
+function overrideFor(board: Board, origin: Placement): AdjacencyOverride {
+  return { ...syncStep(board, origin) };
+}
+
+// A Sync from `origin` (issue #93): a step from `origin` in the direction
+// the Sync's line leaves it lands on the far end, while an oscillator
+// stands there. A Sync whose far cell has emptied does nothing.
+function syncStep(board: Board, origin: Placement): Pick<AdjacencyOverride, "step"> {
+  const cord = board.cables.find((cable) => joinsOscillators(cable.type) && sameCell(cable.source, origin.cell));
+  if (!cord) return {};
+  const far = moduleAt(board, cord.target);
+  if (!far || categoryOf(far.module) !== "oscillator") return {};
+  const leaves = lineDirection(origin.cell, cord.target);
+  const target = { q: cord.target.q, r: cord.target.r };
+  const via = { q: origin.cell.q, r: origin.cell.r };
+  return { step: (direction) => (direction === leaves ? { cell: target, via } : null) };
 }
 
 // Whose pattern the matcher is walking, and how that oscillator sees the board.
@@ -92,9 +106,9 @@ function isRuleList(partner: Pattern["partner"]): partner is readonly PartnerRul
 }
 
 // Whether a cable leg (a Patch, either Mult leg) ends on `cell`. A Delay's
-// copy isn't a cable, and neither is plain reach.
+// copy isn't a cable, and neither is plain reach or a Sync (issue #93).
 function cabledInto(board: Board, cell: Cell): boolean {
-  return board.cables.some((cable) => legsOf(cable).some((leg) => sameCell(leg, cell)));
+  return board.cables.some((cable) => isCabled(cable.type) && legsOf(cable).some((leg) => sameCell(leg, cell)));
 }
 
 function admits(rule: PartnerRule, placement: ResonancePartner): boolean {
