@@ -135,7 +135,7 @@ describe("confirming a prestige", () => {
     expect(kindsOf(5)).toEqual(new Set(["dark"]));
     const ring3 = [...host.querySelectorAll('[data-ring="3"]')];
     expect(ring3.map((c) => c.textContent).sort().join("")).toBe("GGGGGGGGGGGGOOOOOO");
-    expect(ring3.filter((c) => c.querySelector("[data-modifier]")).length).toBe(3);
+    expect(ring3.filter((c) => c.querySelector("[data-modifier]")).length).toBe(4);
     expect(host.querySelector(".nous-readout")!.textContent).toBe("ν 0");
     expect(arete()!.textContent).toBe("Arete 3");
     expect(goal()!.textContent).toBe("Conquer Gneiss");

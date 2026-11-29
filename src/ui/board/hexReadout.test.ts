@@ -120,6 +120,12 @@ describe("the Hex detail readout", () => {
     for (const cell of lifetimeCells()) expect(texts(laid([]), cell).join("\n")).not.toMatch(/modifier/i);
   });
 
+  it("reads a Regen ×4 Gneiss's regen four times over, under its modifier's name (issue #82)", () => {
+    const s = laid([]);
+    s.game.board.arc = "demo";
+    expect(texts(s, { q: -2, r: -1 })).toEqual(["Gneiss · Wall · ring 3", `3e7 / 3e7 HP · regen 2${T}000/s`, "Regen ×4", "Pressure 15%"]);
+  });
+
   it("names the class a marked wall opens", () => {
     expect(texts(laid([]), { q: 0, r: -2 })).toEqual(["Flint · Wall · ring 2 · opens Roadie", `60${T}000 / 60${T}000 HP · regen 10.0/s`, "Only Arm damage", "Pressure 10%"]);
     expect(texts(laid([]), { q: -2, r: 1 })).toEqual(["Schist · Wall · ring 2 · opens Mixer", "3e6 / 3e6 HP · regen 15.0/s", "Pressure 12%"]);

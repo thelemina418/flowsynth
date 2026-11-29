@@ -170,6 +170,21 @@ describe("Encyclopedia reveals", () => {
     expect(walls.lines).toContain("Some walls carry a rule · Pressure ×2 · Only Arm damage");
   });
 
+  it("Walls gains its Regen ×4 line the first time the player sees a wall that carries it: once Demo lights ring 3 (issue #82)", () => {
+    const line = "Regen ×4 · its regen counts four times";
+    const s = fresh();
+    expect(entriesOf(s).find((e) => e.id === "walls")!.lines).not.toContain(line);
+    s.game.board.arc = "demo";
+    expect(entriesOf(s).find((e) => e.id === "walls")!.lines).toEqual([
+      "A wall holds a cell",
+      "HP · regen · pressure",
+      "Conquered · the cell is yours for good",
+      "Shale first, outward to Corundum",
+      "Some walls carry a rule · Pressure ×2 · Only Arm damage",
+      line,
+    ]);
+  });
+
   it("Cables gains its Mult line when the Mult arrives at Producer Lv 6 (issue #71)", () => {
     const s = fresh();
     place(s, "flywheel", O);

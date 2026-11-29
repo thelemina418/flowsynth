@@ -5,6 +5,9 @@ import { afterEach, describe, expect, it } from "vitest";
 import { memorySaveStorage } from "../shared-save";
 import { App } from "../shell/App";
 import { Shell } from "../shell/shell";
+import { createInitialState } from "../../engine/state";
+
+const REGEN_X4_CELL = "-2,-1";
 
 // The board on a fresh start (issue #24): what a new player sees once
 // nothing is owed on first load. Placements, the unplaced oscillators and
@@ -70,6 +73,19 @@ describe("the board on a fresh start", () => {
       expect(glyph.getAttribute("class")).toBe("modifier-glyph");
       expect(glyph.querySelector("[fill], [stroke]")).toBeNull();
     }
+  });
+
+  it("engraves Regen ×4 on its ring-3 Gneiss once Demo lights ring 3, in the stone's own tone (issue #82)", () => {
+    const shell = mountFresh();
+    const s = createInitialState();
+    s.game.board.arc = "demo";
+    act(() => void (shell.state.value = s));
+    const glyph = host.querySelector('[data-modifier="regenX4"]')!;
+    expect(glyph.closest("[data-cell]")!.getAttribute("data-cell")).toBe(REGEN_X4_CELL);
+    expect(glyph.getAttribute("class")).toBe("modifier-glyph");
+    expect(glyph.getAttribute("d")).toMatch(/^M /);
+    expect(glyph.getAttribute("d")).not.toBe(host.querySelector('[data-modifier="pressureDouble"]')!.getAttribute("d"));
+    expect(glyph.getAttribute("d")).not.toBe(host.querySelector('[data-modifier="armOnly"]')!.getAttribute("d"));
   });
 
   it("leaves open and dark cells without detail", () => {

@@ -113,10 +113,12 @@ const CLASS_MARKS: Partial<Record<HabitClass, (x: number, y: number) => JSX.Elem
 
 // A modifier's engraved glyph (issue #48): small, in the stone's own tone,
 // never a hue, at the slab's upper right. `Pressure ×2`: two chevrons
-// pressing inward. `Only Arm damage`: a blade's wedge.
+// pressing inward. `Only Arm damage`: a blade's wedge. `Regen ×4`: a
+// closing loop, the wall growing back (issue #82).
 const MODIFIER_GLYPHS: Record<Modifier, string> = {
   pressureDouble: "M -3 -3 L 0 0 L -3 3 M 1 -3 L 4 0 L 1 3",
   armOnly: "M -3 3 L 3 -3 L 3 0 L 0 3 Z",
+  regenX4: "M 3 0 A 3 3 0 1 1 0 -3 M -1 -5 L 1 -3 L -1 -1",
 };
 
 interface BoardCellProps {
