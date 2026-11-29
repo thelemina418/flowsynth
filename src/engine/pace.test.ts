@@ -23,7 +23,7 @@ describe("the pace report", () => {
       "class-open:engineer", "class-open:roadie", "class-open:mixer",
       "class-level-5:producer",
       "first-prestige",
-      "arc:demo",
+      "arc:demo", "arc:record",
       "gate:obsidian", "gate:corundum", "gate:master",
     ]));
     for (const m of report.milestones) {
@@ -675,6 +675,39 @@ describe("the Demo Goal's walls", () => {
     expect(goalWalls(start)).toEqual([{ q: -2, r: -1 }, ...ways, { q: 0, r: -3 }]);
     ownCells(start, [{ q: -2, r: -1 }]);
     expect(goalWalls(start)).toEqual([...ways, { q: -3, r: 0 }, { q: 0, r: -3 }]);
+  });
+});
+
+// Record (spec chunk 08, issue #92): the report gains `Record begins`, and
+// the Goal-following player fights ring 4's kinds in turn, Prestige or not.
+describe("the Record probe and Goal walls", () => {
+  const probe = (id: string) => PROGRESSION_MILESTONES.find((p) => p.id === id)!;
+
+  it("print Record begins against the first Obsidian", () => {
+    expect(probe("arc:record").label).toBe("Record begins");
+    expect(probe("arc:record").target).toBe("the first Obsidian, 55–60h");
+    const start = createInitialState();
+    start.game.board.arc = "demo";
+    expect(probe("arc:record").reached!(start)).toBe(false);
+    start.game.board.arc = "record";
+    expect(probe("arc:record").reached!(start)).toBe(true);
+  });
+
+  it("name the nearest standing Granite, then Quartz, then Corundum; a Prestige Goal leaves the fight on", () => {
+    const start = createInitialState();
+    // The Obsidian (0,3) and the cells to it owned, as Record begins.
+    ownCells(start, [{ q: 0, r: 1 }, { q: 0, r: 2 }, { q: 0, r: 3 }]);
+    start.game.board.arc = "record";
+    // The Granites (1,3) and (−1,4) border (0,3).
+    expect(goalWalls(start)).toEqual([{ q: 1, r: 3 }, { q: -1, r: 4 }]);
+    start.game.eraNous = D(PRESTIGE_AT);
+    expect(goalWalls(start)).toEqual([{ q: 1, r: 3 }, { q: -1, r: 4 }]);
+    ownCells(start, [{ q: 1, r: 3 }]);
+    expect(goalWalls(start)!.every((c) => wallAt(c)!.kind === "quartz")).toBe(true);
+    ownCells(start, [{ q: -2, r: -2 }]);
+    expect(goalWalls(start)).toEqual([{ q: 0, r: 4 }]);
+    ownCells(start, [{ q: 0, r: 4 }]);
+    expect(goalWalls(start)).toBeNull();
   });
 });
 

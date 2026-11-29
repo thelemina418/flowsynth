@@ -1,5 +1,6 @@
 import { cellKind, isOpen } from "./board";
 import { EPS } from "./constants";
+import { kindOpen } from "./era";
 import { addCell, cellKey, DIRECTIONS, type Cell } from "./hex";
 import { FLINT_CELL, poolCells, poolFull, poolKey, regenOf, SCHIST_CELL, wallAt } from "./map";
 import { add, D, div, gt, gte, lte, min, mul, requireNotNaN, sub, type Num } from "./num";
@@ -85,6 +86,14 @@ export function openMixer(game: { board: Board; openClasses: HabitClass[] }): vo
   if (!game.openClasses.includes("mixer") && isOpen(game.board, SCHIST_CELL)) game.openClasses.push("mixer");
 }
 
+// Record begins with the conquest that makes the first Obsidian an open
+// cell (spec chunk 08, issue #92), lighting ring 4. Only Demo moves: a
+// later conquest leaves Record alone. The save reader calls this same
+// rule before it reads wall HP, so a ring-4 wall's HP survives a load.
+export function openRecord(board: Board): void {
+  if (board.arc === "demo" && kindOpen(board, "obsidian")) board.arc = "record";
+}
+
 // The session's tally (issue #50): a wall joins it the first span
 // something damages it, and from then on every span adds its net HP
 // change, healing included. A fallen wall moves to the end, so the
@@ -158,6 +167,7 @@ export function stepWalls(
     for (const cell of fallen) board.open.push({ q: cell.q, r: cell.r });
     openRoadie(state);
     openMixer(state.game);
+    openRecord(board);
     state.game.rates = computeBoardRates(board, state.records.classCredit.producer, state.game.console);
   }
 }
