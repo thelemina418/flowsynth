@@ -1,4 +1,5 @@
 import { corners, DIRECTIONS, cellKey, toPixel, addCell, type Cell, type Point } from "../../engine/hex";
+import { patternOf } from "../../engine/modules";
 import { round } from "./svg";
 import type { BoardRates } from "../../engine/types";
 
@@ -8,6 +9,9 @@ import type { BoardRates } from "../../engine/types";
 // that cover the same cells draw one outline, since they would coincide.
 // In flow the outline carries data-pulse and pulses slowly; the stylesheet
 // holds it still under prefers-reduced-motion. No number is drawn.
+// A breather-only pattern's instances (issue #94) draw, and pulse, only
+// in a breather; the shell draws no board then (the player steps away),
+// so on today's screens they stay hidden: calm by default.
 
 interface Outline {
   members: Cell[];
@@ -15,10 +19,11 @@ interface Outline {
 }
 
 // The satisfied instances' member sets, one per distinct set of cells, in
-// placement order.
-export function outlinesOf(rates: BoardRates): Outline[] {
+// placement order. Outside a breather, breather-only instances are left out.
+export function outlinesOf(rates: BoardRates, breather = false): Outline[] {
   const seen = new Map<string, Outline>();
   for (const oscillator of rates.oscillators) {
+    if (!breather && patternOf(oscillator.module)?.when === "breather") continue;
     for (const instance of oscillator.instances) {
       const members = [oscillator.cell, ...instance.partners.map((p) => p.cell)];
       const key = members.map(cellKey).sort().join(" ");
@@ -63,16 +68,16 @@ export function outlinePath(members: Cell[], size: number): string {
   return loops.join(" ");
 }
 
-export function Resonances({ rates, flowing, size }: { rates: BoardRates; flowing: boolean; size: number }) {
+export function Resonances({ rates, flowing, breather = false, size }: { rates: BoardRates; flowing: boolean; breather?: boolean; size: number }) {
   return (
     <g class="resonances" aria-hidden="true">
-      {outlinesOf(rates).map(({ members, key }) => (
+      {outlinesOf(rates, breather).map(({ members, key }) => (
         <path
           key={key}
           class="resonance"
           data-category="oscillator"
           data-members={key}
-          data-pulse={flowing ? "" : undefined}
+          data-pulse={flowing || breather ? "" : undefined}
           d={outlinePath(members, size)}
         />
       ))}
