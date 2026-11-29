@@ -247,3 +247,36 @@ describe("the Lance on the board", () => {
     expect(struck()).toEqual([]);
   });
 });
+
+// Arms retarget (issue #101): in Record, a Blade on (1,−1) turned SW onto
+// the open centre strikes the Flint (2,−2), the weakest wall beside it. A
+// thin mark on the edge it shares with the Flint shows the target, and its
+// pointer stays on its facing.
+describe("a retargeted Arm on the board", () => {
+  const marks = () => [...host.querySelectorAll("[data-retarget]")].map((m) => m.getAttribute("data-retarget"));
+
+  function retargeted(arc: "demo" | "record"): GameState {
+    let s = roadie();
+    s.game.board.arc = arc;
+    s.records.classCredit.producer = 4 * 3600;
+    const A = { q: 1, r: -1 };
+    s = apply(s, { type: "placeModule", module: "blade", cell: A }).state;
+    for (let i = 0; i < 3; i++) s = apply(s, { type: "rotateModule", cell: A, turn: "clockwise" }).state;
+    s = apply(s, { type: "placeModule", module: "flywheel", cell: { q: 0, r: 0 } }).state;
+    return apply(s, { type: "patchCable", cable: "patch", source: { q: 0, r: 0 }, target: A }).state;
+  }
+
+  it("marks the wall it strikes, and its pointer stays on its facing", () => {
+    mount(retargeted("record"));
+    expect(marks()).toEqual(["2,-2"]);
+    expect(facing("1,-1")).toBe("SW");
+    click(cell("1,-1"));
+    expect(lines()).toEqual(["Blade · Arm · facing SW", "1.4 charge/s received", "Blade · 14.0/s → Flint · weakest beside it"]);
+  });
+
+  it("draws no mark for an Arm striking the wall it faces, or in Demo", () => {
+    mount(retargeted("demo"));
+    expect(marks()).toEqual([]);
+    expect(host.querySelectorAll(".retarget-mark")).toHaveLength(0);
+  });
+});

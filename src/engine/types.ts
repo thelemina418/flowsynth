@@ -243,7 +243,7 @@ export type ModuleCategory = "oscillator" | "modulator" | "arm" | "effect";
 // The oscillator types (mechanics-sketch.md). Square, Saw and Release are
 // declared now; chunk 04 makes them arrive. Formant and Noise, the
 // cross-category types, arrive alongside Engineer levels (issue #75).
-export type OscillatorType = "sine" | "triangle" | "square" | "saw" | "release" | "formant" | "noise";
+export type OscillatorType = "sine" | "triangle" | "square" | "saw" | "release" | "formant" | "noise" | "drone" | "pad" | "supersaw";
 
 // The modulator types (mechanics-sketch.md, Modulators). The Flywheel
 // arrives at the start (spec chunk 03, issue #31); the Pulsewell is
@@ -342,7 +342,11 @@ export interface OscillatorRate {
   // The pattern's R (0 for a type with no pattern).
   strength: Num;
   instances: ResonanceInstance[];
+  // The resonance factor in flow, and in a breather (issue #94): a
+  // breather-only pattern gives ×1 in flow, so its instances count only
+  // in `breatherResonance`.
   resonance: Num;
+  breatherResonance: Num;
   // charge/s received: the sum of every modulator's delivery to this cell.
   chargeReceived: Num;
   // The charge factor, 1 + ln(1 + chargeReceived) (issue #32).
@@ -431,6 +435,10 @@ export interface StrikeRate {
   // Whether it halves the regen of the wall it strikes (the Maul, issue
   // #74): only while it deals damage.
   halves: boolean;
+  // Whether it strikes a wall other than the one it faces (issue #101):
+  // from Record on, a faced Arm with nothing to fight strikes the weakest
+  // wall beside it. `facing` stays the facing the player set.
+  retargeted: boolean;
   // Whether it stops the regen of the wall it strikes (the Ram, issue
   // #102): only while it deals damage. A stop beats a halving.
   stops: boolean;

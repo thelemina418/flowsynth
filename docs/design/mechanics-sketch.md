@@ -94,7 +94,7 @@ An Arm must sit on a cell that borders a wall. If it doesn't, it does nothing an
 - **Channel faders**: one per type the player has. Each level multiplies that type's output (ν for oscillators, charge for modulators, damage for Arms) by ×1.1.
 - **Bus faders**: one per category. Each level multiplies the whole category by ×1.05.
 - Tuned by the pace runner (issue #64): channel ×1.25 and bus ×1.1 made era ν grow faster than the square of the era's hours, so Arete per hour (`sqrt` of era ν) never stopped rising and no second era ended; with the Guard Plate's fader stacked on an oscillator's own, ν diverged within hours. At ×1.1 and ×1.05 an era's growth settles under that, and an era ends soon after its first Arete.
-- Cost is `base × 1.6^level`. Channel bases: Sine 10, Triangle 15, Flywheel 25, Square 200, Saw 1 500, Release 10 000, Pulsewell 2 000, Blade 500, Guard Plate 3 000, Striker 8 000, Pulse 20 000, Maul 60 000, Lance 4e6, Reverb 5 000, Delay 20 000, Filter 20 000, Formant 40 000, Noise 300 000, Sequencer 5 000 000. Bus bases: 5 000 for each category, Effects included (it shows once Mixer opens, between Modulators and Arms).
+- Cost is `base × 1.6^level`. Channel bases: Sine 10, Triangle 15, Flywheel 25, Square 200, Saw 1 500, Release 10 000, Pulsewell 2 000, Blade 500, Guard Plate 3 000, Striker 8 000, Pulse 20 000, Maul 60 000, Lance 4e6, Reverb 5 000, Delay 20 000, Filter 20 000, Formant 40 000, Noise 300 000, Sequencer 5 000 000, Supersaw 1e7. Bus bases: 5 000 for each category, Effects included (it shows once Mixer opens, between Modulators and Arms).
 - The Reverb's fader: each level multiplies the field's extra lift (0.2) by ×1.1, so level 1 lifts ×1.22. The Effects bus doesn't reach the field (the stacking cap, Rates).
 - The Release's fader raises its breather ν only; its flow ν stays 0.
 - The Guard Plate's fader: each level multiplies the ν of the oscillators an active Plate shields (beside it, and pressed by a wall but for the Plate) by ×1.1. That multiplier is a lift: a shielded oscillator takes the strongest guarding neighbour's, and only when it beats any other lift on it (the stacking cap, Rates), never a product.
@@ -225,3 +225,36 @@ Chunk 08 (`docs/spec/08-record.md`, issue #90). What ships, and what was improvi
 - Hex detail: `Ram · 30.0/s → Corundum · regen stopped`; `Looper · 3 copied → Triangle`, idle `Looper · Effect · facing SE` / `No modulator beside it`. While a Looper is selected or inspected, its field wears the Reverb's dashed outline and its landing cell a solid one; nothing draws otherwise.
 - Encyclopedia: a `Ram` and a `Looper` entry, revealed by their arrival, so at the same commit. Every unread entry in the list carries the door's quiet dot.
 - Pace: a `Burst` probe, and `gate:corundum` now reads the first Corundum. The two types' first-placement probes target `after the burst`.
+
+### Breather oscillators (Engineer, issue #94)
+
+| Type | Arrives | Base ν/s | Pattern (breathers only) | R | Channel base |
+|---|---|---|---|---|---|
+| Drone | Alongside Engineer Lv 8's Oscillator (23 h on the class) | 1 in flow, 4 in breathers | Partners on **two opposite sides**, both breather oscillators | 5 | 5e5 |
+| Pad | Alongside Engineer Lv 9's Oscillator (30 h on the class) | 0 in flow, 8 in breathers | **3 or more** of its 6 sides hold breather oscillators (the Square's threshold: one instance at most) | 6 | 2e6 |
+
+- A **breather oscillator** (Release, Drone, Pad) is a catalogue flag. The `breather` partner rule admits any of them, read from the flag, never a type list.
+- A pattern marked `when: "breather"` resonates only in the breather product. Each `OscillatorRate` carries `resonance` (flow) and `breatherResonance`; a breather-only pattern gives ×1 in flow. `rate` uses the first and `breatherRate` the second, so `total` never sees the resonance and `breatherTotal` (2 × Σ `breatherRate`) does. A Drone between two Releases reads ×1 in flow and ×6 in breathers.
+- **Faders:** a breather oscillator's channel fader raises its breather ν only. In flow it rides the Oscillators bus and Drive alone (`faders`), in breathers its channel too. The Release never showed the difference, because its flow base is 0.
+- The breather result pays `breatherTotal × length`, so it pays the breather resonance.
+- **Board:** a breather-only resonance's outline draws and pulses only in a breather. The shell draws no board during a breather (the player steps away), so on today's screens the outline is never on screen: calm by default. `Resonances` takes a `breather` flag for any later surface that shows the board then.
+- **Hex detail** (flow and upgrade mode, the only modes with a board): the effect line reads `Wakes in breathers · ×6.0 when it resonates`, with the live breather factor while it resonates and one instance's (1 + R) otherwise. The legs line has no resonance leg, since flow resonance is ×1.
+- The pace runner treats them as any oscillator. Its breather layout heuristic belongs to the Record pace ticket.
+
+### Supersaw (Engineer, #95)
+
+| Type | Arrives | Base ν/s | Pattern | R | Channel base |
+|---|---|---|---|---|---|
+| Supersaw | Alongside Engineer Lv 10's Oscillator (38 h on the class) | 8 | At the **end of a straight line of 4** oscillators, itself included (the next three cells in one direction). A Sync from it may stand in for the first step | 4.0 | 1e7 |
+
+- All numbers are improvised. Its row is the Saw's pattern one step longer (`paths: [[0], [0, 0], [0, 0, 0]]`, no `atLeast`), so a line of 3 gives nothing.
+- **Through a Sync:** the Sync's adjacency rule (#93) replaces the step from the Supersaw itself, in the direction the Sync leaves it. The line's second and third cells then run on from the far oscillator in that same direction, on the real board; they are not the cells beside the Supersaw. So `Ss ~~~~ A ─ B ─ C` resonates when A, B and C line up beyond the far end, whatever lies between the Supersaw and A. Every partner past the cord carries `via`, so the outline is the Supersaw's hex loop and the line's loop joined along the cord.
+- Hex detail: `Resonating ×1 · ends Release–Sine–Triangle` / `Not resonating · needs three oscillators in a line from it`, plus the source's `Sync → …` line when it has one. Encyclopedia: a `Supersaw` entry on arrival (`Base · 8 ν/s`, `Pattern · oscillators on the next three cells in one direction`, `A Sync from it may stand in for the first step`, `R · 4`, `Engineer Lv 10`). Glyph: three sawteeth, each doubled by a second ramp just behind it.
+- It gives no lift, so the stacking cap is untouched; it rides resonance, channel and bus like any oscillator.
+
+### Arms retarget (#101)
+
+- From Record on (`recordArc(board)`), a striking Arm with a facing (Blade, Striker, Maul, Lance, and later the Ram) whose faced cell isn't a wall it can damage strikes instead the bordering wall it can damage with the fewest HP left (`wallHp`, so a Twinned wall reads its pool). Ties go clockwise from its facing. With no such wall, nothing changes. "Can damage" is `armDeals`, the strike's own rule, so `No damage from beside it` (and any later rule that refuses an Arm) refuses the retarget too. The pick is `aimOf` in `rates.ts`.
+- The pick is made in `computeBoardRates`, so the target moves only on a recompute (a layout change, a conquest, a session's end, a load). The facing in state is never written; `StrikeRate` gains `retargeted`.
+- Every strike rule follows the target: a Maul halves the struck wall's regen, and a Lance pierces from the struck wall along the line from the Arm through it. The Pulse (bordering walls) and the Guard Plate are unaffected.
+- **On the board:** the pointer stays on the facing; a thin Arm-hue mark on the edge shared with the struck wall shows the target, always drawn and static (like a Filter's mark). Hex detail: `Blade · 14.0/s → Flint · weakest beside it`. The `arms` Encyclopedia entry gains `Facing nothing · strikes the weakest wall beside it` when Record begins.

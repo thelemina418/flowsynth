@@ -1,6 +1,6 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
-import { applyIn, fresh, openRoadie, ownCells } from "./fixtures";
+import { applyIn, fresh, openRoadie, ownCells, woundWall } from "./fixtures";
 import { grantsOf } from "./levels";
 import { wallRateAt } from "./rates";
 import { deserialize, serialize } from "./save";
@@ -159,6 +159,20 @@ describe("the Ram", () => {
     const wall = wallRateAt(s.game.rates, BASALT);
     expect(wall.regen.toNumber()).toBe(0);
     expect(wall.net.toNumber()).toBeCloseTo(30 + 12.5, 9);
+  });
+
+  it("retargeted in Record (issue #101), it stops the wall it strikes", () => {
+    const s = burst();
+    s.game.board.arc = "record";
+    woundWall(s, BASALT, 1);
+    place(s, "pulsewell", O);
+    // Facing the Pulsewell: no wall there, so it strikes its weakest wall.
+    place(s, "ram", N, 2);
+    const ram = armAt(s, N);
+    expect(ram.retargeted).toBe(true);
+    expect(ram.struck.map((w) => w.cell)).toEqual([BASALT]);
+    expect(ram.stops).toBe(true);
+    expect(wallRateAt(s.game.rates, BASALT).regen.toNumber()).toBe(0);
   });
 
   it("dealing nothing, it stops nothing", () => {

@@ -1,4 +1,4 @@
-import type { Point } from "../../engine/hex";
+import { corners, toPixel, type Cell, type Point } from "../../engine/hex";
 
 // Drawn coordinates to two decimals, so the SVG text stays short; `+ 0`
 // keeps a signed zero out of the markup.
@@ -18,4 +18,14 @@ export function unit(from: Point, to: Point): Point {
 export function toward(from: Point, to: Point, by: number): Point {
   const u = unit(from, to);
   return { x: from.x + u.x * by, y: from.y + u.y * by };
+}
+
+// The edge a cell shares with its neighbour in `facing`: corner i to
+// i + 1 borders DIRECTIONS[i + 1], so facing f is the edge from corner
+// f − 1 (issue #70).
+export function sharedEdge(cell: Cell, facing: number, size: number): string {
+  const c = corners(toPixel(cell, size), size);
+  const a = c[(facing + 5) % 6]!;
+  const b = c[facing]!;
+  return `M ${round(a.x)} ${round(a.y)} L ${round(b.x)} ${round(b.y)}`;
 }

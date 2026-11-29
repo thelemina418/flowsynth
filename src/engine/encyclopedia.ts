@@ -2,6 +2,7 @@ import type { ActionResult } from "./actions";
 import { prestigeIsGoal } from "./goal";
 import { grantsOf } from "./levels";
 import { cellKind } from "./board";
+import { recordBegun } from "./era";
 import { lifetimeCells } from "./hex";
 import { modifierName, wallAt, type Modifier } from "./map";
 import { gt } from "./num";
@@ -103,6 +104,26 @@ export const ENTRIES: readonly AuthoredEntry[] = [
     lines: ["Base · 4 ν/s", "Pattern · an Arm and a modulator on two neighbours that border each other", "R · 3", "Engineer Lv 6"],
     revealed: arrived("noise"),
   },
+  // The breather oscillators of Record (issue #94).
+  {
+    id: "drone",
+    title: "Drone",
+    lines: ["Flow · 1 ν/s", "Breather · 4 ν/s", "Pattern · breather oscillators on two opposite sides · in breathers only", "R · 5", "Engineer Lv 8"],
+    revealed: arrived("drone"),
+  },
+  {
+    id: "pad",
+    title: "Pad",
+    lines: ["Flow · 0 ν/s", "Breather · 8 ν/s", "Pattern · breather oscillators on 3 or more of its 6 neighbours · in breathers only", "R · 6 · one instance at most", "Engineer Lv 9"],
+    revealed: arrived("pad"),
+  },
+  // The Engineer's third type (issue #95).
+  {
+    id: "supersaw",
+    title: "Supersaw",
+    lines: ["Base · 8 ν/s", "Pattern · oscillators on the next three cells in one direction", "A Sync from it may stand in for the first step", "R · 4", "Engineer Lv 10"],
+    revealed: arrived("supersaw"),
+  },
   {
     id: "charge",
     title: "Charge",
@@ -172,6 +193,8 @@ export const ENTRIES: readonly AuthoredEntry[] = [
       { text: "Pulse · 3 × charge received to every bordering wall", when: arrived("pulse") },
       { text: "Maul · 25 × charge received to the wall it faces · halves its regen", when: arrived("maul") },
       { text: "Lance · 8 × charge received to the wall it faces and the wall behind it", when: arrived("lance") },
+      // From Record on, Arms retarget (issue #101).
+      { text: "Facing nothing · strikes the weakest wall beside it", when: recordBegun },
     ],
     revealed: (s) => s.game.openClasses.includes("roadie"),
   },

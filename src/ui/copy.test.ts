@@ -75,7 +75,7 @@ describe("UI copy (philosophy.md, Words rule 5)", () => {
   });
 
   it("no Encyclopedia entry's title or line carries a banned word or an exclamation mark", () => {
-    expect(ENTRIES.length).toBe(20);
+    expect(ENTRIES.length).toBe(23);
     const found = ENTRIES.flatMap((entry) =>
       [entry.title, ...entry.lines.map(lineText)].flatMap((text) => BANNED.filter(({ pattern }) => pattern.test(text)).map(({ word }) => `${entry.id}: ${word} in ${JSON.stringify(text)}`)),
     );

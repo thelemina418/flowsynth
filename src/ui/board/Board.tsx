@@ -13,9 +13,10 @@ import { Echoes } from "./Echoes";
 import { ModuleFace } from "./ModuleFace";
 import type { Placing, Target } from "./placing";
 import { outlinePath, Resonances } from "./Resonances";
+import { Retargets } from "./Retargets";
 import { Struck } from "./Struck";
 import { Loop } from "./Loop";
-import { round } from "./svg";
+import { round, sharedEdge } from "./svg";
 
 // The board (spec chunk 02, issue #24): the lifetime board drawn as
 // flat-top hexes in The Rack's style. Open cells are machined plates (a
@@ -51,16 +52,6 @@ function points(center: Point, size: number): string {
   return corners(center, size)
     .map((p) => `${round(p.x)},${round(p.y)}`)
     .join(" ");
-}
-
-// The edge a cell shares with its neighbour in `facing`: corner i to
-// i + 1 borders DIRECTIONS[i + 1], so facing f is the edge from corner
-// f − 1 (issue #70).
-function sharedEdge(cell: Cell, facing: number): string {
-  const c = corners(toPixel(cell, SIZE), SIZE);
-  const a = c[(facing + 5) % 6]!;
-  const b = c[facing]!;
-  return `M ${round(a.x)} ${round(a.y)} L ${round(b.x)} ${round(b.y)}`;
 }
 
 // The viewBox spans the lifetime board, so the board never reflows as
@@ -379,11 +370,12 @@ export function Board({ board, rates, flowing, placing, inspected, onCell, onPlu
         />
       )}
       {filters.map((f) => (
-        <path key={cellKey(f.cell)} class="filter-mark" aria-hidden="true" data-filtered={cellKey(f.faces)} data-category="effect" d={sharedEdge(f.cell, f.facing)} />
+        <path key={cellKey(f.cell)} class="filter-mark" aria-hidden="true" data-filtered={cellKey(f.faces)} data-category="effect" d={sharedEdge(f.cell, f.facing, SIZE)} />
       ))}
       <Echoes rates={rates} size={SIZE} />
       <Struck rates={rates} shown={shown} size={SIZE} />
       <Loop rates={rates} shown={shown} size={SIZE} />
+      <Retargets rates={rates} size={SIZE} />
       <Resonances rates={rates} board={board} flowing={flowing} size={SIZE} />
     </svg>
   );

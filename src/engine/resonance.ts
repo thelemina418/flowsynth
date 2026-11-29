@@ -1,6 +1,6 @@
 import { isCabled, joinsOscillators, legsOf } from "./cables";
 import { addCell, DIRECTIONS, cellKey, lineDirection, mirror, neighbours, rotate, sameCell, type Cell } from "./hex";
-import { categoryOf, effectOf, isEffect, patternOf, type PartnerRule, type Pattern } from "./modules";
+import { categoryOf, effectOf, isBreatherOscillator, isEffect, patternOf, type PartnerRule, type Pattern } from "./modules";
 import { moduleAt } from "./placement";
 import type { Board, ModuleType, Placement, ResonanceInstance, ResonancePartner } from "./types";
 
@@ -131,6 +131,7 @@ function cabledInto(board: Board, cell: Cell): boolean {
 
 function admits(rule: PartnerRule, placement: ResonancePartner): boolean {
   if (rule.kind === "any") return true;
+  if (rule.kind === "breather") return isBreatherOscillator(placement.module);
   if (rule.kind === "type") return placement.module === rule.module;
   return categoryOf(placement.module) === rule.category;
 }

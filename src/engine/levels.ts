@@ -78,11 +78,13 @@ const LADDERS: Record<HabitClass, Ladder> = {
   // Lv 1 +1, Lv 2 Square, Lv 3 +1, Lv 4 Saw, Lv 5 +1, Lv 6 Release, then
   // +1 Oscillator each. Formant arrives with Lv 5's Oscillator, Noise with
   // Lv 6's Release (issue #75; Lv 7 and 8 until the chunk 07 review moved
-  // them so they land before the Obsidian falls).
+  // them so they land before the Obsidian falls). The Drone arrives with
+  // Lv 8's Oscillator, the Pad with Lv 9's (issue #94) and the Supersaw with
+  // Lv 10's (issue #95).
   engineer: {
     levels: [OSCILLATOR, { kind: "type", module: "square" }, OSCILLATOR, { kind: "type", module: "saw" }, OSCILLATOR, { kind: "type", module: "release" }],
     after: () => OSCILLATOR,
-    alongside: { 5: [{ kind: "type", module: "formant" }], 6: [{ kind: "type", module: "noise" }] },
+    alongside: { 5: [{ kind: "type", module: "formant" }], 6: [{ kind: "type", module: "noise" }], 8: [{ kind: "type", module: "drone" }], 9: [{ kind: "type", module: "pad" }], 10: [{ kind: "type", module: "supersaw" }] },
   },
   // The non-milestone levels alternate +1 Modulator and +1 cable, starting
   // with a Modulator; the milestone (Lv 3, the Pulsewell) is skipped in
