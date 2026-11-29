@@ -1,0 +1,113 @@
+# Deploy pipeline (ADR-0096). Two channels, one build:
+#
+# - `next`: every push to main is built here and deployed as prebuilt output
+#   to the production target WITHOUT the Production domains (--skip-domain),
+#   tagged with its commit (gitSha meta), then aliased to
+#   next.flowsynth.thelemina.dev.
+# - `promote`: a published Release (not a draft or pre-release) whose vX.Y.Z
+#   tag equals package.json `version` at the tagged commit promotes the exact
+#   Next deployment built from that commit to flowsynth.thelemina.dev.
+#   Production is never rebuilt; if Next never built the commit (or the tag
+#   doesn't line up) the job fails and promotes nothing.
+#
+# Vercel's git integration is off (vercel.json), so this workflow is the only
+# deployer. Secret: VERCEL_TOKEN. The org and project IDs are not secret.
+# Rollback is Vercel Instant Rollback.
+name: Deploy
+
+on:
+  push:
+    branches: [main]
+  release:
+    types: [published]
+
+permissions:
+  contents: read
+
+env:
+  VERCEL_CLI: vercel@59.11.7
+  VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
+  VERCEL_ORG_ID: team_PwypdHJHF89KEjjIbGaUXUjW
+  VERCEL_PROJECT_ID: prj_cRUAk8QGy5P0ZK77qEl7qRFWpsAQ
+  NEXT_DOMAIN: next.flowsynth.thelemina.dev
+
+jobs:
+  next:
+    if: github.event_name == 'push'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    # Serialized, never canceled mid-deploy: only the newest waiting push runs
+    # after the current one, so an older push can never re-alias Next over a
+    # newer one.
+    concurrency:
+      group: deploy-next
+      cancel-in-progress: false
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .node-version
+          cache: npm
+      - run: npm ci
+      - run: npm install --global "$VERCEL_CLI"
+      - name: Pull Production project settings
+        run: vercel pull --yes --environment=production --token="$VERCEL_TOKEN"
+      - name: Build
+        run: vercel build --prod --token="$VERCEL_TOKEN"
+      - name: Deploy the prebuilt output, leaving the Production domains alone
+        id: deploy
+        run: |
+          url="$(vercel deploy --prebuilt --prod --skip-domain --yes --meta "gitSha=$GITHUB_SHA" --token="$VERCEL_TOKEN")"
+          if [ -z "$url" ]; then
+            echo "::error::vercel deploy printed no deployment URL"
+            exit 1
+          fi
+          echo "Deployed $url for $GITHUB_SHA"
+          echo "url=$url" >> "$GITHUB_OUTPUT"
+      - name: Alias the deployment to Next
+        env:
+          DEPLOYMENT_URL: ${{ steps.deploy.outputs.url }}
+        run: vercel alias set "$DEPLOYMENT_URL" "$NEXT_DOMAIN" --scope="$VERCEL_ORG_ID" --token="$VERCEL_TOKEN"
+
+  promote:
+    if: >-
+      github.event_name == 'release' &&
+      !github.event.release.draft &&
+      !github.event.release.prerelease
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    concurrency:
+      group: deploy-production
+      cancel-in-progress: false
+    steps:
+      - uses: actions/checkout@v4
+      - name: Fetch the release tag
+        env:
+          TAG: ${{ github.event.release.tag_name }}
+        run: git fetch --no-tags --depth=1 origin "+refs/tags/${TAG}:refs/tags/${TAG}"
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .node-version
+      - run: npm install --global "$VERCEL_CLI"
+      - name: Check the tag and find the Next deployment for its commit
+        id: gate
+        run: node tools/release-promote.mjs
+      - name: Promote that deployment to Production
+        if: steps.gate.outputs.promote == 'true'
+        env:
+          DEPLOYMENT_URL: ${{ steps.gate.outputs.url }}
+        run: vercel promote "$DEPLOYMENT_URL" --yes --scope="$VERCEL_ORG_ID" --token="$VERCEL_TOKEN"
+      # Promotion assigns every Production-environment domain, Next's
+      # included. Point Next back at the newest Next build so it keeps
+      # running ahead of the release.
+      - name: Re-point Next at the newest Next build
+        if: steps.gate.outputs.promote == 'true'
+        run: |
+          latest="$(curl -fsS -H "Authorization: Bearer $VERCEL_TOKEN" \
+            "https://api.vercel.com/v6/deployments?projectId=$VERCEL_PROJECT_ID&teamId=$VERCEL_ORG_ID&target=production&state=READY&limit=1" \
+            | jq -r '.deployments[0].url // empty')"
+          if [ -z "$latest" ]; then
+            echo "::warning::found no ready deployment to re-point Next at"
+            exit 0
+          fi
+          vercel alias set "https://$latest" "$NEXT_DOMAIN" --scope="$VERCEL_ORG_ID" --token="$VERCEL_TOKEN"

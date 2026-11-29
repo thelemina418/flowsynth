@@ -17,6 +17,7 @@ The reset (ADR-0090 to 0095) retires most of the systems that earlier ADRs descr
 | 0082 | Lost monetary state recovers by explicit choice |
 | 0088 | Victories last for the lifetime (walls now sit on the board, per 0091) |
 | 0090–0095 | The reset |
+| 0096 | Next on every push to main; a release promotes the build Next ran |
 
 ## Superseded
 
