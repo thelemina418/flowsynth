@@ -37,9 +37,13 @@ export interface Pattern {
 // DIRECTIONS relative to the modulator. A faced reach is drawn for facing
 // 0 (NE) and turned with the modulator's facing; a facing-free one is
 // fixed. A wall doesn't block it: every cell gets the full output.
+// A `line` reach (the Sequencer, issue #96) is instead every cell in the
+// facing's line out to the arc's edge, stopping at the first wall, which
+// is in the reach and takes nothing (reach onto a wall deals nothing).
 export interface Reach {
   paths: readonly (readonly number[])[];
   faced: boolean;
+  line?: "toWall";
 }
 
 // A modulator's output, charge/s to each target in its reach: `base`,
@@ -64,6 +68,11 @@ export interface Strike {
   // Whether, while it deals damage, it halves the regen of each wall it
   // strikes (the Maul, issue #74). Several on one wall halve it once.
   halvesRegen?: true;
+  // Whether it also strikes the wall directly behind the one it strikes,
+  // in the same line, for the same damage (the Lance, issue #97). The
+  // line runs from the Arm through the struck wall, so it reads the struck
+  // cell, not the facing.
+  pierce?: true;
 }
 // An Effect's capability, by role (spec chunk 07). A `field` lifts every
 // oscillator, modulator and striking Arm among its 6 neighbours by
@@ -164,6 +173,18 @@ const MODULES: Record<ModuleType, ModuleSpec> = {
     reach: { paths: [[0], [1], [2], [3], [4], [5]], faced: false },
     channelBase: 2000,
   },
+  // The Sequencer (Producer Lv 9, issue #96; numbers improvised): 4
+  // charge/s to every cell down its facing line, to the first wall.
+  sequencer: {
+    category: "modulator",
+    name: "Sequencer",
+    base: 0,
+    pattern: null,
+    faces: true,
+    output: { base: 4 },
+    reach: { paths: [], faced: true, line: "toWall" },
+    channelBase: 5e6,
+  },
   // Arms (issue #53) make neither ν nor charge. The Blade turns the charge
   // it receives into 10× damage on the wall it faces.
   blade: { category: "arm", name: "Blade", base: 0, pattern: null, strike: { perCharge: 10, walls: "faced" }, channelBase: 500 },
@@ -181,6 +202,10 @@ const MODULES: Record<ModuleType, ModuleSpec> = {
   // charge received and, while it deals damage, halves that wall's regen.
   // Channel base 6e4 (improvised).
   maul: { category: "arm", name: "Maul", base: 0, pattern: null, strike: { perCharge: 25, walls: "faced", halvesRegen: true }, channelBase: 60000 },
+  // The Lance (Roadie Lv 9, issue #97) strikes the wall it faces for 8 ×
+  // charge received, and the wall behind it, in the same line, for the
+  // same. Channel base 4e6.
+  lance: { category: "arm", name: "Lance", base: 0, pattern: null, strike: { perCharge: 8, walls: "faced", pierce: true }, channelBase: 4e6 },
   // Effects (issue #68) make neither ν nor charge, and work on any open
   // cell. The Reverb has no facing: a ring-1 field, ×1.2 at level 0.
   reverb: { category: "effect", name: "Reverb", base: 0, pattern: null, effect: { role: "field", lift: 0.2 }, channelBase: 5000 },
