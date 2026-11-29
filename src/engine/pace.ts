@@ -784,6 +784,15 @@ function armOn(cell: Cell, arm: ArmType, all: readonly Cell[]): Action[] | null 
   return null;
 }
 
+// 1 when a piercing Arm on `cell`, turned by `armOn` to the first target it
+// borders, also strikes a target behind it (issue #97), else 0.
+function pierced(cell: Cell, targets: readonly Cell[]): number {
+  const faced = armTargets(targets).find((t) => distance(t, cell) === 1);
+  if (!faced) return 0;
+  const behind = { q: 2 * faced.q - cell.q, r: 2 * faced.r - cell.r };
+  return armTargets(targets).some((t) => sameCell(t, behind)) ? 1 : 0;
+}
+
 // The targets an Arm can damage: all but a `No damage from beside it` wall.
 function armTargets(targets: readonly Cell[]): Cell[] {
   return targets.filter((t) => besideDeals(wallOf(t)));
@@ -792,14 +801,15 @@ function armTargets(targets: readonly Cell[]): Cell[] {
 // The Arm that strikes the Goal's walls hardest per charge from `cell`
 // (issue #77): its damage per charge, times the targets it strikes. The
 // Maul (25×) once it arrives, the Blade (10×) before; a Pulse only where
-// it borders several targets. The feeder step may still swap it.
+// it borders several targets, a Lance (8×, issue #97) where the wall
+// behind its target is a target too. The feeder step may still swap it.
 function heaviestArmFor(state: GameState, cell: Cell, targets: readonly Cell[]): Action[] | null {
   let best: { actions: Action[]; weight: number } | null = null;
   for (const arm of strikingArms(state)) {
     const actions = armOn(cell, arm, targets);
     if (!actions) continue;
     const strike = strikeOf(arm);
-    const struck = strike.walls === "bordering" ? armTargets(targets).filter((t) => distance(t, cell) === 1).length : 1;
+    const struck = strike.walls === "bordering" ? armTargets(targets).filter((t) => distance(t, cell) === 1).length : 1 + (strike.pierce ? pierced(cell, targets) : 0);
     const weight = strike.perCharge * struck;
     if (best === null || weight > best.weight) best = { actions, weight };
   }
