@@ -203,7 +203,9 @@ export interface BreatherState {
 }
 
 // The Encyclopedia's entries (spec chunk 04, issue #44).
-export type EntryId = "resonance" | OscillatorType | "charge" | "cables" | "walls" | "pressure" | "arms" | "effects" | "classes" | "breather" | "prestige";
+// A module type's own entry is keyed by its type (issue #96 widened this
+// from oscillators to every type).
+export type EntryId = "resonance" | ModuleType | "charge" | "cables" | "walls" | "pressure" | "arms" | "effects" | "classes" | "breather" | "prestige";
 
 // Revealed and seen entries: unions that only grow (engine/encyclopedia.ts).
 export interface EncyclopediaState {
@@ -246,16 +248,16 @@ export type OscillatorType = "sine" | "triangle" | "square" | "saw" | "release" 
 // The modulator types (mechanics-sketch.md, Modulators). The Flywheel
 // arrives at the start (spec chunk 03, issue #31); the Pulsewell is
 // declared as data (issue #32) and chunk 04 makes it arrive.
-export type ModulatorType = "flywheel" | "pulsewell";
+export type ModulatorType = "flywheel" | "pulsewell" | "sequencer";
 
 // The Arm types (mechanics-sketch.md, Arms): Roadie's Blade (issue #53)
 // and Guard Plate (issue #54), the Striker and the Pulse (issue #73), the
 // Maul (issue #74).
-export type ArmType = "blade" | "guardPlate" | "striker" | "pulse" | "maul";
+export type ArmType = "blade" | "guardPlate" | "striker" | "pulse" | "maul" | "lance";
 
 // The Effect types (mechanics-sketch.md, Effects): Mixer's Reverb (issue
 // #68), Delay (issue #69) and Filter (issue #70).
-export type EffectType = "reverb" | "delay" | "filter";
+export type EffectType = "reverb" | "delay" | "filter" | "chorus";
 
 // Every module type.
 export type ModuleType = OscillatorType | ModulatorType | ArmType | EffectType;
@@ -490,7 +492,17 @@ export interface FilterRate {
   relieved: number;
 }
 
-export type EffectRate = FieldRate | EchoRate | FilterRate;
+// A chorus (the Chorus, issue #98) carries how many of the oscillators
+// bordering it close their own pattern with its cell standing in for a
+// copy of themselves. It offers no lift.
+export interface ChorusRate {
+  cell: Cell;
+  role: "chorus";
+  module: EffectType;
+  closes: number;
+}
+
+export type EffectRate = FieldRate | EchoRate | FilterRate | ChorusRate;
 
 // The board's rates (issue #26): one pure computation of the layout and
 // the credited Producer time, cached on the game state. Recomputed after
