@@ -25,3 +25,25 @@ describe("a chunk-07 save in chunk 08", () => {
     expect(reread).toEqual(fixture);
   });
 });
+
+describe("the save reader derives Record", () => {
+  // The chunk-07 save with every Obsidian cell closed again: Demo, with
+  // no Obsidian open.
+  function withoutObsidian(arc: string): string {
+    const fixture = JSON.parse(V16_CHUNK07);
+    const board = fixture.state.game.board;
+    board.open = board.open.filter((c: { q: number; r: number }) => wallAt(c)?.kind !== "obsidian");
+    board.arc = arc;
+    return JSON.stringify(fixture);
+  }
+
+  it("loads a saved Record with no Obsidian open as Demo", () => {
+    const loaded = deserialize(withoutObsidian("record"));
+    expect(loaded.error).toBeUndefined();
+    expect(loaded.state!.game.board.arc).toBe("demo");
+  });
+
+  it("leaves a saved Demo with no Obsidian open at Demo", () => {
+    expect(deserialize(withoutObsidian("demo")).state!.game.board.arc).toBe("demo");
+  });
+});

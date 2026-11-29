@@ -121,7 +121,7 @@ export const ENTRIES: readonly AuthoredEntry[] = [
   {
     id: "supersaw",
     title: "Supersaw",
-    lines: ["Base · 8 ν/s", "Pattern · oscillators on the next three cells in one direction", "A Sync from it may stand in for the first step", "R · 4", "Engineer Lv 10"],
+    lines: ["Base · 8 ν/s", "Pattern · oscillators on the next three cells in one direction · a Sync from it may stand in for the first step", "R · 4", "Engineer Lv 10"],
     revealed: arrived("supersaw"),
   },
   {
@@ -225,8 +225,7 @@ export const ENTRIES: readonly AuthoredEntry[] = [
     title: "Unison",
     lines: [
       "Oscillator · base 20 ν/s",
-      "Resonates once per distinct oscillator type beside it · ×3 for the first, half as much again for each next",
-      "Its Sync's far end counts in place of the neighbour the Sync leaves through",
+      "Resonates once per distinct oscillator type beside it or joined to it by a Sync · ×3 for the first, half as much again for each next",
       "Arrives with the first Corundum",
     ],
     revealed: arrived("unison"),
@@ -245,9 +244,7 @@ export const ENTRIES: readonly AuthoredEntry[] = [
     id: "ram",
     title: "Ram",
     lines: [
-      "Arm · 60 × charge received to the wall it faces",
-      "While it deals damage · that wall regenerates nothing",
-      "Several Rams on one wall stop it once · a stop beats a Maul's halving",
+      "Arm · 60 × charge received to the wall it faces · that wall regenerates nothing",
       "Arrives with the first Corundum",
     ],
     revealed: arrived("ram"),

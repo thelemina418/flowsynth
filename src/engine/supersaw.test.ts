@@ -70,6 +70,17 @@ describe("the Supersaw arrives alongside Engineer Lv 10's Oscillator", () => {
     expect(applyIn(s, { type: "placeModule", module: "supersaw", cell: O }).ok).toBe(false);
   });
 
+  it("has an Encyclopedia entry with one effect line, its Sync clause folded into the pattern", () => {
+    const s = board();
+    revealEntries(s);
+    expect(entriesOf(s).find((e) => e.id === "supersaw")!.lines).toEqual([
+      "Base · 8 ν/s",
+      "Pattern · oscillators on the next three cells in one direction · a Sync from it may stand in for the first step",
+      "R · 4",
+      "Engineer Lv 10",
+    ]);
+  });
+
   it("brings its channel fader", () => {
     const types = channelFaders(board()).map((f) => (f.kind === "channel" ? f.type : null));
     expect(types).toContain("supersaw");

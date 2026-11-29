@@ -4,6 +4,9 @@ import { SAVE_VERSION } from "../engine/constants";
 import { serialize, STORAGE_KEY, ORIGINAL_SAVE_KEY, ARCHIVED_ORIGINAL_SAVE_KEY, PRE_V16_ORIGINAL_SAVE_KEY } from "../engine/save";
 import { createInitialState } from "../engine/state";
 import { SharedSave, memorySaveStorage } from "./shared-save";
+import { applyIn, fresh, ownCells } from "../engine/fixtures";
+import { cellsWithin } from "../engine/hex";
+import { grantsOf } from "../engine/levels";
 
 function memoryStorage() {
   const files = new Map<string, string>();
@@ -189,6 +192,49 @@ describe("shared-save ownership (ADR-0032)", () => {
     storage.setItem(STORAGE_KEY, serialize({ ...state, records: { ...state.records, sessionsCompleted: 777 } }, 2000));
     expect(owner.isNewer()).toBe(true);
     expect(owner.write(state)).toBe("refused");
+  });
+});
+
+// Chunk 08's Record state (spec 08 story 69): a stale tab's Sync patch,
+// or its state carrying the Corundum burst, never overwrites the newer
+// save another tab wrote.
+describe("a stale tab's Record state (ADR-0032)", () => {
+  // Two tabs on one slot, both loaded at 1000: the Sketch board owned, the
+  // Engineer and Producer at 23 h (the Sync has arrived).
+  function tabs() {
+    const storage = memoryStorage();
+    const state = fresh();
+    state.records.classCredit.engineer = 23 * 3600;
+    state.records.classCredit.producer = 23 * 3600;
+    ownCells(state, cellsWithin(2));
+    state.game.openClasses.push("roadie", "mixer");
+    const stale = new SharedSave(storage, () => 1000);
+    stale.write(state);
+    const newer = structuredClone(state);
+    newer.records.sessionsCompleted = 777;
+    storage.setItem(STORAGE_KEY, serialize(newer, 2000));
+    const stored = () => JSON.parse(storage.getItem(STORAGE_KEY)!) as { savedAt: number; state: typeof state };
+    return { state, stale, stored };
+  }
+
+  it("a stale tab's Sync patch is refused, and the newer save keeps no Sync", () => {
+    const { state, stale, stored } = tabs();
+    for (const [module, cell] of [["sine", { q: 0, r: 0 }], ["saw", { q: -2, r: 2 }]] as const) {
+      expect(applyIn(state, { type: "placeModule", module, cell }).ok).toBe(true);
+    }
+    expect(applyIn(state, { type: "patchCable", cable: "sync", source: { q: 0, r: 0 }, target: { q: -2, r: 2 } }).ok).toBe(true);
+    expect(stale.write(state)).toBe("refused");
+    expect(stored().state.records.sessionsCompleted).toBe(777);
+    expect(stored().state.game.board.cables.some((c) => c.type === "sync")).toBe(false);
+  });
+
+  it("a stale tab carrying the burst is refused, and the newer save carries none", () => {
+    const { state, stale, stored } = tabs();
+    ownCells(state, [{ q: 4, r: 0 }]);
+    expect(grantsOf(state).arrived).toContain("ram");
+    expect(stale.write(state)).toBe("refused");
+    expect(stored().state.records.sessionsCompleted).toBe(777);
+    expect(stored().state.game.board.open.some((c) => c.q === 4 && c.r === 0)).toBe(false);
   });
 });
 

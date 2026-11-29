@@ -68,7 +68,7 @@ describe("Unison's Hex detail", () => {
   it("says what it needs, alone", () => {
     const s = burst();
     place(s, "unison", O);
-    expect(texts(s, O).slice(0, 2)).toEqual(["Unison · Oscillator", "Not resonating · needs an oscillator beside it or down its Sync"]);
+    expect(texts(s, O).slice(0, 2)).toEqual(["Unison · Oscillator", "Not resonating · needs an oscillator beside it or on a Sync"]);
   });
 
   it("names each type it counts once, its Sync partner's included", () => {

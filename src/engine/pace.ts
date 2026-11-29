@@ -765,7 +765,7 @@ function layoutView(state: GameState): GameState {
 const BREATHER_SECONDS = 10 * 60;
 
 function breatherFall(rate: WallRate): number {
-  const net = mul(rate.breatherDamage!, BREATHER_DAMAGE).sub(rate.regen).toNumber();
+  const net = mul(rate.breatherDamage!, BREATHER_DAMAGE).sub(rate.breatherRegen ?? rate.regen).toNumber();
   if (!(net > 0)) return Infinity;
   const seconds = rate.full.toNumber() / net;
   return seconds <= BREATHER_SECONDS ? seconds / BREATHER_SHARE : Infinity;

@@ -432,12 +432,12 @@ function loopCopies(
     if (effect.role !== "loop") return effect;
     const field = neighbours(effect.cell).flatMap((n) => modulators.filter((m) => sameCell(m.cell, n)));
     if (field.length === 0) return effect;
-    const copy = mul(
-      field.reduce<Num>((sum, m) => add(sum, m.output), D(0)),
-      faderMultiplier(console, effect.module),
-    );
+    // One copy per modulator copied, each its own source (a `One source
+    // counts` wall takes the largest, review of #90).
+    const copies = field.map((m) => mul(m.output, faderMultiplier(console, effect.module)));
+    const copy = copies.reduce<Num>((sum, c) => add(sum, c), D(0));
     const key = cellKey(effect.landing);
-    if (takesDelivered(effect.holds, effect.landing, null)) deal(damage, effect.landing, copy, orderOf(effect.cell));
+    if (takesDelivered(effect.holds, effect.landing, null)) for (const c of copies) deal(damage, effect.landing, c, orderOf(effect.cell));
     if (takesCharge(effect.holds)) received.set(key, add(received.get(key) ?? 0, copy));
     return { ...effect, from: field.map((m) => m.module), copy };
   });
@@ -561,7 +561,10 @@ export function computeBoardRates(board: Board, producerSeconds: number, console
     if (arm.role !== "strike") continue;
     const strike = strikeOf(arm.module);
     const order = orderOf(arm.cell);
-    const holds = arm.struck.some((h) => gt(h.damage, 0) && counts(h.cell, order));
+    // An `Only in breathers` wall (issue #99) takes nothing in flow, so the
+    // rates (read in flow) never claim a stop or a halving on it; its
+    // breather regen carries them (`breatherRegen`).
+    const holds = arm.struck.some((h) => gt(h.damage, 0) && flowDeals(wallOf(h.cell)) && counts(h.cell, order));
     arms[i] = { ...arm, halves: strike.halvesRegen === true && holds, stops: strike.stopsRegen === true && holds };
   }
   const oscillators: OscillatorRate[] = [];
@@ -621,8 +624,10 @@ export function computeBoardRates(board: Board, producerSeconds: number, console
     breatherSum = add(breatherSum, breatherRate);
   }
   // A wall that takes damage only in a breather (issue #99) reads none in
-  // flow, so nothing a Maul or a Ram does to it touches its regen there;
-  // what it takes in a breather rides along as `breatherDamage`.
+  // flow, so nothing a Maul or a Ram does to it touches its regen there.
+  // What it takes in a breather, and its regen there under a Maul's
+  // halving or a Ram's stop, ride along as `breatherDamage` and
+  // `breatherRegen`.
   const countedAt = (c: Cell) => counted.get(cellKey(c)) ?? [];
   const dealt = (c: Cell) => countedAt(c).reduce<Num>((sum, source) => add(sum, source.amount), D(0));
   const damageAt = (c: Cell) => (flowDeals(wallOf(c)) ? dealt(c) : D(0));
@@ -631,7 +636,9 @@ export function computeBoardRates(board: Board, producerSeconds: number, console
     const rate = wallRateOf(cell, damageAt, oscillators, filtered, regenAt);
     // A `One source counts` wall says how many sources it chose among.
     const chosen = oneSourceCounts(wallOf(cell)) ? { ...rate, sources: sources.length } : rate;
-    return flowDeals(wallOf(cell)) ? chosen : { ...chosen, breatherDamage: dealt(cell) };
+    if (flowDeals(wallOf(cell))) return chosen;
+    const breather = wallRateOf(cell, dealt, oscillators, filtered, (c) => regenModeOf(countedAt(c)));
+    return { ...chosen, breatherDamage: dealt(cell), breatherRegen: breather.regen };
   });
   // The board runs ×2 in a breather (issue #41).
   return { oscillators, modulators, arms, effects: chorusCloses(effects, oscillators), walls, total, breatherTotal: mul(2, breatherSum) };

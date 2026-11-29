@@ -119,7 +119,8 @@ describe("the burst", () => {
     expect(s.game.encyclopedia.seen).not.toContain("looper");
     const ids = entriesOf(s).map((e) => e.id);
     expect(ids.indexOf("looper") - ids.indexOf("ram")).toBe(1);
-    expect(entriesOf(s).find((e) => e.id === "ram")!.lines).toContain("Several Rams on one wall stop it once · a stop beats a Maul's halving");
+    // One effect line (the copy rule).
+    expect(entriesOf(s).find((e) => e.id === "ram")!.lines).toEqual(["Arm · 60 × charge received to the wall it faces · that wall regenerates nothing", "Arrives with the first Corundum"]);
   });
 });
 
