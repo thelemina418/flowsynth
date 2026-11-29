@@ -933,3 +933,8 @@ DRY 48.3h–55.0h: 6.7h with no new milestone
 - **The Chorus stays an Effect.** Where the partner rule admits what the board holds, that is the partner (a Formant still partners the Chorus as its Effect, a Square counts it as a side); the copy is read only when it doesn't. Otherwise a Chorus beside a Formant would have broken the Formant.
 - **Readouts.** The Hex detail's one effect line counts the bordering oscillators closed through a copy: `Chorus · closes 1 pattern`. An oscillator's shape names the Chorus, the module on the cell (`closes Chorus–Sine`), rather than the copy it counts as.
 - **Pace runner.** It may place the Chorus (it is in the arrivals list); `patternCells` rows carry `counts` for a cell that counts as a type, and `fillsFor` treats such a cell as already filled.
+
+### Supersaw (#95)
+
+- **A Sync stands in for the first step only, and the line runs on from the far end.** The ticket asked whether "a Sync from the Supersaw may stand in for its first step" means the line continues from the far oscillator or from the Supersaw's real neighbour. With #91's override, only a step from the origin consults the Sync; the second and third steps continue from wherever the first landed. So the line is the far oscillator and the next two cells beyond it in the Sync's direction. It needs no change to the matcher. (The spec's illustrative sketch draws the cord at the line's far end, `Ss ─ Sa ─ Sa ~~~~ Sa`; under the seam the cord is the first step, `Ss ~~~~ Sa ─ Sa ─ Sa`.)
+- **Not in the pace runner's arrivals yet.** `ARRIVING` is the Demo kit list; #104 decides whether the runner places a Supersaw (its `closingCandidates` would try lines of 4 through `patternCells`, which is costly).

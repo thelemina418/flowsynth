@@ -138,6 +138,12 @@ const MODULES: Record<ModuleType, ModuleSpec> = {
   // The next two cells in one direction hold oscillators: the Saw ends a
   // straight line of three.
   saw: { category: "oscillator", name: "Saw", base: 2, pattern: { paths: [[0], [0, 0]], partner: OSCILLATOR, strength: 2 }, channelBase: 1500 },
+  // The Engineer's third type (spec chunk 08, issue #95; numbers
+  // improvised): the next three cells in one direction hold oscillators,
+  // so it ends a straight line of four. A Sync from it may stand in for
+  // the first step (the matcher's override, #93); the line runs on from
+  // the far end.
+  supersaw: { category: "oscillator", name: "Supersaw", base: 8, pattern: { paths: [[0], [0, 0], [0, 0, 0]], partner: OSCILLATOR, strength: 4 }, channelBase: 1e7 },
   // No pattern, and nothing in flow; 6 ν/s in a breather (issue #41). Its
   // channel base is improvised (issue #59): its fader raises the breather
   // rate only, since its flow base is 0.
