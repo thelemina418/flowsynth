@@ -2,7 +2,7 @@ import type { JSX } from "preact";
 import { cellKey, sameCell, toPixel, type Cell, type Point } from "../../engine/hex";
 import { categoryOf } from "../../engine/modules";
 import { moduleAt } from "../../engine/placement";
-import { legsOf, type Leg } from "../../engine/cables";
+import { legShare, legsOf, type Leg } from "../../engine/cables";
 import type { Board, Cable, CableType } from "../../engine/types";
 import { startDrag } from "./drag";
 import type { Target } from "./placing";
@@ -47,6 +47,12 @@ const SAG = 0.12;
 // Beads: viewBox units per second, and roughly one per this many units.
 const BEAD_SPEED = 9;
 const BEAD_GAP = 22;
+// The path a cord from `source` to `target` draws (issue #93: an outline
+// closed through a Sync follows it).
+export function cordPath(source: Cell, target: Cell, size: number): string {
+  return curve(jackPoint(source, size), plugPoint(source, target, size)).d;
+}
+
 // The Inverter's glyph: how far out of the jack it starts, its length and
 // half-width, and its bubble's radius, in viewBox units.
 const GLYPH_START = 3.2;
@@ -127,10 +133,24 @@ function InverterGlyph({ a, b, category }: { a: Point; b: Point; category: strin
   );
 }
 
+// The Sync's glyph (issue #93): two bars across the cord near the jack,
+// an equals sign laid across it, so it reads apart from a Patch without hue.
+function SyncGlyph({ a, b, category }: { a: Point; b: Point; category: string | undefined }) {
+  const { x: ux, y: uy } = unit(a, controlOf(a, b));
+  const at = (along: number, across: number) => `${round(a.x + ux * along - uy * across)} ${round(a.y + uy * along + ux * across)}`;
+  const bar = (along: number) => `M ${at(along, -GLYPH_HALF)} L ${at(along, GLYPH_HALF)}`;
+  return (
+    <g class="jack-glyph" data-jack-glyph="sync" data-category={category}>
+      <path d={`${bar(GLYPH_START + 1)} ${bar(GLYPH_START + 3)}`} />
+    </g>
+  );
+}
+
 // The jack glyph a cable type draws, by type; a type without one (the
 // Patch, the Mult) draws the bare cord.
 const JACK_GLYPHS: Partial<Record<CableType, (props: { a: Point; b: Point; category: string | undefined }) => JSX.Element>> = {
   inverter: InverterGlyph,
+  sync: SyncGlyph,
 };
 
 function reducedMotion(): boolean {
@@ -198,7 +218,8 @@ export function Cords({ board, size, flowing, live, source, aim, aimTarget, firs
             <g key={`${key}/${leg}`} data-cable={cable.type}>
               <path class="cord" data-cord={key} data-category={category(cable.source)} d={d} />
               {JACK_GLYPHS[cable.type]?.({ a: jack, b: plug, category: category(cable.source) })}
-              {beads && <Beads d={d} length={length} />}
+              {/* A cord that carries nothing (a Sync) runs no beads. */}
+              {beads && legShare(cable.type) > 0 && <Beads d={d} length={length} />}
               <g
                 class="plug"
                 data-plug={key}

@@ -183,3 +183,19 @@ Mixer opens when a conquest makes the marked Schist an open cell, which can be i
 - Each has a channel fader (bases 8 000 and 20 000, improvised); its channel, the Arms bus and Reverb multiply its damage.
 - Hex detail: `Striker · Arm · facing NW`, `1.4 charge/s received`, then the effect line `Striker · 8.4/s → Basalt`. A Pulse striking several walls reads the damage to each: `Pulse · 4.2/s → 4 walls`. The Blade's effect line now reads the same way (`Blade · 14.0/s → Basalt`).
 - An Arm's strike is a capability on its catalogue row (damage per charge, the walls it strikes: faced or bordering, and an optional adjacency feed), so the rates, the Hex detail and the pace runner branch on the role, never the type.
+
+## Record
+
+Chunk 08 (`docs/spec/08-record.md`, issue #90). What ships, and what was improvised within the framework.
+
+### Sync (Producer, #93)
+
+| Type | Arrives | Carries | Rules |
+|---|---|---|---|
+| Sync | Alongside Producer Lv 8's Modulator (23 h on the class) with 1 Sync allowance; +1 alongside Lv 10's (38 h) | Nothing: no charge, no damage | From an oscillator to another oscillator (`A Sync joins two oscillators.`), never between two that already touch (`Those two already touch.`), one per source oscillator (`That oscillator already has a Sync.`). The usual cable rules: length 3, no crossing another cable (either way), no dark cell. Draws from its own allowance (`Sync allowance is full.`), never the cable allowance |
+
+- **The adjacency rule.** For the source oscillator's own pattern only, a step from the source in the direction the Sync leaves it lands on the far oscillator instead of the real neighbour. That direction is the one whose neighbour lies closest in angle to the line from source to far end (the first cell the straight line enters); a line through a hex corner ties two, and the tie goes in direction order (NE, SE, S, SW, NW, N). Steps from any other cell, and every other oscillator's pattern, see the real board. A Triangle beside the source resonates exactly as it would without the Sync.
+- Every rule is on the `sync` row of `CABLE_KINDS` (`from: oscillator`, `endsOn: oscillator`, `cabled: false`, `pool: sync`, share 0, damage 0, no charge), never on the type's name. The touching and oscillator-end rules sit with the shape rules, so a re-aim is held to them too.
+- A Sync never satisfies a Formant's `cabled`, and never counts against the cable allowance anywhere: the tray, `Ready`, the save reader.
+- Moving, swapping or removing the source unplugs it. When its far cell empties it stays in place and does nothing; its Hex detail reads `No oscillator at the far end`. On reload such a Sync is dropped (the save reader runs the live patch rules, and a Sync with no oscillator at its far end is refused).
+- **On the board:** a cord in the oscillator hue (the source's category), with its own jack glyph (two bars across the cord, an equals sign laid across it, just out of the jack), and no beads in flow (it carries nothing). An instance closed through a Sync draws its outline as the two hex loops joined along the cord. The source's Hex detail adds `Sync → Triangle (-2,2)`. The tray's cable group gains a `1 Sync cable` entry on its own count, and the `cables` Encyclopedia entry a Sync line on arrival.

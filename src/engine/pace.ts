@@ -1,7 +1,7 @@
 import { advance } from "./advance";
 import { apply, type Action, type ApplyResult } from "./apply";
 import { createInitialState } from "./state";
-import { cableName, isCableType, legCharges, legCount, legsOf } from "./cables";
+import { cableName, cableSource, isCableType, legCharges, legCount, legsOf } from "./cables";
 import { cellKind, isOpen, wallHp } from "./board";
 import { addCell, cellKey, DIRECTIONS, distance, FACING_NAMES, lifetimeCells, neighbours, ring, sameCell, type Cell } from "./hex";
 import { demoBegun, prestigeAvailable, prestigeGainOf } from "./era";
@@ -493,8 +493,9 @@ function oscillatorCandidates(state: GameState): Candidate[] {
 // The arrived cables with one leg. A Mult's two legs are proposed apart
 // (issue #77), over the few cells worth a leg, since every pair of the
 // lifetime board would be thousands of trials.
+// A Sync starts from an oscillator, not a modulator's jack (issue #93).
 function oneLegCables(state: GameState): CableType[] {
-  return grantsOf(state).arrivedCables.filter((cable) => legCount(cable) === 1);
+  return grantsOf(state).arrivedCables.filter((cable) => legCount(cable) === 1 && cableSource(cable) === "modulator");
 }
 
 // Each arrived one-leg cable from each placed modulator to each cell of

@@ -5,7 +5,7 @@ import { modifierName, twinOf, wallOf } from "../../engine/map";
 import { categoryName, categoryOf, moduleName, takesCharge } from "../../engine/modules";
 import { cableFrom, moduleAt } from "../../engine/placement";
 import { D, eq, fmtHp, fmtPercent, fmtRate, gt, mul } from "../../engine/num";
-import { cableName, legCharges, legCount, legDamage, legShare } from "../../engine/cables";
+import { cableName, joinsOscillators, legCharges, legCount, legDamage, legShare } from "../../engine/cables";
 import { wallRateAt } from "../../engine/rates";
 import type { ArmRate, Board, BoardRates, EffectRate, ModulatorRate, ModuleType, OscillatorRate, OscillatorType, ReachHolds } from "../../engine/types";
 
@@ -42,7 +42,7 @@ export function hexDetail(board: Board, rates: BoardRates, cell: Cell): DetailLi
   if (kind === "dark") return [{ text: "Dark cell · beyond this arc" }];
   if (kind === "wall") return wallLines(board, rates, cell);
   const oscillator = rates.oscillators.find((o) => sameCell(o.cell, cell));
-  if (oscillator) return oscillatorLines(oscillator);
+  if (oscillator) return oscillatorLines(board, oscillator);
   const modulator = rates.modulators.find((m) => sameCell(m.cell, cell));
   if (modulator) return modulatorLines(board, modulator);
   const arm = rates.arms.find((a) => sameCell(a.cell, cell));
@@ -188,7 +188,18 @@ function idle(name: string, effect: string): DetailLine[] {
   return [{ text: name }, { text: effect, effect: true }];
 }
 
-function oscillatorLines(o: OscillatorRate): DetailLine[] {
+// A Sync from the oscillator on `cell` (issue #93): the far partner it
+// stands in, `Sync → Saw (2,-1)`, or, with its far cell emptied, that it
+// does nothing. Null without one.
+function syncLine(board: Board, cell: Cell): DetailLine | null {
+  const cable = cableFrom(board, cell);
+  if (!cable || !joinsOscillators(cable.type)) return null;
+  const far = moduleAt(board, cable.target);
+  if (!far || categoryOf(far.module) !== "oscillator") return { text: "No oscillator at the far end" };
+  return { text: `${cableName(cable.type)} → ${moduleName(far.module)} (${cable.target.q},${cable.target.r})` };
+}
+
+function oscillatorLines(board: Board, o: OscillatorRate): DetailLine[] {
   const words = RESONANCE_WORDS[o.module];
   const lines: DetailLine[] = [{ text: nameLine(o.module) }];
   const count = o.instances.length;
@@ -200,6 +211,8 @@ function oscillatorLines(o: OscillatorRate): DetailLine[] {
     const shapes = [...new Set(o.instances.map((i) => i.partners.map((p) => moduleName(p.module)).sort().join("–")))];
     lines.push({ text: `Resonating ×${count} · ${words.verb} ${shapes.join(", ")}`, effect: true });
   }
+  const sync = syncLine(board, o.cell);
+  if (sync) lines.push(sync);
   // The legs line: base, then each leg that isn't identity. The charge leg
   // appears only when charge is received (issue #32), the faders leg only
   // while the console raises it (issue #58), the pressure leg only while a

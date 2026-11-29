@@ -292,16 +292,18 @@ export interface WallHp {
 
 // The cable types (GLOSSARY: Cable). Patch arrives at the start, Mult
 // alongside Producer Lv 6 (issue #71), Inverter alongside Lv 7 (issue
-// #72); Sync is later.
-export type CableType = "patch" | "mult" | "inverter";
+// #72), Sync alongside Lv 8 (chunk 08, issue #93).
+export type CableType = "patch" | "mult" | "inverter" | "sync";
 
 // One cable (issue #33): from the jack of the modulator on `source` to its
 // legs' cells, each within length 3 and crossing no other cable. A Patch
 // carries the source's whole output to `target` in place of its reach; a
 // Mult (issue #71) splits it between `target` (leg 0) and `second` (leg 1);
 // an Inverter (issue #72) turns it against the wall on `target` as damage.
+// A Sync (issue #93) runs from an oscillator to another and carries
+// nothing: the far one stands in as the source's neighbour.
 export type Cable =
-  | { type: "patch" | "inverter"; source: Cell; target: Cell }
+  | { type: "patch" | "inverter" | "sync"; source: Cell; target: Cell }
   | { type: "mult"; source: Cell; target: Cell; second: Cell };
 
 // One satisfied instance of an oscillator's pattern (issue #26): a distinct

@@ -245,6 +245,8 @@
    the cord's hue, outlined in the panel so it reads on any cell. */
 .jack-glyph { stroke: var(--panel-deep); stroke-width: 0.6; stroke-linejoin: miter; }
 .jack-glyph[data-category="modulator"] { fill: var(--hue-modulator); }
+/* The Sync's bars (issue #93): strokes in the oscillator hue, outlined by the cord's gap. */
+.jack-glyph[data-jack-glyph="sync"] { fill: none; stroke: var(--hue-oscillator); stroke-width: 1.4; stroke-linecap: round; }
 
 .bead { fill: var(--charge); }
 
