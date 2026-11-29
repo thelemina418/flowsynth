@@ -42,6 +42,8 @@ const RESONANCE_WORDS: Record<OscillatorType, { verb: string; needs: string } | 
   // instead (oscillatorLines).
   drone: null,
   pad: null,
+  // The Engineer's capstone (issue #103): one instance per type it counts.
+  unison: { verb: "with", needs: "needs an oscillator beside it or down its Sync" },
 };
 
 export function hexDetail(board: Board, rates: BoardRates, cell: Cell): DetailLine[] {
@@ -122,6 +124,11 @@ function modulatorLines(board: Board, m: ModulatorRate): DetailLine[] {
     return [name, { text: `${fmtRate(m.output)} charge/s · patched → ${targetName(cell, holds)}`, effect: true }];
   }
   const charged = m.deliveries.flatMap((d) => (takesCharge(d.holds) ? [moduleName(d.holds)] : []));
+  if (reachOf(m.module).syncEnds) {
+    // The Clock (issue #103) counts the Sync ends it charges, board-wide.
+    const ends = charged.length === 0 ? "no Sync end" : `${charged.length} Sync ${charged.length === 1 ? "end" : "ends"}`;
+    return [name, { text: `${moduleName(m.module)} · ${fmtRate(m.output)} charge/s → ${ends}`, effect: true }];
+  }
   if (reachOf(m.module).line) {
     // A line reach (the Sequencer, issue #96) counts what it charges.
     const count = charged.length === 0 ? "nothing" : `${charged.length}`;
@@ -248,7 +255,10 @@ function oscillatorLines(board: Board, o: OscillatorRate): DetailLine[] {
   } else if (count === 0) {
     lines.push({ text: `Not resonating · ${words.needs}`, effect: true });
   } else {
-    const shapes = [...new Set(o.instances.map((i) => i.partners.map((p) => moduleName(p.holds ?? p.module)).sort().join("–")))];
+    // A distinct-type pattern (Unison, issue #103) names each type it counts once.
+    const shape = (i: OscillatorRate["instances"][number]) =>
+      pattern?.distinct === "type" ? moduleName(i.partners[0]!.module) : i.partners.map((p) => moduleName(p.holds ?? p.module)).sort().join("–");
+    const shapes = [...new Set(o.instances.map(shape))];
     lines.push({ text: `Resonating ×${count} · ${words.verb} ${shapes.join(", ")}`, effect: true });
   }
   const sync = syncLine(board, o.cell);

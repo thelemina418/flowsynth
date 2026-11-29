@@ -212,8 +212,8 @@ Chunk 08 (`docs/spec/08-record.md`, issue #90). What ships, and what was improvi
 
 | Class | The burst brings |
 |---|---|
-| Engineer | +1 Oscillator |
-| Producer | +1 Modulator |
+| Engineer | +1 Oscillator, Unison (#103) |
+| Producer | +1 Modulator, the Clock (#103) |
 | Mixer | +1 Effect, the Looper |
 | Roadie | +1 Arm, the Ram |
 
@@ -225,6 +225,18 @@ Chunk 08 (`docs/spec/08-record.md`, issue #90). What ships, and what was improvi
 - Hex detail: `Ram · 30.0/s → Corundum · regen stopped`; `Looper · 3 copied → Triangle`, idle `Looper · Effect · facing SE` / `No modulator beside it`. While a Looper is selected or inspected, its field wears the Reverb's dashed outline and its landing cell a solid one; nothing draws otherwise.
 - Encyclopedia: a `Ram` and a `Looper` entry, revealed by their arrival, so at the same commit. Every unread entry in the list carries the door's quiet dot.
 - Pace: a `Burst` probe, and `gate:corundum` now reads the first Corundum. The two types' first-placement probes target `after the burst`.
+
+### Unison and the Clock (#103)
+
+| Type | Rules |
+|---|---|
+| Unison (Oscillator) | Base 20. One instance per **distinct oscillator type** among its 6 neighbours (`distinct: "type"` on its pattern: the matcher groups the partners it finds by type), R 2 with the usual halving, so one type ×3, two ×4, three ×4.5. Channel base 1e10 |
+| Clock (Modulator) | No facing. 10 charge/s, full, to every oscillator at either end of a Sync anywhere on the board (`syncEnds` on its reach), once each, so an oscillator ending two Syncs takes it once. A Sync end holding no oscillator takes nothing. Patched, its cable replaces those deliveries. Channel base 1e10 |
+
+- **Unison's Sync partner** is the matcher's override (#93): only a Sync whose source is the Unison counts, and its far end stands in for the real neighbour the Sync leaves through, which then doesn't count. A Chorus beside it counts as a Unison (#98), so one more type unless a real Unison already borders it.
+- Hex detail: `Resonating ×2 · with Sine, Saw` (each type once, in the order found) / `Not resonating · needs an oscillator beside it or down its Sync`; `Clock · 10.0 charge/s → 2 Sync ends` / `→ no Sync end`. A picked Clock outlines every Sync end it charges as its reach.
+- Encyclopedia: a `Unison` and a `Clock` entry, revealed with the burst. Glyphs: three in-step sines stacked; a clock face between two ticks.
+- **Stacking cap:** neither offers a lift. `stack-cap.test.ts` adds the worst Record stack (a Supersaw closed through a Sync, beside a Chorus, fed by a Sequencer and a Clock, in a Reverb's field): it still climbs less per level of every fader than a level costs at both Tapers' cap.
 
 ### Breather oscillators (Engineer, issue #94)
 

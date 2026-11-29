@@ -5,7 +5,7 @@ import { add, D, div, gt, ln, lt, min, mul, pow, sub, type Num } from "./num";
 import { armRole, baseRate, breatherBaseRate, isBreatherOscillator, effectOf, hasFacing, isArm, isEffect, isModulator, isOscillator, outputOf, patternOf, reachOf, strikeOf, takesCharge, type Strike } from "./modules";
 import { busMultiplier, channelMultiplier, driveMultiplier, emptyConsole, faderMultiplier } from "./console";
 import { besideDeals, deliveredDeals, flowDeals, oneSourceCounts, poolCells, strikeDeals, poolFull, pressureOf, pressureReachOf, regenOf, wallOf } from "./map";
-import { legCharges, legDamage, legShare, legsOf } from "./cables";
+import { joinsOscillators, legCharges, legDamage, legShare, legsOf } from "./cables";
 import { cableFrom, moduleAt } from "./placement";
 import { instancesOf } from "./resonance";
 import type { ArmRate, ArmType, Board, Lift, BoardRates, ConsoleState, ChargeDelivery, EffectRate, ModulatorRate, ModulatorType, OscillatorRate, Placement, ReachHolds, WallRate } from "./types";
@@ -45,6 +45,7 @@ function modulatorOutput(module: ModulatorType, producerSeconds: number, console
 function reachCells(board: Board, placement: Placement): Cell[] {
   const reach = reachOf(placement.module);
   const turn = reach.faced ? (placement.facing ?? 0) : 0;
+  if (reach.syncEnds) return syncEnds(board);
   if (reach.line === "toWall") {
     const cells: Cell[] = [];
     for (let cell = addCell(placement.cell, DIRECTIONS[turn]!); ; cell = addCell(cell, DIRECTIONS[turn]!)) {
@@ -55,6 +56,20 @@ function reachCells(board: Board, placement: Placement): Cell[] {
     }
   }
   return reach.paths.map((path) => path.reduce<Cell>((cell, step) => addCell(cell, DIRECTIONS[(step + turn) % 6]!), placement.cell));
+}
+
+// Every oscillator at either end of a Sync (issue #103), once each, in
+// cable order: a far end that has emptied takes nothing.
+function syncEnds(board: Board): Cell[] {
+  const ends = new Map<string, Cell>();
+  for (const cable of board.cables) {
+    if (!joinsOscillators(cable.type)) continue;
+    for (const end of [cable.source, cable.target]) {
+      const held = moduleAt(board, end);
+      if (held && isOscillator(held.module)) ends.set(cellKey(end), { q: end.q, r: end.r });
+    }
+  }
+  return [...ends.values()];
 }
 
 function holdsAt(board: Board, cell: Cell): ReachHolds {
