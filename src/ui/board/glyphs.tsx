@@ -12,6 +12,9 @@ const PATHS: Record<ModuleType, string> = {
   // behind it (issue #95).
   supersaw: "M -9 4 L -4 -4 L -4 4 L 1 -4 L 1 4 L 6 -4 L 6 4 M -7 4 L -2 -4 M -2 4 L 3 -4 M 3 4 L 8 -4",
   release: "M -9 -4 Q -5 4 9 4",
+  // Three voices of one sine in step, stacked: the Engineer's capstone
+  // (issue #103).
+  unison: "M -9 -2.5 C -6.5 -5 -2.5 -5 0 -2.5 S 6.5 0 9 -2.5 M -9 0 C -6.5 -2.5 -2.5 -2.5 0 0 S 6.5 2.5 9 0 M -9 2.5 C -6.5 0 -2.5 0 0 2.5 S 6.5 5 9 2.5",
   // A held tone: one long flat line with a slow swell under it (issue #94).
   drone: "M -9 -1 L 9 -1 M -9 3 Q 0 1 9 3",
   // A soft swell rising and falling back: a pad's slow attack and release
@@ -29,6 +32,9 @@ const PATHS: Record<ModuleType, string> = {
   // A step sequencer's row: four steps of differing height down one
   // line, then an arrow on (issue #96).
   sequencer: "M -9 4 L -9 -1 L -6 -1 L -6 4 M -4.5 4 L -4.5 -4 L -1.5 -4 L -1.5 4 M 0 4 L 0 1 L 3 1 L 3 4 M 4.5 0 L 9 0 M 6.5 -2.5 L 9 0 L 6.5 2.5",
+  // A clock face with its two hands, a tick standing to each side
+  // (issue #103).
+  clock: "M -4 0 A 4 4 0 1 0 4 0 A 4 4 0 1 0 -4 0 M 0 0 L 0 -3 M 0 0 L 2.5 0 M -8 -3 L -8 3 M 8 -3 L 8 3",
   // A blade's edge: a hilt, then a wedge tapering to its point (issue #53).
   blade: "M -9 0 L -5 0 M -5 -4 L -5 4 M -5 -2.5 L 9 0 L -5 2.5",
   // A plate's outline: a flat top over a shield's point, with a rib down

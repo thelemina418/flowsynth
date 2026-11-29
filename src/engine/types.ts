@@ -243,12 +243,12 @@ export type ModuleCategory = "oscillator" | "modulator" | "arm" | "effect";
 // The oscillator types (mechanics-sketch.md). Square, Saw and Release are
 // declared now; chunk 04 makes them arrive. Formant and Noise, the
 // cross-category types, arrive alongside Engineer levels (issue #75).
-export type OscillatorType = "sine" | "triangle" | "square" | "saw" | "release" | "formant" | "noise" | "drone" | "pad" | "supersaw";
+export type OscillatorType = "sine" | "triangle" | "square" | "saw" | "release" | "formant" | "noise" | "drone" | "pad" | "supersaw" | "unison";
 
 // The modulator types (mechanics-sketch.md, Modulators). The Flywheel
 // arrives at the start (spec chunk 03, issue #31); the Pulsewell is
 // declared as data (issue #32) and chunk 04 makes it arrive.
-export type ModulatorType = "flywheel" | "pulsewell" | "sequencer";
+export type ModulatorType = "flywheel" | "pulsewell" | "sequencer" | "clock";
 
 // The Arm types (mechanics-sketch.md, Arms): Roadie's Blade (issue #53)
 // and Guard Plate (issue #54), the Striker and the Pulse (issue #73), the

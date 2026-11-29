@@ -217,6 +217,27 @@ export const ENTRIES: readonly AuthoredEntry[] = [
   // The first Corundum's arrivals (issue #102): every entry it brings
   // reveals at the same commit, each with its own unseen mark.
   {
+    id: "unison",
+    title: "Unison",
+    lines: [
+      "Oscillator · base 20 ν/s",
+      "Resonates once per distinct oscillator type beside it · ×3 for the first, half as much again for each next",
+      "Its Sync's far end counts in place of the neighbour the Sync leaves through",
+      "Arrives with the first Corundum",
+    ],
+    revealed: arrived("unison"),
+  },
+  {
+    id: "clock",
+    title: "Clock",
+    lines: [
+      "Modulator · 10 charge/s · no reach",
+      "Charges every oscillator at either end of a Sync, anywhere on the board · each once",
+      "Arrives with the first Corundum",
+    ],
+    revealed: arrived("clock"),
+  },
+  {
     id: "ram",
     title: "Ram",
     lines: [

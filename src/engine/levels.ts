@@ -168,8 +168,8 @@ function opening(): Grants {
 // its new types, at once. A boolean, never a count, so a second Corundum
 // adds nothing. A further type joins its class's row.
 const BURST: Record<HabitClass, readonly Grant[]> = {
-  engineer: [OSCILLATOR],
-  producer: [MODULATOR],
+  engineer: [OSCILLATOR, { kind: "type", module: "unison" }],
+  producer: [MODULATOR, { kind: "type", module: "clock" }],
   roadie: [ARM, { kind: "type", module: "ram" }],
   mixer: [EFFECT, { kind: "type", module: "looper" }],
 };

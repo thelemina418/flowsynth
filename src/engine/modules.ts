@@ -32,6 +32,10 @@ export interface Pattern {
   // The pattern counts only in a breather (issue #94): the matcher ignores
   // it, and the rates give its instances ×1 in flow.
   when?: "breather";
+  // One instance per distinct type among the partners found (Unison,
+  // issue #103), each holding that type's partners, instead of one per
+  // satisfied orientation.
+  distinct?: "type";
   // R: the first instance adds R to the factor, each further one half the
   // one before.
   strength: number;
@@ -49,6 +53,9 @@ export interface Reach {
   paths: readonly (readonly number[])[];
   faced: boolean;
   line?: "toWall";
+  // Every oscillator that is either end of a Sync anywhere on the board,
+  // once each (the Clock, issue #103), in place of `paths`.
+  syncEnds?: true;
 }
 
 // A modulator's output, charge/s to each target in its reach: `base`,
@@ -160,6 +167,17 @@ const MODULES: Record<ModuleType, ModuleSpec> = {
   // the first step (the matcher's override, #93); the line runs on from
   // the far end.
   supersaw: { category: "oscillator", name: "Supersaw", base: 8, pattern: { paths: [[0], [0, 0], [0, 0, 0]], partner: OSCILLATOR, strength: 4 }, channelBase: 1e7 },
+  // The Engineer's capstone (Corundum burst, issue #103; numbers
+  // improvised): one instance per distinct oscillator type among its 6
+  // neighbours, a Sync's far end standing in for the neighbour it leaves
+  // through (the matcher's override, #93).
+  unison: {
+    category: "oscillator",
+    name: "Unison",
+    base: 20,
+    pattern: { paths: [[0], [1], [2], [3], [4], [5]], partner: OSCILLATOR, atLeast: 1, mirrored: false, distinct: "type", strength: 2 },
+    channelBase: 1e10,
+  },
   // No pattern, and nothing in flow; 6 ν/s in a breather (issue #41). Its
   // channel base is improvised (issue #59): its fader raises the breather
   // rate only, since its flow base is 0.
@@ -230,6 +248,17 @@ const MODULES: Record<ModuleType, ModuleSpec> = {
     output: { base: 4 },
     reach: { paths: [], faced: true, line: "toWall" },
     channelBase: 5e6,
+  },
+  // The Producer's capstone (Corundum burst, issue #103): 10 charge/s
+  // to every oscillator at either end of a Sync, anywhere on the board.
+  clock: {
+    category: "modulator",
+    name: "Clock",
+    base: 0,
+    pattern: null,
+    output: { base: 10 },
+    reach: { paths: [], faced: false, syncEnds: true },
+    channelBase: 1e10,
   },
   // Arms (issue #53) make neither ν nor charge. The Blade turns the charge
   // it receives into 10× damage on the wall it faces.

@@ -172,9 +172,19 @@ export function instancesOf(board: Board, origin: Placement, override: Adjacency
       if (held && !sameCell(held.cell, origin.cell)) partners.push(end.via ? { ...held, via: end.via } : held);
     });
     if (partners.length < need) continue;
-    // Keyed by cell: two paths reaching one cell, by cord or not, are one.
-    const key = partners.map((p) => cellKey(p.cell)).sort().join(" ");
-    if (!found.has(key)) found.set(key, { partners });
+    for (const group of pattern.distinct === "type" ? byType(partners) : [partners]) {
+      // Keyed by cell: two paths reaching one cell, by cord or not, are one.
+      const key = group.map((p) => cellKey(p.cell)).sort().join(" ");
+      if (!found.has(key)) found.set(key, { partners: group });
+    }
   }
   return [...found.values()];
+}
+
+// The partners grouped by the type each stood as (Unison, issue #103):
+// one group per distinct type, in first-found order.
+function byType(partners: readonly ResonancePartner[]): ResonancePartner[][] {
+  const groups = new Map<ModuleType, ResonancePartner[]>();
+  for (const p of partners) groups.set(p.module, [...(groups.get(p.module) ?? []), p]);
+  return [...groups.values()];
 }
