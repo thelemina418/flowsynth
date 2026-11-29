@@ -178,6 +178,7 @@ export const ENTRIES: readonly AuthoredEntry[] = [
       "Lifts never stack · a module takes its strongest",
       { text: "Delay · copies the modulator behind it 2 cells ahead", when: arrived("delay") },
       { text: "Filter · the wall it faces presses on nothing", when: arrived("filter") },
+      { text: "Chorus · each oscillator beside it counts it as one of its own type", when: arrived("chorus") },
     ],
     revealed: (s) => s.game.openClasses.includes("mixer"),
   },

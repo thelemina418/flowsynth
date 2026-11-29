@@ -39,6 +39,9 @@ const PATHS: Record<ModuleType, string> = {
   // A pulse, then two fading repeats of it down the line: the echo
   // (issue #69).
   delay: "M -9 3 L -7 -4 L -5 3 M -2 3 L -0.5 -2 L 1 3 M 4 3 L 5 0 L 6 3 M -9 3 L 9 3",
+  // Two sine waves a little out of step, one over the other: the copy
+  // (issue #98).
+  chorus: "M -9 -1 C -6.5 -7 -2.5 -7 0 -1 S 6.5 5 9 -1 M -9 2 C -6.5 8 -2.5 8 0 2 S 6.5 -4 9 2",
 };
 
 // The glyph inside the board's SVG, at a cell's centre.

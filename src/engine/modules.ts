@@ -71,8 +71,11 @@ export interface Strike {
 // takes the largest lift, never a product (issue #68). An `echo` copies
 // the modulator behind it (opposite its facing) onto the cell `steps`
 // ahead of it (issue #69). A `filter` faces one wall and cancels that
-// wall's pressure on every module bordering it (issue #70).
-export type EffectSpec = { role: "field"; lift: number } | { role: "echo"; steps: number } | { role: "filter" };
+// wall's pressure on every module bordering it (issue #70). A `chorus`
+// changes geometry only (issue #98): for the own pattern of each
+// oscillator bordering it, its cell counts as holding a copy of that
+// oscillator (the matcher's override, resonance.ts).
+export type EffectSpec = { role: "field"; lift: number } | { role: "echo"; steps: number } | { role: "filter" } | { role: "chorus" };
 
 export type EffectRole = EffectSpec["role"];
 
@@ -187,6 +190,9 @@ const MODULES: Record<ModuleType, ModuleSpec> = {
   // The Filter (issue #70) faces a wall, and that wall presses on no
   // module. Its channel raises the ν of the oscillators it relieves.
   filter: { category: "effect", name: "Filter", base: 0, pattern: null, faces: true, effect: { role: "filter" }, channelBase: 20000 },
+  // The Chorus (Mixer Lv 8, issue #98) has no facing and no fader: it
+  // gives no lift and no number, only geometry.
+  chorus: { category: "effect", name: "Chorus", base: 0, pattern: null, effect: { role: "chorus" } },
 };
 
 export const MODULE_TYPES = Object.keys(MODULES) as readonly ModuleType[];

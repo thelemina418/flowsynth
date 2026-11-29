@@ -33,7 +33,7 @@ A category of modules that make charge from the player's practice and push it ou
 _Avoid_: Generator, LFO (as the category name), source
 
 **Effect**:
-A category of modules that act at a distance or across an area, e.g. Delay, Reverb, Filter.
+A category of modules that act at a distance or across an area, e.g. Delay, Reverb, Filter, Chorus.
 _Avoid_: Booster, infusor, buff
 
 **Field**:
@@ -43,6 +43,10 @@ _Avoid_: Aura, buff, area
 **Lift**:
 What another module's channel multiplies a module by: a Reverb's field (an oscillator, a modulator or a striking Arm beside it), a Guard Plate's channel on an oscillator it shields, a Filter's channel on an oscillator it relieves. A module takes only its strongest lift, never a product: lifts never stack. Each rides its giver's channel alone, no bus.
 _Avoid_: Boost, buff, bonus
+
+**Chorus**:
+An Effect with no facing and no fader that changes geometry only. For the resonance pattern of each oscillator bordering it, its cell counts as holding one of that oscillator's own type; for anything else it is an Effect. It gives no lift.
+_Avoid_: Mirror, clone, wildcard
 
 **Filter**:
 An Effect with a facing. Facing a wall, that wall presses on no module (it is **filtered**), while every other wall's pressure still counts; the oscillators bordering it are **relieved**. Facing anything else, it does nothing. It never touches the wall's HP, regen or modifier.

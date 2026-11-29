@@ -231,9 +231,25 @@ function effectRates(board: Board, console: ConsoleState, lifts: Lifts): { effec
         effects.push({ cell, role: "filter", module, facing, faces, facesWall, relieved: relieved.length });
         break;
       }
+      case "chorus":
+        // Geometry only (issue #98): the matcher reads it; `chorusCloses`
+        // counts what it closes once the oscillators are known. No lift.
+        effects.push({ cell, role: "chorus", module, closes: 0 });
+        break;
     }
   }
   return { effects, filtered: filteredWalls(effects) };
+}
+
+// What each Chorus closes (issue #98), once the oscillators' instances
+// are known: the bordering oscillators with an instance whose partner on
+// its cell is the stand-in copy, not the Chorus as an Effect.
+function chorusCloses(effects: readonly EffectRate[], oscillators: readonly OscillatorRate[]): EffectRate[] {
+  return effects.map((effect) => {
+    if (effect.role !== "chorus") return effect;
+    const closes = oscillators.filter((o) => o.instances.some((i) => i.partners.some((p) => p.holds !== undefined && sameCell(p.cell, effect.cell)))).length;
+    return { ...effect, closes };
+  });
 }
 
 // The Delays' copies (issue #69), once every modulator's output is known:
@@ -419,5 +435,5 @@ export function computeBoardRates(board: Board, producerSeconds: number, console
   const damageAt = (c: Cell) => damage.get(cellKey(c))?.damage ?? D(0);
   const walls: WallRate[] = [...damage.values()].map(({ cell }) => wallRateOf(cell, damageAt, oscillators, filtered, (c) => halved.has(cellKey(c))));
   // The board runs ×2 in a breather (issue #41).
-  return { oscillators, modulators, arms, effects, walls, total, breatherTotal: mul(2, breatherSum) };
+  return { oscillators, modulators, arms, effects: chorusCloses(effects, oscillators), walls, total, breatherTotal: mul(2, breatherSum) };
 }

@@ -255,7 +255,7 @@ export type ArmType = "blade" | "guardPlate" | "striker" | "pulse" | "maul";
 
 // The Effect types (mechanics-sketch.md, Effects): Mixer's Reverb (issue
 // #68), Delay (issue #69) and Filter (issue #70).
-export type EffectType = "reverb" | "delay" | "filter";
+export type EffectType = "reverb" | "delay" | "filter" | "chorus";
 
 // Every module type.
 export type ModuleType = OscillatorType | ModulatorType | ArmType | EffectType;
@@ -488,7 +488,17 @@ export interface FilterRate {
   relieved: number;
 }
 
-export type EffectRate = FieldRate | EchoRate | FilterRate;
+// A chorus (the Chorus, issue #98) carries how many of the oscillators
+// bordering it close their own pattern with its cell standing in for a
+// copy of themselves. It offers no lift.
+export interface ChorusRate {
+  cell: Cell;
+  role: "chorus";
+  module: EffectType;
+  closes: number;
+}
+
+export type EffectRate = FieldRate | EchoRate | FilterRate | ChorusRate;
 
 // The board's rates (issue #26): one pure computation of the layout and
 // the credited Producer time, cached on the game state. Recomputed after
