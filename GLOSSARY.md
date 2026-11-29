@@ -28,6 +28,10 @@ _Avoid_: Type (a type is a specific module within a category), class (a class be
 A category of sound-source modules that make nous. Each oscillator type has a resonance pattern.
 _Avoid_: Synthesizer, voice, generator
 
+**Supersaw**:
+An oscillator that resonates at the end of a straight line of 4 oscillators, itself included: the next three cells in one direction hold oscillators. A Sync from it may stand in for the line's first step; the line then runs on from the Sync's far end, in the same direction. It arrives alongside Engineer Lv 10's Oscillator.
+_Avoid_: Super Saw, hypersaw
+
 **Modulator**:
 A category of modules that make charge from the player's practice and push it out with a fixed direction and reach.
 _Avoid_: Generator, LFO (as the category name), source

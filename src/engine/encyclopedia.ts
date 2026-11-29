@@ -116,6 +116,13 @@ export const ENTRIES: readonly AuthoredEntry[] = [
     lines: ["Flow · 0 ν/s", "Breather · 8 ν/s", "Pattern · breather oscillators on 3 or more of its 6 neighbours · in breathers only", "R · 6 · one instance at most", "Engineer Lv 9"],
     revealed: arrived("pad"),
   },
+  // The Engineer's third type (issue #95).
+  {
+    id: "supersaw",
+    title: "Supersaw",
+    lines: ["Base · 8 ν/s", "Pattern · oscillators on the next three cells in one direction", "A Sync from it may stand in for the first step", "R · 4", "Engineer Lv 10"],
+    revealed: arrived("supersaw"),
+  },
   {
     id: "charge",
     title: "Charge",

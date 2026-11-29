@@ -94,7 +94,7 @@ An Arm must sit on a cell that borders a wall. If it doesn't, it does nothing an
 - **Channel faders**: one per type the player has. Each level multiplies that type's output (ν for oscillators, charge for modulators, damage for Arms) by ×1.1.
 - **Bus faders**: one per category. Each level multiplies the whole category by ×1.05.
 - Tuned by the pace runner (issue #64): channel ×1.25 and bus ×1.1 made era ν grow faster than the square of the era's hours, so Arete per hour (`sqrt` of era ν) never stopped rising and no second era ended; with the Guard Plate's fader stacked on an oscillator's own, ν diverged within hours. At ×1.1 and ×1.05 an era's growth settles under that, and an era ends soon after its first Arete.
-- Cost is `base × 1.6^level`. Channel bases: Sine 10, Triangle 15, Flywheel 25, Square 200, Saw 1 500, Release 10 000, Pulsewell 2 000, Blade 500, Guard Plate 3 000, Striker 8 000, Pulse 20 000, Maul 60 000, Lance 4e6, Reverb 5 000, Delay 20 000, Filter 20 000, Formant 40 000, Noise 300 000, Sequencer 5 000 000. Bus bases: 5 000 for each category, Effects included (it shows once Mixer opens, between Modulators and Arms).
+- Cost is `base × 1.6^level`. Channel bases: Sine 10, Triangle 15, Flywheel 25, Square 200, Saw 1 500, Release 10 000, Pulsewell 2 000, Blade 500, Guard Plate 3 000, Striker 8 000, Pulse 20 000, Maul 60 000, Lance 4e6, Reverb 5 000, Delay 20 000, Filter 20 000, Formant 40 000, Noise 300 000, Sequencer 5 000 000, Supersaw 1e7. Bus bases: 5 000 for each category, Effects included (it shows once Mixer opens, between Modulators and Arms).
 - The Reverb's fader: each level multiplies the field's extra lift (0.2) by ×1.1, so level 1 lifts ×1.22. The Effects bus doesn't reach the field (the stacking cap, Rates).
 - The Release's fader raises its breather ν only; its flow ν stays 0.
 - The Guard Plate's fader: each level multiplies the ν of the oscillators an active Plate shields (beside it, and pressed by a wall but for the Plate) by ×1.1. That multiplier is a lift: a shielded oscillator takes the strongest guarding neighbour's, and only when it beats any other lift on it (the stacking cap, Rates), never a product.
@@ -220,3 +220,14 @@ Chunk 08 (`docs/spec/08-record.md`, issue #90). What ships, and what was improvi
 - **Board:** a breather-only resonance's outline draws and pulses only in a breather. The shell draws no board during a breather (the player steps away), so on today's screens the outline is never on screen: calm by default. `Resonances` takes a `breather` flag for any later surface that shows the board then.
 - **Hex detail** (flow and upgrade mode, the only modes with a board): the effect line reads `Wakes in breathers · ×6.0 when it resonates`, with the live breather factor while it resonates and one instance's (1 + R) otherwise. The legs line has no resonance leg, since flow resonance is ×1.
 - The pace runner treats them as any oscillator. Its breather layout heuristic belongs to the Record pace ticket.
+
+### Supersaw (Engineer, #95)
+
+| Type | Arrives | Base ν/s | Pattern | R | Channel base |
+|---|---|---|---|---|---|
+| Supersaw | Alongside Engineer Lv 10's Oscillator (38 h on the class) | 8 | At the **end of a straight line of 4** oscillators, itself included (the next three cells in one direction). A Sync from it may stand in for the first step | 4.0 | 1e7 |
+
+- All numbers are improvised. Its row is the Saw's pattern one step longer (`paths: [[0], [0, 0], [0, 0, 0]]`, no `atLeast`), so a line of 3 gives nothing.
+- **Through a Sync:** the Sync's adjacency rule (#93) replaces the step from the Supersaw itself, in the direction the Sync leaves it. The line's second and third cells then run on from the far oscillator in that same direction, on the real board; they are not the cells beside the Supersaw. So `Ss ~~~~ A ─ B ─ C` resonates when A, B and C line up beyond the far end, whatever lies between the Supersaw and A. Every partner past the cord carries `via`, so the outline is the Supersaw's hex loop and the line's loop joined along the cord.
+- Hex detail: `Resonating ×1 · ends Release–Sine–Triangle` / `Not resonating · needs three oscillators in a line from it`, plus the source's `Sync → …` line when it has one. Encyclopedia: a `Supersaw` entry on arrival (`Base · 8 ν/s`, `Pattern · oscillators on the next three cells in one direction`, `A Sync from it may stand in for the first step`, `R · 4`, `Engineer Lv 10`). Glyph: three sawteeth, each doubled by a second ramp just behind it.
+- It gives no lift, so the stacking cap is untouched; it rides resonance, channel and bus like any oscillator.
