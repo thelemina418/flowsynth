@@ -190,18 +190,43 @@ export function burstTypes(): ModuleType[] {
 // The derivation: every open class's ladder up to its level. A type
 // arrives in the order of the threshold that brought it (the credit
 // history isn't kept, and a threshold never moves).
+// The grants depend only on the open classes, their levels and the burst,
+// so each such reading is worked out once (issue #104: the pace runner and
+// the Encyclopedia ask on every apply). Each caller gets its own copy.
+const GRANTS = new Map<string, Grants>();
+
 export function grantsOf(state: GameState): Grants {
+  const burst = burstOpen(state);
+  const levels = CLASS_ORDER.map((habitClass) => (state.game.openClasses.includes(habitClass) ? classLevel(state, habitClass).level : -1));
+  const key = `${levels.join(",")}|${burst ? 1 : 0}`;
+  let grants = GRANTS.get(key);
+  if (!grants) {
+    grants = grantsFor(levels, burst);
+    GRANTS.set(key, grants);
+  }
+  return {
+    allowance: { ...grants.allowance },
+    cableAllowance: grants.cableAllowance,
+    syncAllowance: grants.syncAllowance,
+    arrived: [...grants.arrived],
+    arrivedCables: [...grants.arrivedCables],
+  };
+}
+
+// The grants for each class's level in CLASS_ORDER (−1 while it is shut)
+// and whether the burst is open.
+function grantsFor(levels: readonly number[], burst: boolean): Grants {
   const grants = opening();
   const arrivals: { at: number; order: number; grant: Grant }[] = [];
-  for (const habitClass of CLASS_ORDER) {
-    if (!state.game.openClasses.includes(habitClass)) continue;
-    const { level } = classLevel(state, habitClass);
-    for (const grant of LADDERS[habitClass].start ?? []) arrivals.push({ at: 0, order: CLASS_ORDER.indexOf(habitClass), grant });
+  CLASS_ORDER.forEach((habitClass, order) => {
+    const level = levels[order]!;
+    if (level < 0) return;
+    for (const grant of LADDERS[habitClass].start ?? []) arrivals.push({ at: 0, order, grant });
     for (let l = 1; l <= level; l++) {
-      for (const grant of grantsAt(habitClass, l)) arrivals.push({ at: thresholdHours(l), order: CLASS_ORDER.indexOf(habitClass), grant });
+      for (const grant of grantsAt(habitClass, l)) arrivals.push({ at: thresholdHours(l), order, grant });
     }
-    if (burstOpen(state)) for (const grant of BURST[habitClass]) arrivals.push({ at: BURST_AT, order: CLASS_ORDER.indexOf(habitClass), grant });
-  }
+    if (burst) for (const grant of BURST[habitClass]) arrivals.push({ at: BURST_AT, order, grant });
+  });
   arrivals.sort((a, b) => a.at - b.at || a.order - b.order);
   for (const { grant } of arrivals) {
     switch (grant.kind) {

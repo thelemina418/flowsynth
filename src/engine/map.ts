@@ -320,12 +320,23 @@ export const SCHIST_CELL: Cell = { q: -2, r: 1 };
 // The wall authored at a cell, or null at an opening cell or beyond the
 // lifetime board. A conquered wall's cell still answers with its wall:
 // whether a cell is a wall now is the board's derived kind.
+// Each cell's is built once and shared (issue #104: the pace runner reads
+// it millions of times); an authored wall is read, never changed.
+const AUTHORED = new Map<string, AuthoredWall | null>();
+
 export function wallAt(cell: Cell): AuthoredWall | null {
-  const entry = MAP[cellKey(cell)];
-  if (!entry) return null;
-  const [kind, modifier, opens] = entry;
-  const stats = KINDS[kind];
-  return { kind, name: stats.name, hp: D(stats.hp), regen: D(stats.regen), pressure: stats.pressure, modifier, opens };
+  const key = cellKey(cell);
+  const known = AUTHORED.get(key);
+  if (known !== undefined) return known;
+  const entry = MAP[key];
+  let wall: AuthoredWall | null = null;
+  if (entry) {
+    const [kind, modifier, opens] = entry;
+    const stats = KINDS[kind];
+    wall = Object.freeze({ kind, name: stats.name, hp: D(stats.hp), regen: D(stats.regen), pressure: stats.pressure, modifier, opens });
+  }
+  AUTHORED.set(key, wall);
+  return wall;
 }
 
 // The wall authored at a cell already known to be a wall's: a fought,
