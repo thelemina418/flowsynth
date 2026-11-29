@@ -32,6 +32,10 @@ _Avoid_: Synthesizer, voice, generator
 A category of modules that make charge from the player's practice and push it out with a fixed direction and reach.
 _Avoid_: Generator, LFO (as the category name), source
 
+**Sequencer**:
+A modulator with a facing whose reach is its **line**: every cell in its facing, out to the arc's edge, stopping at the first wall, which takes nothing. Each oscillator and striking Arm on the line receives the full output (4 charge/s). Patched, it delivers to its cable instead, like any modulator. It arrives alongside Producer Lv 9's grant.
+_Avoid_: Beam, ray, lane
+
 **Effect**:
 A category of modules that act at a distance or across an area, e.g. Delay, Reverb, Filter, Chorus.
 _Avoid_: Booster, infusor, buff
@@ -69,6 +73,9 @@ _Avoid_: Pulsewell (the modulator), which is a different type
 
 **Maul**:
 An Arm with a facing that strikes the wall it faces for 25 × the charge it receives and, while it deals damage, halves that wall's regen. Several Mauls on one wall halve it once; a Maul dealing nothing halves nothing. It arrives alongside Roadie Lv 5.
+
+**Lance**:
+An Arm with a facing that strikes the wall it faces for 8 × the charge it receives and, when the cell directly behind that wall in the same line is also a wall, strikes that one for the same. Each struck wall takes its own modifier's rule. It arrives alongside Roadie Lv 9.
 
 **Cable**:
 A link from one module's output jack to another module within a maximum length. A cable occupies no cell and may not cross another cable. Cable types are Patch, Mult, Inverter and Sync. Cables belong to the Producer class.
@@ -119,7 +126,7 @@ The one of six directions a modulator or Arm points, rotated in upgrade mode.
 _Avoid_: Orientation, rotation (as a noun)
 
 **Reach**:
-The cells a modulator's charge goes to when it isn't patched.
+The cells a modulator's charge goes to when it isn't patched. Most reaches are fixed cells turned with the facing; a Sequencer's is its line.
 _Avoid_: Range, aura, area
 
 ### Resources
