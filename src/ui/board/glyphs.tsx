@@ -8,6 +8,9 @@ const PATHS: Record<ModuleType, string> = {
   triangle: "M -9 4 L -4.5 -4 L 0 4 L 4.5 -4 L 9 4",
   square: "M -9 4 L -9 -4 L 0 -4 L 0 4 L 9 4 L 9 -4",
   saw: "M -9 4 L -1 -4 L -1 4 L 8 -4 L 8 4",
+  // Detuned saws stacked: three teeth, each doubled by a second ramp just
+  // behind it (issue #95).
+  supersaw: "M -9 4 L -4 -4 L -4 4 L 1 -4 L 1 4 L 6 -4 L 6 4 M -7 4 L -2 -4 M -2 4 L 3 -4 M 3 4 L 8 -4",
   release: "M -9 -4 Q -5 4 9 4",
   // A held tone: one long flat line with a slow swell under it (issue #94).
   drone: "M -9 -1 L 9 -1 M -9 3 Q 0 1 9 3",
