@@ -878,3 +878,26 @@ DRY 40.8h–45.0h: 4.2h with no new milestone
 - **The Obsidian moved early, to 45.8 h** (55.7 h after #83), outside its 55–60 h target. The `Regen ×4` wall falls at 45.4 h (50.8 h before). Taking (1,−2) and (2,−3) by 27 h gives the run two more owned cells, which lifts its rates. A probe without the Arm-seating change gives the same run (wall at 27.1 h, Obsidian at 45.8 h), so the extra cells cause the shift, not the runner change. The Obsidian retune named in the addendum is where 55–60 h comes back. No wall cost was changed here.
 - The Delay is no longer placed: #82's Maul-and-Delay layout on the `Regen ×4` wall gives way to the faster Maul fight. `No damage from beside it` and the Inverter are still not reached.
 - The 26.7–35.8 h hole is now split at 27.0/27.5 h, but 20.8–27.0 h (6.2 h) and 27.5–35.8 h (8.3 h) remain dry.
+
+### Twinned (#85)
+
+- **The cells.** The touching ring-3 Gneisses at (3,−2) and (3,−1), the addendum's example pair. They clash with nothing picked before: two cells from `No cables` (2,−3), far from (−3,1) and (−2,−1). No Demo-owned cell borders them at first; the ring-2 Schist (2,−1), bordered by the opening cells (1,−1) and (1,0), borders both and is their way in. The Flint (2,−2), which borders (3,−2), sits beside `No cables`, so no Patch reaches an Arm there. Recorded in `mechanics-sketch.md`. The Corundum at (−2,−3) was already plain (#82 cleared ring 5), so the map now holds 14 modified walls of 87, the 1-in-6 cap.
+- **The rule as data.** A modifier may carry `pooled: true` (`map.ts`); `twinOf`, `poolCells`, `poolKey` and `poolFull` read it. The pool's HP is one `board.walls` entry under the earlier cell in authored order, (3,−2); `wallHp` reads it from either cell. A twin's `WallRate` carries its own damage and pressure, and the pool's full HP, counted regen and net, so the fought wall, the runner's fall times and the wall step need no special case beyond the step moving each pool as one unit. When the pool empties both cells open in the same instant, one tally entry (one `Gneiss conquered`). The save reader checks an entry against the pool's full HP and files an entry under either twin under the pool's key. A Breather's 2× scales the pool's damage (net + regen), not one twin's.
+- **The readout and board.** Hex detail: `6e7 / 6e7 HP shared · regen 1 000/s` and `Twinned with Gneiss (3,-1)` (or `(3,-2)`), in the house HP format rather than the addendum's sketch. Board: two touching rings on each slab, and the shared edge engraved along the seam while both stand. Encyclopedia, Walls: `Twinned · two touching walls share one HP pool and fall together`, on first sight.
+- **The runner.** The pair joins `DEMO_PUZZLES`. A Twinned pair no owned cell borders brings in its way in: the standing ring-2 walls bordering both. Two pace tests that set up the other puzzles now own the pair and (2,−1) too, so they still fight the wall they're about. The No cables one takes a 20 s timeout: more owned cells means more layouts tried.
+
+#### `npm run pace` after #85
+
+```
+Judged window: First prestige (Sketch gate) at 10.0h to Obsidian conquered (Demo gate) at 38.3h
+DRY 10.8h–20.2h: 9.3h with no new milestone
+DRY 22.5h–29.1h: 6.6h with no new milestone
+DRY 29.2h–31.3h: 2.1h with no new milestone
+DRY 31.3h–35.8h: 4.5h with no new milestone
+DRY 36.1h–38.3h: 2.2h with no new milestone
+```
+
+- `First Twinned wall conquered` at 29.1 h, before the Obsidian. The runner takes (2,−1) and fights the pair from it.
+- **The Pulse is still never placed.** From (2,−1) a Blade facing one twin nets d − 500 (only the other twin's regen counts), and a Pulse nets 2 × 0.3 d with no regen, so the Pulse wins only while d is under about 1 250/s. When the Pulse arrives (22.5 h) the Blade on (2,−1) already deals 1 866/s, rising to about 2 500/s by 27 h. A further point: the rule as written ("only from a wall that took no damage that second") lets any damage at all on the second twin stop its regen, even 1.4/s from a modulator's reach. A low-charge runner test shows exactly that: a Striker on one twin plus a Flywheel reach grazing the other. If the Pulse is meant to be *the* answer, that's a rule question (say, a twin's regen stops only while its damage outpaces it) for the addendum's owner, not a cost to flatten here.
+- **The Obsidian moved earlier again, to 38.3 h** (45.8 h after #84). The pair and (2,−1) give the run three more owned cells by 29 h, which lifts its rates. The Obsidian retune is #86's. The Striker (20.8 h), Maul (35.8 h) and Filter (29.2 h) are placed before it. The Delay, Pulse and Inverter aren't, and `No damage from beside it` is still not reached.
+- Walls here are tuned under chunk 06's current prestige rule.

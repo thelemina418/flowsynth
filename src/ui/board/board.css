@@ -79,6 +79,15 @@
   stroke-linecap: square;
 }
 
+/* A Twinned pair's shared edge (issue #85): the seam engraved between the
+   two slabs, in the glyphs' tone. */
+.shared-edge {
+  fill: none;
+  stroke: var(--muted);
+  stroke-width: 2;
+  stroke-linecap: square;
+}
+
 .cell-dark .cell-face {
   fill: none;
   stroke: var(--line-soft);

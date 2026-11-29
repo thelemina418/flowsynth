@@ -184,7 +184,16 @@ describe("Encyclopedia reveals", () => {
       line,
       "No damage from beside it · Arms and cables from beside it deal it nothing",
       "No cables · no cable may end on it or beside it",
+      "Twinned · two touching walls share one HP pool and fall together",
     ]);
+  });
+
+  it("Walls gains its Twinned line once Demo lights ring 3 (issue #85)", () => {
+    const line = "Twinned · two touching walls share one HP pool and fall together";
+    const s = fresh();
+    expect(entriesOf(s).find((e) => e.id === "walls")!.lines).not.toContain(line);
+    s.game.board.arc = "demo";
+    expect(entriesOf(s).find((e) => e.id === "walls")!.lines.at(-1)).toBe(line);
   });
 
   it("Walls gains its No cables line once Demo lights ring 3 (issue #84)", () => {
@@ -192,7 +201,7 @@ describe("Encyclopedia reveals", () => {
     const s = fresh();
     expect(entriesOf(s).find((e) => e.id === "walls")!.lines).not.toContain(line);
     s.game.board.arc = "demo";
-    expect(entriesOf(s).find((e) => e.id === "walls")!.lines.at(-1)).toBe(line);
+    expect(entriesOf(s).find((e) => e.id === "walls")!.lines).toContain(line);
   });
 
   it("Walls gains its No damage from beside it line once Demo lights ring 3 (issue #83)", () => {

@@ -1,5 +1,5 @@
-import { cellKey, type Cell } from "./hex";
-import { D, mul, type Num } from "./num";
+import { cellKey, neighbours, type Cell } from "./hex";
+import { add, D, mul, type Num } from "./num";
 import type { HabitClass } from "./types";
 
 // The authored map (spec chunk 05, issue #48): the lifetime board's 91
@@ -43,7 +43,9 @@ const KINDS: Record<WallKind, WallKindStats> = {
 // addendum, issue #82). `noDamageBeside`: nothing beside it damages it,
 // neither an Arm nor a cable leg from a bordering modulator (issue #83).
 // `noCables`: no cable leg ends on it or beside it (issue #84).
-export type Modifier = "pressureDouble" | "armOnly" | "regenX4" | "noDamageBeside" | "noCables";
+// `twinned`: it shares one HP pool with the touching wall carrying it too
+// (issue #85).
+export type Modifier = "pressureDouble" | "armOnly" | "regenX4" | "noDamageBeside" | "noCables" | "twinned";
 
 interface ModifierSpec {
   name: string;
@@ -57,6 +59,9 @@ interface ModifierSpec {
   // False when no cable leg may end on the wall or on a cell bordering
   // it. True when absent.
   cableEndsBeside?: boolean;
+  // True when the wall shares one HP pool with the touching wall that
+  // carries the same modifier. False when absent.
+  pooled?: boolean;
 }
 
 const MODIFIER_SPECS: Record<Modifier, ModifierSpec> = {
@@ -65,6 +70,7 @@ const MODIFIER_SPECS: Record<Modifier, ModifierSpec> = {
   regenX4: { name: "Regen ×4", regen: 4 },
   noDamageBeside: { name: "No damage from beside it", besideDeals: false },
   noCables: { name: "No cables", cableEndsBeside: false },
+  twinned: { name: "Twinned", pooled: true },
 };
 
 export const MODIFIERS = Object.keys(MODIFIER_SPECS) as readonly Modifier[];
@@ -95,6 +101,33 @@ export function besideDeals(wall: AuthoredWall): boolean {
 // cable rules read this, never a modifier name.
 export function cableEndsBeside(wall: AuthoredWall): boolean {
   return wall.modifier === null || (MODIFIER_SPECS[wall.modifier].cableEndsBeside ?? true);
+}
+
+// The touching wall that shares this wall's HP pool (issue #85), or null
+// for a wall with a pool of its own. The rates and the wall step read
+// this, never a modifier name.
+export function twinOf(cell: Cell): Cell | null {
+  const wall = wallAt(cell);
+  if (!wall?.modifier || !MODIFIER_SPECS[wall.modifier].pooled) return null;
+  return neighbours(cell).find((n) => wallAt(n)?.modifier === wall.modifier) ?? null;
+}
+
+// The cells sharing a wall's HP pool, the pool's key (the earlier in
+// authored order) first: a twinned pair, or the wall's own cell.
+export function poolCells(cell: Cell): Cell[] {
+  const twin = twinOf(cell);
+  if (!twin) return [cell];
+  return authoredIndex(twin) < authoredIndex(cell) ? [twin, cell] : [cell, twin];
+}
+
+// The cell whose `board.walls` entry holds the wall's pool HP.
+export function poolKey(cell: Cell): Cell {
+  return poolCells(cell)[0]!;
+}
+
+// A wall's pool's full HP: its own, or the sum of a twinned pair's.
+export function poolFull(cell: Cell): Num {
+  return poolCells(cell).map((c) => wallOf(c).hp).reduce((a, b) => add(a, b));
 }
 
 export interface AuthoredWall {
@@ -143,8 +176,8 @@ const MAP: Record<string, Entry> = {
   "1,-3": ["gneiss", "pressureDouble", null],
   "2,-3": ["gneiss", "noCables", null],
   "3,-3": ["obsidian", null, null],
-  "3,-2": ["gneiss", null, null],
-  "3,-1": ["gneiss", null, null],
+  "3,-2": ["gneiss", "twinned", null],
+  "3,-1": ["gneiss", "twinned", null],
   "3,0": ["obsidian", "armOnly", null],
   "2,1": ["gneiss", null, null],
   "1,2": ["gneiss", null, null],
