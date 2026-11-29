@@ -4,7 +4,7 @@ import { createInitialState } from "./state";
 import { cableName, cableSource, isCableType, legCharges, legCount, legsOf } from "./cables";
 import { cellKind, isOpen, wallHp } from "./board";
 import { addCell, cellKey, DIRECTIONS, distance, FACING_NAMES, lifetimeCells, neighbours, ring, sameCell, type Cell } from "./hex";
-import { demoBegun, prestigeAvailable, prestigeGainOf } from "./era";
+import { demoBegun, kindOpen, prestigeAvailable, prestigeGainOf, recordBegun } from "./era";
 import { goalOf, PRESTIGE_GOAL } from "./goal";
 import { BASALT_CELLS, besideDeals, cableEndsBeside, FLINT_CELL, MODIFIERS, modifierName, poolCells, SCHIST_CELL, SHALE_CELL, twinOf, wallAt, wallOf, type Modifier, type WallKind } from "./map";
 import { cableFrom, moduleAt, placedCount } from "./placement";
@@ -70,7 +70,7 @@ const title = (word: string) => word[0]!.toUpperCase() + word.slice(1);
 
 // A wall kind's first conquest: an owned cell whose authored wall is of
 // that kind (spec chunk 05, issue #55).
-const kindConquered = (kind: WallKind) => (s: GameState) => s.game.board.open.some((cell) => wallAt(cell)?.kind === kind);
+const kindConquered = (kind: WallKind) => (s: GameState) => kindOpen(s.game.board, kind);
 const cellConquered = (cell: Cell) => (s: GameState) => isOpen(s.game.board, cell);
 
 // The Demo kit's arrivals (spec chunk 07, issue #77), each at the class
@@ -159,6 +159,8 @@ export const PROGRESSION_MILESTONES: MilestoneProbe[] = [
   { id: "second-era-ends", label: "Second era ends", target: "4–8h after the first (spec 06)", reached: prestigedAtLeast(2), closesStretch: false },
   { id: "third-era-ends", label: "Third era ends", target: "4–8h after the second (spec 06)", reached: prestigedAtLeast(3), closesStretch: false },
   { id: "gate:obsidian", label: "Obsidian conquered (Demo gate)", target: "55–60h", reached: kindConquered("obsidian"), window: "closes" },
+  // Record begins at the first Obsidian (spec chunk 08, issue #92).
+  { id: "arc:record", label: "Record begins", target: "the first Obsidian, 55–60h", reached: recordBegun, closesStretch: false },
   { id: "gate:corundum", label: "Corundum conquered (Record gate)", target: "140h" },
   { id: "gate:master", label: "Master finished (Encore opens)", target: "250h" },
 ];
@@ -565,12 +567,17 @@ export function goalWalls(state: GameState): Cell[] | null {
       return standingOfKind(state, "gneiss");
     case "Conquer Obsidian":
       return afterGneiss(state);
+    case "Conquer Granite":
+      return standingOfKind(state, "granite");
+    case "Conquer Quartz":
+      return standingOfKind(state, "quartz");
+    case "Conquer Corundum":
+      return standingOfKind(state, "corundum");
     case PRESTIGE_GOAL:
-      // In Demo the era can end while a wall is still to fight: the player
-      // keeps fighting the wall the list names next (issue #77), until
-      // the first Obsidian leaves the list with nothing to name.
-      if (state.game.board.arc !== "demo" || kindConquered("obsidian")(state)) return null;
-      return kindConquered("gneiss")(state) ? afterGneiss(state) : standingOfKind(state, "gneiss");
+      // In Demo and Record the era can end while a wall is still to fight:
+      // the player keeps fighting the wall the list names next (issues
+      // #77, #92), until the arc's last kind leaves nothing to name.
+      return wallsBehindPrestige(state);
     default:
       return null;
   }
@@ -613,6 +620,22 @@ function afterGneiss(state: GameState): Cell[] {
 // #77): those an Arm could border, when any does; plain before modified,
 // then map order. The farther ones are left out: every target is
 // weighed in every trial of the fight layout.
+// The wall the Goal would name after Prestige, in Demo and Record.
+function wallsBehindPrestige(state: GameState): Cell[] | null {
+  const board = state.game.board;
+  if (board.arc === "demo") {
+    if (kindOpen(board, "obsidian")) return null;
+    return kindOpen(board, "gneiss") ? afterGneiss(state) : standingOfKind(state, "gneiss");
+  }
+  if (board.arc === "record") {
+    const next = RECORD_KINDS.find((kind) => !kindOpen(board, kind));
+    return next ? standingOfKind(state, next) : null;
+  }
+  return null;
+}
+
+const RECORD_KINDS: readonly WallKind[] = ["granite", "quartz", "corundum"];
+
 function standingOfKind(state: GameState, kind: WallKind): Cell[] {
   const board = state.game.board;
   const near = (cell: Cell) => Math.min(...board.open.map((o) => distance(o, cell)));

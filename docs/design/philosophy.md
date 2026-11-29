@@ -29,7 +29,7 @@ A finished flow session banks one breather, and at most one is held. It pays out
 2. **A readout is name · number · effect**, e.g. `Sine · ×2.0 resonance · 14.2 ν/s`. Never a sentence where a readout will do.
 3. **Purchases are products, not mechanics.** Terse studio-hardware names, each with one concrete effect line.
 4. **No hover tooltips by default.** Inspecting is a deliberate click that opens the Hex detail.
-5. **Banned in UI copy**: unlock, boost, enhance, powerful, synergy, seamless, journey, unleash, harness, empower, optimize, "level up" (as a verb), amazing, and exclamation marks.
+5. **Banned in UI copy**: unlock, boost, enhance, powerful, synergy, seamless, journey, unleash, harness, empower, optimize, "level up" (as a verb), amazing, tier, capstone, and exclamation marks.
 6. **Removal test**: "Could a player who understands the concept still make a materially mistaken choice because this fact is missing?" If not, cut the fact.
 7. Concept teaching lives in the **Encyclopedia**: voluntary, with one quiet unseen-dot, no forced tours and no locked entries.
 

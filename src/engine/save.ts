@@ -5,7 +5,7 @@ import { SAVE_VERSION } from "./constants";
 import { D, fromSave, gte, isNum, lte, NumFault, toSave, type Num } from "./num";
 import { ARCS, cellKind, openingBoard } from "./board";
 import { poolFull, poolKey, wallAt } from "./map";
-import { openMixer } from "./conquest";
+import { openMixer, openRecord } from "./conquest";
 import { cellKey, isFacing, LIFETIME_RADIUS, ring, type Cell } from "./hex";
 import { channelBaseOf, hasFacing, isEffect, isModuleCategory, isModuleType } from "./modules";
 import { cableWith, isCableType, legCount, newCableRefusal, type CableRoom } from "./cables";
@@ -521,7 +521,8 @@ function readCell(value: unknown): Cell | null {
 // (spec chunk 07, issue #67): a chunk-06 save's ended eras count. This is
 // the one place the prestige count, not `demoBegun` (era.ts), decides
 // Demo: a save from before arcs carries no arc to read, and the first
-// prestige is what begins Demo.
+// prestige is what begins Demo. Record follows from Demo and an open
+// Obsidian (issue #92).
 function readBoard(raw: unknown, prestiges: number): Board {
   const opening = openingBoard();
   if (prestiges >= 1) opening.arc = "demo";
@@ -538,6 +539,9 @@ function readBoard(raw: unknown, prestiges: number): Board {
   const saved = typeof raw.arc === "string" && (ARCS as readonly string[]).includes(raw.arc) ? (raw.arc as Arc) : opening.arc;
   const arc: Arc = saved === "sketch" ? opening.arc : saved;
   const board: Board = { open, arc, placements: readPlacements(raw.placements, seen), cables: [], walls: [] };
+  // An Obsidian open means Record (issue #92), conquest's own rule, read
+  // before the walls so a ring-4 wall's HP is inside the arc.
+  openRecord(board);
   board.walls = readWalls(raw.walls, board);
   return board;
 }

@@ -1,7 +1,7 @@
 import { isOpen } from "./board";
-import { prestigeAvailable } from "./era";
+import { kindOpen, prestigeAvailable } from "./era";
 import { grantsOf } from "./levels";
-import { BASALT_CELLS, FLINT_CELL, SCHIST_CELL, SHALE_CELL, wallAt, type WallKind } from "./map";
+import { BASALT_CELLS, FLINT_CELL, SCHIST_CELL, SHALE_CELL, type WallKind } from "./map";
 import { placedCount } from "./placement";
 import type { Arc, GameState } from "./types";
 
@@ -41,7 +41,7 @@ const SKETCH: readonly GoalEntry[] = [
 ];
 
 // Whether any owned cell's authored wall is of this kind: a conquest of it.
-const anyConquered = (kind: WallKind) => (s: GameState) => s.game.board.open.some((cell) => wallAt(cell)?.kind === kind);
+const anyConquered = (kind: WallKind) => (s: GameState) => kindOpen(s.game.board, kind);
 
 // Demo (spec chunk 07, issue #67): the era can always end first, then the
 // Goal walks the ring-3 walls to the Demo gate. Blank after the first
@@ -52,10 +52,20 @@ const DEMO: readonly GoalEntry[] = [
   { label: "Conquer Obsidian", shown: always, done: anyConquered("obsidian") },
 ];
 
+// Record (spec chunk 08, issue #92): the era can always end first, then
+// the Goal walks ring 4's kinds to the Record gate. Blank after the first
+// Corundum with no prestige available.
+const RECORD: readonly GoalEntry[] = [
+  { label: PRESTIGE_GOAL, shown: prestigeAvailable, done: never },
+  { label: "Conquer Granite", shown: always, done: anyConquered("granite") },
+  { label: "Conquer Quartz", shown: always, done: anyConquered("quartz") },
+  { label: "Conquer Corundum", shown: always, done: anyConquered("corundum") },
+];
+
 const PRIORITIES: Record<Arc, readonly GoalEntry[]> = {
   sketch: SKETCH,
   demo: DEMO,
-  record: [],
+  record: RECORD,
   master: [],
   encore: [],
 };

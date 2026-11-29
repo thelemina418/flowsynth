@@ -242,6 +242,29 @@ describe("recomputing the board's rates", () => {
     expect(counted).not.toHaveBeenCalled();
   });
 
+  it("the first Obsidian's conquest moves the arc to Record inside its one recompute (issue #92)", () => {
+    const s = fresh();
+    s.game.board.arc = "demo";
+    s.game.board.open.push({ q: 0, r: 1 }, { q: 0, r: 2 }, { q: -1, r: 3 });
+    s.game.board.walls = [{ cell: { q: 0, r: 3 }, hp: D(1) }];
+    s.game.console.channels.flywheel = 400;
+    applyIn(s, { type: "placeModule", module: "flywheel", cell: { q: 0, r: 0 } });
+    applyIn(s, { type: "placeModule", module: "sine", cell: { q: -1, r: 3 } });
+    // (−1,3) in Demo: the Pressure ×2 Gneiss (−2,3) and the Schist (−1,2),
+    // 30% + 12%, and the Obsidian (0,3), 20%: capped at 60%.
+    const sine = () => s.game.rates.oscillators.find((o) => o.cell.q === -1 && o.cell.r === 3)!.pressure.toNumber();
+    applyIn(s, { type: "patchCable", cable: "patch", source: { q: 0, r: 0 }, target: { q: 0, r: 3 } });
+    giveHabit(s, "Piano", "engineer");
+    begin(s, null, 0);
+    counted.mockClear();
+    advanceIn(s, 100, "flow");
+    expect(s.game.board.arc).toBe("record");
+    expect(counted).toHaveBeenCalledTimes(1);
+    // The one recompute saw Record: with the Obsidian gone, the Granite
+    // (−1,4) and Quartz (−2,4) keep the cap; in Demo it would be 42%.
+    expect(sine()).toBeCloseTo(0.6, 12);
+  });
+
   it("a conquest mid-breather recomputes once, at its instant (issue #51)", () => {
     const s = fresh();
     applyIn(s, { type: "placeModule", module: "flywheel", cell: { q: 0, r: 0 } });
