@@ -49,6 +49,8 @@ export function classLevel(state: GameState, habitClass: HabitClass): ClassLevel
 type Grant =
   | { kind: "allowance"; category: ModuleCategory }
   | { kind: "cable" }
+  // +1 Sync allowance (issue #93), apart from the cable allowance.
+  | { kind: "sync" }
   | { kind: "type"; module: ModuleType }
   | { kind: "cableType"; cable: CableType };
 
@@ -92,23 +94,37 @@ const LADDERS: Record<HabitClass, Ladder> = {
     after: (level) => ((level - 2) % 2 === 0 ? MODULATOR : CABLE),
     // The Inverter arrives with Lv 5's cable (issue #72; Lv 7's until the
     // chunk 07 review moved it inside Demo), the Mult with Lv 6's Modulator
-    // (issue #71).
-    alongside: { 5: [{ kind: "cableType", cable: "inverter" }], 6: [{ kind: "cableType", cable: "mult" }] },
+    // (issue #71), the Sequencer with Lv 9's cable (issue #96). The Sync
+    // and its first allowance come with Lv 8's Modulator, a second Sync
+    // with Lv 10's (issue #93).
+    alongside: {
+      5: [{ kind: "cableType", cable: "inverter" }],
+      6: [{ kind: "cableType", cable: "mult" }],
+      8: [{ kind: "cableType", cable: "sync" }, { kind: "sync" }],
+      9: [{ kind: "type", module: "sequencer" }],
+      10: [{ kind: "sync" }],
+    },
   },
   // Lv 0 the Blade and 1 Arm, Lv 1 +1 Arm, Lv 2 the Guard Plate (issue
   // #54), then +1 Arm each (issue #53). The Striker arrives with Lv 3's
   // Arm and the Pulse with Lv 4's (issue #73), the Maul with Lv 5's (issue
-  // #74; Lv 6's until issue #81).
+  // #74; Lv 6's until issue #81), the Lance with Lv 9's (issue #97).
   roadie: {
     start: [{ kind: "type", module: "blade" }, ARM],
     levels: [ARM, { kind: "type", module: "guardPlate" }],
     after: () => ARM,
-    alongside: { 3: [{ kind: "type", module: "striker" }], 4: [{ kind: "type", module: "pulse" }], 5: [{ kind: "type", module: "maul" }] },
+    alongside: { 3: [{ kind: "type", module: "striker" }], 4: [{ kind: "type", module: "pulse" }], 5: [{ kind: "type", module: "maul" }], 9: [{ kind: "type", module: "lance" }] },
   },
   // Lv 0 the Reverb and 1 Effect, Lv 1 +1 Effect, Lv 2 the Delay, Lv 3
   // +1, Lv 4 the Filter, then +1 Effect each (issue #68, improvised). The
-  // Delay landed in issue #69 and the Filter in issue #70.
-  mixer: { start: [{ kind: "type", module: "reverb" }, EFFECT], levels: [EFFECT, { kind: "type", module: "delay" }, EFFECT, { kind: "type", module: "filter" }], after: () => EFFECT },
+  // Delay landed in issue #69 and the Filter in issue #70. The Chorus
+  // arrives alongside Lv 8's Effect (issue #98).
+  mixer: {
+    start: [{ kind: "type", module: "reverb" }, EFFECT],
+    levels: [EFFECT, { kind: "type", module: "delay" }, EFFECT, { kind: "type", module: "filter" }],
+    after: () => EFFECT,
+    alongside: { 8: [{ kind: "type", module: "chorus" }] },
+  },
 };
 
 // Everything Lv `level` (≥ 1) grants: its own grant, then what arrives
@@ -124,6 +140,8 @@ export interface Grants {
   // Allowance), and how many cables.
   allowance: Record<ModuleCategory, number>;
   cableAllowance: number;
+  // How many Syncs (issue #93): their own allowance, never the cables'.
+  syncAllowance: number;
   // The start types first, then in arrival order.
   arrived: ModuleType[];
   arrivedCables: CableType[];
@@ -137,6 +155,7 @@ function opening(): Grants {
   return {
     allowance: { oscillator: 2, modulator: 1, arm: 0, effect: 0 },
     cableAllowance: 1,
+    syncAllowance: 0,
     arrived: ["sine", "triangle", "flywheel"],
     arrivedCables: ["patch"],
   };
@@ -164,6 +183,9 @@ export function grantsOf(state: GameState): Grants {
         break;
       case "cable":
         grants.cableAllowance += 1;
+        break;
+      case "sync":
+        grants.syncAllowance += 1;
         break;
       case "type":
         if (!grants.arrived.includes(grant.module)) grants.arrived.push(grant.module);

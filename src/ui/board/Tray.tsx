@@ -14,7 +14,8 @@ import type { Placing } from "./placing";
 // inset while picked. With a placed module picked, any entry takes it
 // back to unplaced. After the modules, one entry per arrived cable type
 // reads the unused cable allowance (issue #33), `1 Patch cable`: that
-// count is the cables' chip. With a placed cable's plug picked, any entry
+// count is the cables' chip; a Sync's entry reads its own allowance
+// (issue #93), `1 Sync cable`. With a placed cable's plug picked, any entry
 // unplugs it. Once Roadie opens, an `Arms <n>` group follows the cables
 // (issue #53), and once Mixer opens, an `Effects <n>` group (issue #68).
 interface TrayProps {
@@ -31,7 +32,6 @@ const CATEGORIES: readonly ModuleCategory[] = ["oscillator", "modulator"];
 
 export function Tray({ arrived, cables, unplaced, chips, placing, onDrop }: TrayProps) {
   const pick = placing.pick.value;
-  const unused = placing.unusedCables();
   const returning = pick?.from === "cell" || pick?.from === "plug";
   const group = (category: ModuleCategory) => (
     <div key={category} class="tray-group" data-group={category}>
@@ -66,6 +66,8 @@ export function Tray({ arrived, cables, unplaced, chips, placing, onDrop }: Tray
       {CATEGORIES.map((category) => group(category))}
       <div class="tray-group" data-group="cable">
         {cables.map((cable) => {
+          // A Sync reads its own allowance, never the cables' (issue #93).
+          const unused = placing.unusedCables(cable);
           const picked = (pick?.from === "cable" || pick?.from === "jack") && pick.cable === cable;
           return (
             <button
@@ -75,7 +77,7 @@ export function Tray({ arrived, cables, unplaced, chips, placing, onDrop }: Tray
               data-cable={cable}
               data-picked={picked ? "" : undefined}
               aria-pressed={picked ? "true" : "false"}
-              disabled={!placing.canTakeCable()}
+              disabled={!placing.canTakeCable(cable)}
               onClick={() => placing.clickCable(cable)}
             >
               <CableIcon />

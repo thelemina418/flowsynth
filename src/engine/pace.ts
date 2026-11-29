@@ -1,7 +1,7 @@
 import { advance } from "./advance";
 import { apply, type Action, type ApplyResult } from "./apply";
 import { createInitialState } from "./state";
-import { cableName, isCableType, legCharges, legCount, legsOf } from "./cables";
+import { cableName, cableSource, isCableType, legCharges, legCount, legsOf } from "./cables";
 import { cellKind, isOpen, wallHp } from "./board";
 import { addCell, cellKey, DIRECTIONS, distance, FACING_NAMES, lifetimeCells, neighbours, ring, sameCell, type Cell } from "./hex";
 import { demoBegun, prestigeAvailable, prestigeGainOf } from "./era";
@@ -75,7 +75,7 @@ const cellConquered = (cell: Cell) => (s: GameState) => isOpen(s.game.board, cel
 
 // The Demo kit's arrivals (spec chunk 07, issue #77), each at the class
 // level whose grant brings it. They print, but close no stretch (#80).
-const ARRIVING: readonly (ModuleType | CableType)[] = ["reverb", "delay", "striker", "filter", "pulse", "mult", "maul", "inverter", "formant", "noise"];
+const ARRIVING: readonly (ModuleType | CableType)[] = ["reverb", "delay", "striker", "filter", "pulse", "mult", "maul", "inverter", "formant", "noise", "chorus"];
 
 // Each one's target, read off the ladders (levels.ts): `Mixer opens (Lv 0)`,
 // `Roadie Lv 3 (3h on the class)`.
@@ -389,10 +389,10 @@ function closingCandidates(state: GameState): Candidate[] {
           ...board.cables.filter((c) => legCharges(c.type)).flatMap((c) =>
             legsOf(c).map((_, leg): Candidate => [{ type: "repatchCable", source: c.source, target: origin, leg: leg as 0 | 1 }])),
         ];
-    for (const orientation of patternCells(board, pattern, origin)) {
+    for (const orientation of patternCells(board, pattern, { cell: origin, module: rate.module })) {
       let ways: Candidate[] = [[]];
-      for (const { cell, rule } of orientation) {
-        const fills = fillsFor(state, grants, cell, rule);
+      for (const { cell, rule, counts } of orientation) {
+        const fills = fillsFor(state, grants, cell, rule, counts);
         ways = ways.flatMap((way) => fills.map((fill) => [...way, ...fill]));
       }
       for (const way of ways) for (const cable of cableIn) if (way.length + cable.length > 0) out.push([...way, ...cable]);
@@ -407,12 +407,13 @@ function closingCandidates(state: GameState): Candidate[] {
 }
 
 // The ways to make `cell` hold a partner `rule` admits: nothing to do when
-// it already does; on an owned cell, each arrived type of the asked-for
+// it already does, or when it counts as a type the rule admits (a Chorus
+// bordering the oscillator, #98); on an owned cell, each arrived type of the asked-for
 // category while its allowance has room. An oscillator in the way is
 // lifted first, since a full board would otherwise never take an Effect;
 // any other module stays. Moving a placed partner over was tried and
 // left out: it multiplied the trials past what a 250-hour run can afford.
-function fillsFor(state: GameState, grants: Grants, cell: Cell, rule: PartnerRule): Candidate[] {
+function fillsFor(state: GameState, grants: Grants, cell: Cell, rule: PartnerRule, counts?: ModuleType): Candidate[] {
   const board = state.game.board;
   const held = moduleAt(board, cell);
   const admits = (module: ModuleType): boolean => {
@@ -420,7 +421,7 @@ function fillsFor(state: GameState, grants: Grants, cell: Cell, rule: PartnerRul
     if (rule.kind === "breather") return isBreatherOscillator(module);
     return rule.kind === "type" ? module === rule.module : categoryOf(module) === rule.category;
   };
-  if (held && admits(held.module)) return [[]];
+  if ((held && admits(held.module)) || (counts && admits(counts))) return [[]];
   if (held && !isOscillator(held.module)) return [];
   if (!isOpen(board, cell)) return [];
   const clear: Action[] = held ? [{ type: "removeModule", cell }] : [];
@@ -497,8 +498,9 @@ function oscillatorCandidates(state: GameState): Candidate[] {
 // The arrived cables with one leg. A Mult's two legs are proposed apart
 // (issue #77), over the few cells worth a leg, since every pair of the
 // lifetime board would be thousands of trials.
+// A Sync starts from an oscillator, not a modulator's jack (issue #93).
 function oneLegCables(state: GameState): CableType[] {
-  return grantsOf(state).arrivedCables.filter((cable) => legCount(cable) === 1);
+  return grantsOf(state).arrivedCables.filter((cable) => legCount(cable) === 1 && cableSource(cable) === "modulator");
 }
 
 // Each arrived one-leg cable from each placed modulator to each cell of
@@ -788,6 +790,15 @@ function armOn(cell: Cell, arm: ArmType, all: readonly Cell[]): Action[] | null 
   return null;
 }
 
+// 1 when a piercing Arm on `cell`, turned by `armOn` to the first target it
+// borders, also strikes a target behind it (issue #97), else 0.
+function pierced(cell: Cell, targets: readonly Cell[]): number {
+  const faced = armTargets(targets).find((t) => distance(t, cell) === 1);
+  if (!faced) return 0;
+  const behind = { q: 2 * faced.q - cell.q, r: 2 * faced.r - cell.r };
+  return armTargets(targets).some((t) => sameCell(t, behind)) ? 1 : 0;
+}
+
 // The targets an Arm can damage: all but a `No damage from beside it` wall.
 function armTargets(targets: readonly Cell[]): Cell[] {
   return targets.filter((t) => besideDeals(wallOf(t)));
@@ -796,14 +807,15 @@ function armTargets(targets: readonly Cell[]): Cell[] {
 // The Arm that strikes the Goal's walls hardest per charge from `cell`
 // (issue #77): its damage per charge, times the targets it strikes. The
 // Maul (25×) once it arrives, the Blade (10×) before; a Pulse only where
-// it borders several targets. The feeder step may still swap it.
+// it borders several targets, a Lance (8×, issue #97) where the wall
+// behind its target is a target too. The feeder step may still swap it.
 function heaviestArmFor(state: GameState, cell: Cell, targets: readonly Cell[]): Action[] | null {
   let best: { actions: Action[]; weight: number } | null = null;
   for (const arm of strikingArms(state)) {
     const actions = armOn(cell, arm, targets);
     if (!actions) continue;
     const strike = strikeOf(arm);
-    const struck = strike.walls === "bordering" ? armTargets(targets).filter((t) => distance(t, cell) === 1).length : 1;
+    const struck = strike.walls === "bordering" ? armTargets(targets).filter((t) => distance(t, cell) === 1).length : 1 + (strike.pierce ? pierced(cell, targets) : 0);
     const weight = strike.perCharge * struck;
     if (best === null || weight > best.weight) best = { actions, weight };
   }

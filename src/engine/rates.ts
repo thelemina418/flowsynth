@@ -1,13 +1,13 @@
 import { cellKind } from "./board";
 import { addCell, cellKey, DIRECTIONS, distance, neighbours, sameCell, type Cell } from "./hex";
 import { add, D, div, gt, ln, min, mul, pow, sub, type Num } from "./num";
-import { armRole, baseRate, breatherBaseRate, isBreatherOscillator, effectOf, hasFacing, isArm, isEffect, isModulator, isOscillator, outputOf, patternOf, reachOf, strikeOf, takesCharge } from "./modules";
+import { armRole, baseRate, breatherBaseRate, isBreatherOscillator, effectOf, hasFacing, isArm, isEffect, isModulator, isOscillator, outputOf, patternOf, reachOf, strikeOf, takesCharge, type Strike } from "./modules";
 import { busMultiplier, channelMultiplier, driveMultiplier, emptyConsole, faderMultiplier } from "./console";
 import { besideDeals, poolCells, poolFull, pressureOf, regenOf, wallOf } from "./map";
 import { legCharges, legDamage, legShare, legsOf } from "./cables";
 import { cableFrom, moduleAt } from "./placement";
 import { instancesOf } from "./resonance";
-import type { ArmRate, Board, Lift, BoardRates, ConsoleState, ChargeDelivery, EffectRate, ModulatorRate, ModulatorType, OscillatorRate, Placement, ReachHolds, WallRate } from "./types";
+import type { ArmRate, ArmType, Board, Lift, BoardRates, ConsoleState, ChargeDelivery, EffectRate, ModulatorRate, ModulatorType, OscillatorRate, Placement, ReachHolds, WallRate } from "./types";
 
 // The board's rates (spec chunk 02, issue #26; mechanics-sketch.md,
 // Rates). One pure function of the layout, the credited Producer time
@@ -38,10 +38,21 @@ function modulatorOutput(module: ModulatorType, producerSeconds: number, console
 }
 
 // The cells a placed modulator's reach covers, in reach order: each path
-// turned by the facing (a faced reach) and walked from the modulator.
-function reachCells(placement: Placement): Cell[] {
+// turned by the facing (a faced reach) and walked from the modulator. A
+// line reach (issue #96) walks the facing over open cells, ending on the
+// first wall or before the first dark cell (the arc's edge).
+function reachCells(board: Board, placement: Placement): Cell[] {
   const reach = reachOf(placement.module);
   const turn = reach.faced ? (placement.facing ?? 0) : 0;
+  if (reach.line === "toWall") {
+    const cells: Cell[] = [];
+    for (let cell = addCell(placement.cell, DIRECTIONS[turn]!); ; cell = addCell(cell, DIRECTIONS[turn]!)) {
+      const kind = cellKind(board, cell);
+      if (kind === "dark") return cells;
+      cells.push(cell);
+      if (kind === "wall") return cells;
+    }
+  }
   return reach.paths.map((path) => path.reduce<Cell>((cell, step) => addCell(cell, DIRECTIONS[(step + turn) % 6]!), placement.cell));
 }
 
@@ -148,6 +159,29 @@ function takesDelivered(holds: ReachHolds, cell: Cell, from: Cell | null): boole
   return wall.modifier !== "armOnly" && (from === null || distance(from, cell) > 1 || besideDeals(wall));
 }
 
+// Whether a striking Arm's strike damages the wall on `cell`. An Arm is
+// always beside what it strikes, so a wall nothing beside damages takes
+// nothing from it (issue #83); that holds for a Lance's pierced wall too,
+// though it stands two cells off: `Arms deal it nothing`. Every struck
+// wall, faced, bordering or pierced, is read here one by one (issue #97).
+export function armDeals(_module: ArmType, cell: Cell): boolean {
+  return besideDeals(wallOf(cell));
+}
+
+// The walls a striking Arm on `from` strikes, given the cells it aims at
+// (the faced cell, or every neighbour): those that are walls, and for a
+// piercing Arm (the Lance, issue #97) the wall directly behind each, in the
+// line from `from` through it. Read from the struck cell, not the facing,
+// so an Arm aimed off its facing pierces along its own line.
+export function struckWalls(board: Board, strike: Strike, from: Cell, aimed: readonly Cell[]): Cell[] {
+  const walls = aimed.filter((n) => cellKind(board, n) === "wall");
+  if (!strike.pierce) return walls;
+  return walls.flatMap((wall) => {
+    const behind = { q: 2 * wall.q - from.q, r: 2 * wall.r - from.r };
+    return cellKind(board, behind) === "wall" ? [wall, behind] : [wall];
+  });
+}
+
 // A board with no module placed.
 export function noRates(): BoardRates {
   return { oscillators: [], modulators: [], arms: [], effects: [], walls: [], total: D(0), breatherTotal: D(0) };
@@ -231,9 +265,25 @@ function effectRates(board: Board, console: ConsoleState, lifts: Lifts): { effec
         effects.push({ cell, role: "filter", module, facing, faces, facesWall, relieved: relieved.length });
         break;
       }
+      case "chorus":
+        // Geometry only (issue #98): the matcher reads it; `chorusCloses`
+        // counts what it closes once the oscillators are known. No lift.
+        effects.push({ cell, role: "chorus", module, closes: 0 });
+        break;
     }
   }
   return { effects, filtered: filteredWalls(effects) };
+}
+
+// What each Chorus closes (issue #98), once the oscillators' instances
+// are known: the bordering oscillators with an instance whose partner on
+// its cell is the stand-in copy, not the Chorus as an Effect.
+function chorusCloses(effects: readonly EffectRate[], oscillators: readonly OscillatorRate[]): EffectRate[] {
+  return effects.map((effect) => {
+    if (effect.role !== "chorus") return effect;
+    const closes = oscillators.filter((o) => o.instances.some((i) => i.partners.some((p) => p.holds !== undefined && sameCell(p.cell, effect.cell)))).length;
+    return { ...effect, closes };
+  });
 }
 
 // The Delays' copies (issue #69), once every modulator's output is known:
@@ -286,7 +336,7 @@ export function computeBoardRates(board: Board, producerSeconds: number, console
     // its reach (issue #33): a Patch its whole (lifted) output to one
     // target, a Mult 0.6 × lifted output on each of its two legs (issue #71).
     const cable = cableFrom(board, placement.cell);
-    const cells = cable ? legsOf(cable).map((cell) => ({ q: cell.q, r: cell.r })) : reachCells(placement);
+    const cells = cable ? legsOf(cable).map((cell) => ({ q: cell.q, r: cell.r })) : reachCells(board, placement);
     const each = cable ? mul(output, legShare(cable.type)) : output;
     const deliveries: ChargeDelivery[] = cells.map((cell) => {
       const holds = holdsAt(board, cell);
@@ -355,11 +405,9 @@ export function computeBoardRates(board: Board, producerSeconds: number, console
     // and the Arms bus (issue #60), times a field's lift (issue #68), to
     // each wall it strikes.
     const each = mul(mul(mul(strike.perCharge, chargeReceived), faderMultiplier(console, module)), liftOn(cell));
-    // An Arm is always beside what it strikes, so a wall nothing beside
-    // damages takes nothing from it (issue #83), and a Maul halves it nothing.
-    const struck = walls
-      .filter((n) => cellKind(board, n) === "wall")
-      .map((n) => ({ cell: { q: n.q, r: n.r }, damage: besideDeals(wallOf(n)) ? each : D(0) }));
+    // Each struck wall takes it if an Arm deals it anything (`armDeals`);
+    // where it takes nothing, a Maul halves it nothing.
+    const struck = struckWalls(board, strike, cell, walls).map((n) => ({ cell: { q: n.q, r: n.r }, damage: armDeals(module, n) ? each : D(0) }));
     for (const hit of struck.filter((h) => gt(h.damage, 0))) {
       deal(damage, hit.cell, hit.damage);
       if (strike.halvesRegen) halved.add(cellKey(hit.cell));
@@ -428,5 +476,5 @@ export function computeBoardRates(board: Board, producerSeconds: number, console
   const damageAt = (c: Cell) => damage.get(cellKey(c))?.damage ?? D(0);
   const walls: WallRate[] = [...damage.values()].map(({ cell }) => wallRateOf(cell, damageAt, oscillators, filtered, (c) => halved.has(cellKey(c))));
   // The board runs ×2 in a breather (issue #41).
-  return { oscillators, modulators, arms, effects, walls, total, breatherTotal: mul(2, breatherSum) };
+  return { oscillators, modulators, arms, effects: chorusCloses(effects, oscillators), walls, total, breatherTotal: mul(2, breatherSum) };
 }

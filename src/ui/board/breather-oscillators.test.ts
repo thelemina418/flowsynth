@@ -51,7 +51,7 @@ const outlines = () => [...host.querySelectorAll<SVGPathElement>(".resonance")];
 function draw(s: GameState, props: { flowing: boolean; breather?: boolean }): void {
   host = document.createElement("main");
   document.body.append(host);
-  act(() => render(h("svg", null, h(Resonances, { rates: s.game.rates, size: 40, ...props })), host));
+  act(() => render(h("svg", null, h(Resonances, { rates: s.game.rates, board: s.game.board, size: 40, ...props })), host));
 }
 
 describe("breather-only resonance outlines", () => {
