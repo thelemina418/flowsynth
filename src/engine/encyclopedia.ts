@@ -148,6 +148,8 @@ export const ENTRIES: readonly AuthoredEntry[] = [
       { text: `${modifierName("noDamageBeside")} · Arms and cables from beside it deal it nothing`, when: sighted("noDamageBeside") },
       { text: `${modifierName("noCables")} · no cable may end on it or beside it`, when: sighted("noCables") },
       { text: `${modifierName("twinned")} · two touching walls share one HP pool and fall together`, when: sighted("twinned") },
+      { text: `${modifierName("onlyPulse")} · only a Pulse's strike damages it`, when: sighted("onlyPulse") },
+      { text: `${modifierName("breatherOnly")} · it takes damage only in a breather, and regenerates always`, when: sighted("breatherOnly") },
     ],
     revealed: () => true,
   },

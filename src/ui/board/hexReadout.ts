@@ -1,4 +1,5 @@
 import { cellKind, wallHp } from "../../engine/board";
+import { BREATHER_DAMAGE } from "../../engine/breather";
 import { FACING_NAMES, ring, sameCell, type Cell, type Facing } from "../../engine/hex";
 import { className } from "../../engine/habits";
 import { modifierName, twinOf, wallOf } from "../../engine/map";
@@ -78,6 +79,9 @@ function wallLines(board: Board, rates: BoardRates, cell: Cell): DetailLine[] {
   const on = rate.filtered ? " · filtered" : rate.pressed === 0 ? "" : ` on ${modules(rate.pressed)}`;
   lines.push({ text: `Pressure ${fmtPercent(rate.pressure)}%${on}` });
   if (gt(rate.damage, 0)) lines.push({ text: `Taking ${fmtRate(rate.damage)}/s`, effect: true });
+  // A wall that takes damage only in a breather (issue #99) claims none in
+  // flow; it reads what a breather deals it, at the breather's 2×.
+  if (rate.breatherDamage && gt(rate.breatherDamage, 0)) lines.push({ text: `In breathers · taking ${fmtRate(mul(rate.breatherDamage, BREATHER_DAMAGE))}/s`, effect: true });
   return lines;
 }
 

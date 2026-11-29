@@ -405,6 +405,11 @@ export interface WallRate {
   // Whether a Filter faces it (issue #70): it then presses on no module,
   // so `pressed` reads 0, while `pressure` stays what it would exert.
   filtered: boolean;
+  // A wall that takes damage only in a breather (`Only in breathers`,
+  // issue #99): `damage` reads 0 and `net` −regen, as in flow, and this is
+  // what it takes per second before a breather's 2×. Absent on every other
+  // wall.
+  breatherDamage?: Num;
 }
 
 // One wall a striking Arm deals damage to, and how much.

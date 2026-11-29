@@ -698,10 +698,11 @@ describe("the Record probe and Goal walls", () => {
     // The Obsidian (0,3) and the cells to it owned, as Record begins.
     ownCells(start, [{ q: 0, r: 1 }, { q: 0, r: 2 }, { q: 0, r: 3 }]);
     start.game.board.arc = "record";
-    // The Granites (1,3) and (−1,4) border (0,3).
-    expect(goalWalls(start)).toEqual([{ q: 1, r: 3 }, { q: -1, r: 4 }]);
+    // The Granites (1,3) and (−1,4) border (0,3); the plain one first,
+    // ahead of `Only Pulse damage` on (1,3) (issue #99).
+    expect(goalWalls(start)).toEqual([{ q: -1, r: 4 }, { q: 1, r: 3 }]);
     start.game.eraNous = D(PRESTIGE_AT);
-    expect(goalWalls(start)).toEqual([{ q: 1, r: 3 }, { q: -1, r: 4 }]);
+    expect(goalWalls(start)).toEqual([{ q: -1, r: 4 }, { q: 1, r: 3 }]);
     ownCells(start, [{ q: 1, r: 3 }]);
     expect(goalWalls(start)!.every((c) => wallAt(c)!.kind === "quartz")).toBe(true);
     ownCells(start, [{ q: -2, r: -2 }]);

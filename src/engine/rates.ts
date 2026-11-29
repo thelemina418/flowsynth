@@ -3,7 +3,7 @@ import { addCell, cellKey, DIRECTIONS, distance, neighbours, sameCell, type Cell
 import { add, D, div, gt, ln, min, mul, pow, sub, type Num } from "./num";
 import { armRole, baseRate, breatherBaseRate, effectOf, hasFacing, isArm, isEffect, isModulator, isOscillator, outputOf, patternOf, reachOf, strikeOf, takesCharge, type Strike } from "./modules";
 import { channelMultiplier, driveMultiplier, emptyConsole, faderMultiplier } from "./console";
-import { besideDeals, poolCells, poolFull, pressureOf, regenOf, wallOf } from "./map";
+import { besideDeals, deliveredDeals, flowDeals, poolCells, strikeDeals, poolFull, pressureOf, regenOf, wallOf } from "./map";
 import { legCharges, legDamage, legShare, legsOf } from "./cables";
 import { cableFrom, moduleAt } from "./placement";
 import { instancesOf } from "./resonance";
@@ -152,11 +152,12 @@ function deal(damage: WallDamage, cell: Cell, amount: Num): void {
 // damages what it lands on: a wall, unless it is `Only Arm damage`
 // (issue #48), or a leg whose jack (`from`) borders a wall nothing beside
 // damages (`No damage from beside it`, issue #83). A copy has no jack:
-// it lands in full.
+// it lands in full. A wall only a Pulse damages (`Only Pulse damage`,
+// issue #99) takes nothing delivered.
 function takesDelivered(holds: ReachHolds, cell: Cell, from: Cell | null): boolean {
   if (holds !== "wall") return false;
   const wall = wallOf(cell);
-  return wall.modifier !== "armOnly" && (from === null || distance(from, cell) > 1 || besideDeals(wall));
+  return wall.modifier !== "armOnly" && deliveredDeals(wall) && (from === null || distance(from, cell) > 1 || besideDeals(wall));
 }
 
 // Whether a striking Arm's strike damages the wall on `cell`. An Arm is
@@ -164,8 +165,11 @@ function takesDelivered(holds: ReachHolds, cell: Cell, from: Cell | null): boole
 // nothing from it (issue #83); that holds for a Lance's pierced wall too,
 // though it stands two cells off: `Arms deal it nothing`. Every struck
 // wall, faced, bordering or pierced, is read here one by one (issue #97).
-export function armDeals(_module: ArmType, cell: Cell): boolean {
-  return besideDeals(wallOf(cell));
+// A wall only one kind of strike damages (`Only Pulse damage`, issue #99)
+// reads the Arm's Strike row, never its name.
+export function armDeals(module: ArmType, cell: Cell): boolean {
+  const wall = wallOf(cell);
+  return besideDeals(wall) && strikeDeals(wall, strikeOf(module).walls);
 }
 
 // The walls a striking Arm on `from` strikes, given the cells it aims at
@@ -464,8 +468,16 @@ export function computeBoardRates(board: Board, producerSeconds: number, console
     total = add(total, rate);
     breatherSum = add(breatherSum, breatherRate);
   }
-  const damageAt = (c: Cell) => damage.get(cellKey(c))?.damage ?? D(0);
-  const walls: WallRate[] = [...damage.values()].map(({ cell }) => wallRateOf(cell, damageAt, oscillators, filtered, (c) => halved.has(cellKey(c))));
+  // A wall that takes damage only in a breather (issue #99) reads none in
+  // flow, so nothing a Maul does to it halves its regen there; what it
+  // takes in a breather rides along as `breatherDamage`.
+  const dealt = (c: Cell) => damage.get(cellKey(c))?.damage ?? D(0);
+  const damageAt = (c: Cell) => (flowDeals(wallOf(c)) ? dealt(c) : D(0));
+  const halvedAt = (c: Cell) => flowDeals(wallOf(c)) && halved.has(cellKey(c));
+  const walls: WallRate[] = [...damage.values()].map(({ cell }) => {
+    const rate = wallRateOf(cell, damageAt, oscillators, filtered, halvedAt);
+    return flowDeals(wallOf(cell)) ? rate : { ...rate, breatherDamage: dealt(cell) };
+  });
   // The board runs ×2 in a breather (issue #41).
   return { oscillators, modulators, arms, effects: chorusCloses(effects, oscillators), walls, total, breatherTotal: mul(2, breatherSum) };
 }
