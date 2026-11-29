@@ -78,6 +78,10 @@ export interface Strike {
   // line runs from the Arm through the struck wall, so it reads the struck
   // cell, not the facing.
   pierce?: true;
+  // Whether, while it deals damage, it stops the regen of each wall it
+  // strikes (the Ram, issue #102). Several on one wall stop it once, and a
+  // stop beats a Maul's halving.
+  stopsRegen?: true;
 }
 // An Effect's capability, by role (spec chunk 07). A `field` lifts every
 // oscillator, modulator and striking Arm among its 6 neighbours by
@@ -89,7 +93,10 @@ export interface Strike {
 // changes geometry only (issue #98): for the own pattern of each
 // oscillator bordering it, its cell counts as holding a copy of that
 // oscillator (the matcher's override, resonance.ts).
-export type EffectSpec = { role: "field"; lift: number } | { role: "echo"; steps: number } | { role: "filter" } | { role: "chorus" };
+// A `loop` (the Looper, issue #102) copies every placed modulator among
+// its 6 neighbours onto the cell `steps` ahead of it, under the echo's
+// copy rules. It offers no lift.
+export type EffectSpec = { role: "field"; lift: number } | { role: "echo"; steps: number } | { role: "filter" } | { role: "chorus" } | { role: "loop"; steps: number };
 
 export type EffectRole = EffectSpec["role"];
 
@@ -245,6 +252,10 @@ const MODULES: Record<ModuleType, ModuleSpec> = {
   // charge received, and the wall behind it, in the same line, for the
   // same. Channel base 4e6.
   lance: { category: "arm", name: "Lance", base: 0, pattern: null, strike: { perCharge: 8, walls: "faced", pierce: true }, channelBase: 4e6 },
+  // The Ram (the Corundum burst, issue #102) strikes the wall it faces for
+  // 60 × charge received and, while it deals damage, stops that wall's
+  // regen. Channel base 1e10.
+  ram: { category: "arm", name: "Ram", base: 0, pattern: null, strike: { perCharge: 60, walls: "faced", stopsRegen: true }, channelBase: 1e10 },
   // Effects (issue #68) make neither ν nor charge, and work on any open
   // cell. The Reverb has no facing: a ring-1 field, ×1.2 at level 0.
   reverb: { category: "effect", name: "Reverb", base: 0, pattern: null, effect: { role: "field", lift: 0.2 }, channelBase: 5000 },
@@ -257,6 +268,10 @@ const MODULES: Record<ModuleType, ModuleSpec> = {
   // The Chorus (Mixer Lv 8, issue #98) has no facing and no fader: it
   // gives no lift and no number, only geometry.
   chorus: { category: "effect", name: "Chorus", base: 0, pattern: null, effect: { role: "chorus" } },
+  // The Looper (the Corundum burst, issue #102) turns: it copies every
+  // modulator beside it onto the cell 2 steps ahead of it. Channel base
+  // 1e10.
+  looper: { category: "effect", name: "Looper", base: 0, pattern: null, faces: true, effect: { role: "loop", steps: 2 }, channelBase: 1e10 },
 };
 
 export const MODULE_TYPES = Object.keys(MODULES) as readonly ModuleType[];

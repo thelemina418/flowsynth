@@ -216,6 +216,30 @@ export const ENTRIES: readonly AuthoredEntry[] = [
     ],
     revealed: (s) => s.game.openClasses.includes("mixer"),
   },
+  // The first Corundum's arrivals (issue #102): every entry it brings
+  // reveals at the same commit, each with its own unseen mark.
+  {
+    id: "ram",
+    title: "Ram",
+    lines: [
+      "Arm · 60 × charge received to the wall it faces",
+      "While it deals damage · that wall regenerates nothing",
+      "Several Rams on one wall stop it once · a stop beats a Maul's halving",
+      "Arrives with the first Corundum",
+    ],
+    revealed: arrived("ram"),
+  },
+  {
+    id: "looper",
+    title: "Looper",
+    lines: [
+      "Effect · copies every modulator beside it onto the cell 2 ahead",
+      "Copy · its output × the Looper's channel × the Effects bus",
+      "A copy is never copied again",
+      "Arrives with the first Corundum",
+    ],
+    revealed: arrived("looper"),
+  },
   {
     id: "classes",
     title: "Classes",

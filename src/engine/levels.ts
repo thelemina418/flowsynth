@@ -1,3 +1,4 @@
+import { kindOpen } from "./era";
 import type { CableType, GameState, HabitClass, ModuleCategory, ModuleType } from "./types";
 
 // Class levels and their grants (spec chunk 04, issue #38). A class's
@@ -162,6 +163,30 @@ function opening(): Grants {
   };
 }
 
+// The Corundum burst (spec chunk 08, issue #102): a conquest grant. Any
+// Corundum open brings, per open class, +1 of its craft's allowance and
+// its new types, at once. A boolean, never a count, so a second Corundum
+// adds nothing. A further type joins its class's row.
+const BURST: Record<HabitClass, readonly Grant[]> = {
+  engineer: [OSCILLATOR],
+  producer: [MODULATOR],
+  roadie: [ARM, { kind: "type", module: "ram" }],
+  mixer: [EFFECT, { kind: "type", module: "looper" }],
+};
+
+// The burst arrives after every threshold, so its types come last.
+const BURST_AT = Number.MAX_VALUE;
+
+// Whether the board has the burst: any Corundum cell open.
+export function burstOpen(state: Pick<GameState, "game">): boolean {
+  return kindOpen(state.game.board, "corundum");
+}
+
+// The types the burst brings, in class order.
+export function burstTypes(): ModuleType[] {
+  return CLASS_ORDER.flatMap((c) => BURST[c].flatMap((g) => (g.kind === "type" ? [g.module] : [])));
+}
+
 // The derivation: every open class's ladder up to its level. A type
 // arrives in the order of the threshold that brought it (the credit
 // history isn't kept, and a threshold never moves).
@@ -175,6 +200,7 @@ export function grantsOf(state: GameState): Grants {
     for (let l = 1; l <= level; l++) {
       for (const grant of grantsAt(habitClass, l)) arrivals.push({ at: thresholdHours(l), order: CLASS_ORDER.indexOf(habitClass), grant });
     }
+    if (burstOpen(state)) for (const grant of BURST[habitClass]) arrivals.push({ at: BURST_AT, order: CLASS_ORDER.indexOf(habitClass), grant });
   }
   arrivals.sort((a, b) => a.at - b.at || a.order - b.order);
   for (const { grant } of arrivals) {

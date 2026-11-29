@@ -697,7 +697,7 @@ describe("the Record probe and Goal walls", () => {
     const s = createInitialState();
     expect(probe("first-retarget").label).toBe("First retarget");
     expect(probe("first-retarget").reached!(s)).toBe(false);
-    s.game.rates.arms = [{ cell: { q: 1, r: -1 }, role: "strike", module: "blade", facing: 3, chargeReceived: D(1), struck: [], damage: D(0), halves: false, retargeted: true }];
+    s.game.rates.arms = [{ cell: { q: 1, r: -1 }, role: "strike", module: "blade", facing: 3, chargeReceived: D(1), struck: [], damage: D(0), halves: false, stops: false, retargeted: true }];
     expect(probe("first-retarget").reached!(s)).toBe(true);
   });
 
