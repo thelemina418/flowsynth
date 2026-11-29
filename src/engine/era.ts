@@ -1,6 +1,7 @@
 import type { ActionResult } from "./actions";
 import { add, D, div, floor, gte, requireNotNaN, type Num } from "./num";
-import type { GameState } from "./types";
+import { wallAt, type WallKind } from "./map";
+import type { Board, GameState } from "./types";
 
 // The era (spec chunk 06, issue #61; GLOSSARY: Era): its ν is everything
 // made since the era began, whatever was spent. Every place ν is credited
@@ -31,6 +32,25 @@ export function hasPrestiged(state: GameState): boolean {
 // reads the prestige count instead (save.ts `readBoard`).
 export function demoBegun(state: GameState): boolean {
   return state.game.board.arc !== "sketch";
+}
+
+// Whether Record has begun (spec chunk 08, issue #92): the board's arc is
+// past Demo. The first Obsidian's conquest is what moves the arc
+// (conquest.ts `openRecord`); the save reader rebuilds it by the same rule.
+// `recordArc` is the board-level twin, for readers that hold only a board
+// (the rates).
+export function recordArc(board: Board): boolean {
+  return board.arc !== "sketch" && board.arc !== "demo";
+}
+
+export function recordBegun(state: GameState): boolean {
+  return recordArc(state.game.board);
+}
+
+// Whether any owned cell's authored wall is of this kind: a conquest of
+// it. The one reader the Goal, the arc moves and the pace runner share.
+export function kindOpen(board: Board, kind: WallKind): boolean {
+  return board.open.some((cell) => wallAt(cell)?.kind === kind);
 }
 
 // The Arete the board shows beside ν: the balance from the first prestige

@@ -346,3 +346,55 @@ it("writes the chunk-06 v16 fixture", () => {
   writeFileSync(process.env.FIXTURE_OUT! + ".reread", serialize(deserialize(text).state!, at) + "\n");
 }, 600_000);
 ```
+
+## `v16-chunk07.json`
+
+A genuine chunk-07 v16 save, written before Record existed, which
+`src/engine/save-record.test.ts` loads to check chunk 08 reads it with only
+the named difference: the arc at Record (an Obsidian is open, issue #92).
+
+**Provenance.** Written by chunk 07's own engine, pace runner and save code
+at commit `bcfc4a8` (the head of `integration/spec-08-record` before any
+chunk-08 work, after the spec-07 addendum's #86, `SAVE_VERSION` 16), through
+`apply` and `advance` only, not hand-made. It is the pace runner's own play,
+captured at the first visit with an Obsidian conquered. The script below ran
+as a one-off vitest file in an export of that commit (`git archive bcfc4a8`,
+`FIXTURE_OUT=<out.json> npm test -- <file>`). That build read the save back
+and re-serialized it byte for byte (`<out.json>.reread` was identical). Its
+output is committed byte for byte and frozen.
+
+**Text.** The pace runner's habit names (`Engineer practice`, …) only.
+
+**What it holds.** Four classed habits (Engineer, Producer, Roadie, Mixer),
+seven prestiges, the arc at Demo with an Obsidian and 16 cells owned, Mixer
+open, two cables, and fifteen placements: Sines, a Triangle, Flywheels, a
+Maul, a Blade, Reverbs and Filters.
+
+```ts
+import { writeFileSync } from "node:fs";
+import { it } from "vitest";
+import { wallAt } from "./map";
+import { DEFAULT_TENDING, runPace, type PaceTurn } from "./pace";
+import { deserialize, serialize } from "./save";
+
+it("writes the chunk-07 v16 fixture", () => {
+  let text: string | null = null;
+  let at = 0;
+  runPace({
+    creditedHours: 70,
+    tending: {
+      prestigeWhenWorthwhile: (turn: PaceTurn) => {
+        DEFAULT_TENDING.prestigeWhenWorthwhile(turn);
+        const s = turn.state;
+        if (text === null && s.game.board.open.some((c) => wallAt(c)?.kind === "obsidian")) {
+          text = serialize(s, turn.now);
+          at = turn.now;
+        }
+      },
+    },
+  });
+  if (text === null) throw new Error("no Obsidian conquered by 70 h");
+  writeFileSync(process.env.FIXTURE_OUT!, text + "\n");
+  writeFileSync(process.env.FIXTURE_OUT! + ".reread", serialize(deserialize(text).state!, at) + "\n");
+}, 3_600_000);
+```

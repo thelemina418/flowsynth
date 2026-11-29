@@ -136,6 +136,27 @@ describe("the board on a fresh start", () => {
     expect(host.querySelector("[data-shared-edge]")).toBeNull();
   });
 
+  it("lights ring 4 as walls once Record begins, with their modifiers; ring 5 stays dark (issue #92)", () => {
+    const shell = mountFresh();
+    const s = createInitialState();
+    s.game.board.arc = "record";
+    act(() => void (shell.state.value = s));
+    const ring = (n: number) => [...host.querySelectorAll(`[data-ring="${n}"]`)];
+    expect(ring(4)).toHaveLength(24);
+    expect(ring(4).every((c) => c.getAttribute("data-kind") === "wall")).toBe(true);
+    expect(ring(5).every((c) => c.getAttribute("data-kind") === "dark")).toBe(true);
+    const named = (name: string) => ring(4).filter((c) => c.getAttribute("aria-label") === name);
+    expect([named("Granite").length, named("Quartz").length, named("Corundum").length]).toEqual([12, 6, 6]);
+    expect(named("Corundum").every((c) => c.textContent === "C")).toBe(true);
+    const modified = ring(4).flatMap((c) => [...c.querySelectorAll("[data-modifier]")].map((g) => [c.getAttribute("data-cell"), g.getAttribute("data-modifier")]));
+    expect(modified.sort()).toEqual([
+      ["-2,-2", "armOnly"],
+      ["-2,4", "armOnly"],
+      ["3,-4", "pressureDouble"],
+      ["3,1", "pressureDouble"],
+    ]);
+  });
+
   it("leaves open and dark cells without detail", () => {
     mountFresh();
     for (const cell of [...cells("dark"), ...cells("open")]) expect(cell.textContent).toBe("");
