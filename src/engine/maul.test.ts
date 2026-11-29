@@ -35,7 +35,7 @@ function sameCell(a: Cell, b: Cell): boolean {
   return a.q === b.q && a.r === b.r;
 }
 
-// Roadie open at Lv 6 (12 h: the Maul has arrived, 6 Arm allowance),
+// Roadie open at Lv 6 (12 h: the Maul has arrived at Lv 5, 6 Arm allowance),
 // Producer at 4 h (a Flywheel makes 1.4 charge/s, 3 Modulator allowance,
 // 2 cables), and an empty board.
 function armed(): GameState {
@@ -63,16 +63,16 @@ function armAt(s: GameState, cell: Cell): StrikeRate {
   return arm;
 }
 
-describe("the Maul arrives at Roadie Lv 6", () => {
-  it("alongside Lv 6's Arm, moving no Arm allowance", () => {
+describe("the Maul arrives at Roadie Lv 5", () => {
+  it("alongside Lv 5's Arm, moving no Arm allowance", () => {
     const s = fresh();
     openRoadie(s);
     const at = (hours: number) => {
       s.records.classCredit.roadie = hours * HOUR;
       return grantsOf(s);
     };
-    expect(at(8).arrived).not.toContain("maul");
-    expect(at(12).arrived).toContain("maul");
+    expect(at(5).arrived).not.toContain("maul");
+    expect(at(8).arrived).toContain("maul");
     expect([5, 8, 12, 17].map((h) => at(h).allowance.arm)).toEqual([4, 5, 6, 7]);
   });
 
@@ -183,9 +183,9 @@ describe("the Arms entry", () => {
     const s = fresh();
     openRoadie(s);
     revealEntries(s);
-    s.records.classCredit.roadie = 8 * HOUR;
+    s.records.classCredit.roadie = 5 * HOUR;
     expect(lines(s)).not.toContain(MAUL);
-    s.records.classCredit.roadie = 12 * HOUR;
+    s.records.classCredit.roadie = 8 * HOUR;
     expect(lines(s)).toContain(MAUL);
   });
 });

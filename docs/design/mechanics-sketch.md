@@ -165,7 +165,7 @@ Mixer opens when a conquest makes the marked Schist an open cell, which can be i
 |---|---|---|
 | Striker | Alongside Roadie Lv 3's Arm | Faced. Deals 6 × charge to the wall it faces, where charge is what it receives (reach, Patch, Mult leg) plus the full output of every modulator bordering it |
 | Pulse | Alongside Roadie Lv 4's Arm | No facing. Deals 3 × charge received to every wall it borders, each |
-| Maul | Alongside Roadie Lv 6's Arm | Faced. Deals 25 × charge received to the wall it faces and, while it deals damage, halves that wall's regen |
+| Maul | Alongside Roadie Lv 5's Arm | Faced. Deals 25 × charge received to the wall it faces and, while it deals damage, halves that wall's regen |
 
 - The Maul's halving is per wall, not per Maul: two Mauls on one wall halve its regen once (½, never ¼), and a Maul dealing 0 (unfed, or facing an open cell) halves nothing. The wall's rate carries the halved regen, so its `net`, conquest timing in `advance` and the breather's 2× damage all read it; a wall the Maul stops striking regenerates at its full rate again. Channel base 60 000 (improvised).
 - Hex detail: `Maul · Arm · facing NW`, `1.4 charge/s received`, `Maul · 35.0/s → Basalt · regen ÷2`; the wall's own readout shows the halved regen (`… HP · regen 0.5/s`).

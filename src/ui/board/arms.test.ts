@@ -194,7 +194,7 @@ describe("the Striker and the Pulse on the board", () => {
   });
 });
 
-// Roadie at Lv 6 (12 credited hours) brings the Maul (issue #74).
+// Roadie at Lv 5 (8 credited hours) brings the Maul (issues #74, #81).
 describe("the Maul on the board", () => {
   it("wears the Arm category, its glyph and a facing pointer, with no jack", () => {
     const s = roadie();
