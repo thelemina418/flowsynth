@@ -9,7 +9,9 @@ import type { ArmType, EffectType, ModulatorType, ModuleCategory, ModuleType, Os
 
 // Which module may stand as a pattern's partner. Walls and empty cells
 // hold no module, so they are never partners.
-export type PartnerRule = { kind: "type"; module: ModuleType } | { kind: "category"; category: ModuleCategory } | { kind: "any" };
+// `breather` admits any breather oscillator (issue #94), read from the
+// catalogue's `breather` flag, never a type list.
+export type PartnerRule = { kind: "type"; module: ModuleType } | { kind: "category"; category: ModuleCategory } | { kind: "any" } | { kind: "breather" };
 
 // A pattern, relative to the oscillator: each partner cell is a path of
 // steps through hex.ts's DIRECTIONS (index 0 = upper-right, clockwise). The
@@ -27,6 +29,9 @@ export interface Pattern {
   cabled?: true;
   atLeast?: number;
   mirrored?: boolean;
+  // The pattern counts only in a breather (issue #94): the matcher ignores
+  // it, and the rates give its instances ×1 in flow.
+  when?: "breather";
   // R: the first instance adds R to the factor, each further one half the
   // one before.
   strength: number;
@@ -103,6 +108,9 @@ interface ModuleSpec {
   // ν/s in a breather before any factor, where it differs from `base`
   // (issue #41): Release wakes.
   breatherBase?: number;
+  // A breather oscillator (issue #94): it wakes in breathers, stands as a
+  // `breather` partner, and its channel fader raises its breather ν only.
+  breather?: true;
   pattern: Pattern | null;
   // A facing the player turns in upgrade mode (issue #31). A striking
   // Arm's comes from its Strike (`walls: "faced"`), never from this.
@@ -127,6 +135,7 @@ const OSCILLATOR: PartnerRule = { kind: "category", category: "oscillator" };
 const MODULATOR: PartnerRule = { kind: "category", category: "modulator" };
 const ARM: PartnerRule = { kind: "category", category: "arm" };
 const EFFECT: PartnerRule = { kind: "category", category: "effect" };
+const BREATHER: PartnerRule = { kind: "breather" };
 
 const MODULES: Record<ModuleType, ModuleSpec> = {
   // Both cells of one opposite pair of neighbours hold Triangles.
@@ -145,10 +154,16 @@ const MODULES: Record<ModuleType, ModuleSpec> = {
   // The next two cells in one direction hold oscillators: the Saw ends a
   // straight line of three.
   saw: { category: "oscillator", name: "Saw", base: 2, pattern: { paths: [[0], [0, 0]], partner: OSCILLATOR, strength: 2 }, channelBase: 1500 },
+  // The Engineer's third type (spec chunk 08, issue #95; numbers
+  // improvised): the next three cells in one direction hold oscillators,
+  // so it ends a straight line of four. A Sync from it may stand in for
+  // the first step (the matcher's override, #93); the line runs on from
+  // the far end.
+  supersaw: { category: "oscillator", name: "Supersaw", base: 8, pattern: { paths: [[0], [0, 0], [0, 0, 0]], partner: OSCILLATOR, strength: 4 }, channelBase: 1e7 },
   // No pattern, and nothing in flow; 6 ν/s in a breather (issue #41). Its
   // channel base is improvised (issue #59): its fader raises the breather
   // rate only, since its flow base is 0.
-  release: { category: "oscillator", name: "Release", base: 0, breatherBase: 6, pattern: null, channelBase: 10000 },
+  release: { category: "oscillator", name: "Release", base: 0, breatherBase: 6, breather: true, pattern: null, channelBase: 10000 },
   // Cross-category types (issue #75; numbers improvised). Formant: one
   // neighbour holds an Effect, and a cable leg ends on it. Each bordering
   // Effect is an instance.
@@ -156,6 +171,30 @@ const MODULES: Record<ModuleType, ModuleSpec> = {
   // Noise: two neighbours that border each other, one holding an Arm and
   // the other a modulator (either way round: the mirror covers it).
   noise: { category: "oscillator", name: "Noise", base: 4, pattern: { paths: [[0], [1]], partner: [ARM, MODULATOR], strength: 3 }, channelBase: 3e5 },
+  // The breather oscillators of Record (issue #94; starting numbers). The
+  // Drone: 1 ν/s in flow, 4 in a breather, and in a breather it resonates
+  // between breather oscillators on two opposite sides.
+  drone: {
+    category: "oscillator",
+    name: "Drone",
+    base: 1,
+    breatherBase: 4,
+    breather: true,
+    pattern: { paths: [[0], [3]], partner: BREATHER, when: "breather", strength: 5 },
+    channelBase: 5e5,
+  },
+  // The Pad: nothing in flow, 8 in a breather, and in a breather it
+  // resonates with breather oscillators on 3 or more of its 6 sides: the
+  // Square's threshold, so one instance at most.
+  pad: {
+    category: "oscillator",
+    name: "Pad",
+    base: 0,
+    breatherBase: 8,
+    breather: true,
+    pattern: { paths: [[0], [1], [2], [3], [4], [5]], partner: BREATHER, atLeast: 3, when: "breather", strength: 6 },
+    channelBase: 2e6,
+  },
   // Modulators make charge, not ν: no base and no pattern.
   // 1 charge/s, +0.1 per credited Producer hour up to 3, to the 2 cells in
   // a straight line in its facing.
@@ -305,6 +344,11 @@ export function moduleName(module: ModuleType): string {
 
 export function baseRate(module: ModuleType): number {
   return MODULES[module].base;
+}
+
+// A breather oscillator (issue #94): the Release, the Drone and the Pad.
+export function isBreatherOscillator(module: ModuleType): boolean {
+  return MODULES[module].breather === true;
 }
 
 export function breatherBaseRate(module: ModuleType): number {

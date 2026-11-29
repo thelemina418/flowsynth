@@ -28,6 +28,10 @@ _Avoid_: Type (a type is a specific module within a category), class (a class be
 A category of sound-source modules that make nous. Each oscillator type has a resonance pattern.
 _Avoid_: Synthesizer, voice, generator
 
+**Supersaw**:
+An oscillator that resonates at the end of a straight line of 4 oscillators, itself included: the next three cells in one direction hold oscillators. A Sync from it may stand in for the line's first step; the line then runs on from the Sync's far end, in the same direction. It arrives alongside Engineer Lv 10's Oscillator.
+_Avoid_: Super Saw, hypersaw
+
 **Modulator**:
 A category of modules that make charge from the player's practice and push it out with a fixed direction and reach.
 _Avoid_: Generator, LFO (as the category name), source
@@ -87,6 +91,10 @@ An Arm with a facing that strikes the wall it faces for 60 × the charge it rece
 What the first Corundum's conquest brings at once: for each open class, +1 of its craft's allowance and its new types (the Ram, the Looper). It is derived from "any Corundum cell open", never stored, so it happens once and a save with a Corundum open already has it.
 _Avoid_: Capstone, tier, unlock (in copy)
 
+**Retarget**:
+From Record on, what an Arm with a facing does when the cell it faces isn't a wall it can damage: it strikes the wall beside it with the fewest HP left among those it can damage, ties going clockwise from its facing. The target is picked when the rates are recomputed, and the facing stays as the player set it. The Pulse and the Guard Plate never retarget.
+_Avoid_: Auto-aim, retargeting as a setting (there is no toggle)
+
 **Cable**:
 A link from one module's output jack to another module within a maximum length. A cable occupies no cell and may not cross another cable. Cable types are Patch, Mult, Inverter and Sync. Cables belong to the Producer class.
 _Avoid_: Wire, spacer, conduit, connector, link
@@ -114,6 +122,10 @@ _Avoid_: Formation, voicing, recipe
 **Cross-category oscillator**:
 An oscillator type whose resonance pattern needs partners from other categories. **Formant** resonates beside an Effect while a cable leg (a Patch or a Mult leg) ends on it; plain reach and a Delay's copy don't count. **Noise** resonates between an Arm and a modulator on two of its neighbours that border each other.
 _Avoid_: Hybrid, combo
+
+**Breather oscillator**:
+An oscillator that wakes in breathers, and the partner a breather-only resonance pattern asks for: the **Release**, the **Drone** and the **Pad**. A **Drone** makes a little ν in flow and resonates in breathers between breather oscillators on two opposite sides. A **Pad** makes nothing in flow and resonates in breathers when 3 or more of its sides hold breather oscillators. Their resonance counts only in breathers, and their channel faders raise breather ν only.
+_Avoid_: Sleeper, idle oscillator
 
 **Wall**:
 A hostile presence that occupies a cell on the board. It has HP and regen, and applies pressure. Conquering it gains that cell for the player's lifetime. Walls come in nine named kinds, from Shale to Corundum, in an authored outward order.

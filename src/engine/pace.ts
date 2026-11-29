@@ -9,7 +9,7 @@ import { goalOf, PRESTIGE_GOAL } from "./goal";
 import { BASALT_CELLS, besideDeals, cableEndsBeside, FLINT_CELL, MODIFIERS, modifierName, poolCells, SCHIST_CELL, SHALE_CELL, twinOf, wallAt, wallOf, type Modifier, type WallKind } from "./map";
 import { cableFrom, moduleAt, placedCount } from "./placement";
 import { arrivalOf, burstOpen, burstTypes, classLevel, grantsOf, type Grants } from "./levels";
-import { armRole, categoryOf, MODULE_TYPES, hasFacing, isArm, isEffect, isModulator, isOscillator, moduleName, patternOf, strikeOf, takesCharge, type PartnerRule, type Pattern } from "./modules";
+import { armRole, categoryOf, MODULE_TYPES, hasFacing, isArm, isBreatherOscillator, isEffect, isModulator, isOscillator, moduleName, patternOf, strikeOf, takesCharge, type PartnerRule, type Pattern } from "./modules";
 import { patternCells } from "./resonance";
 import { affordable, autoBuyShown, cheapestAffordableFader, costOf, masterFaders, type FaderId } from "./console";
 import { add, D, fmt, fmtRate, gt, lt, type Num } from "./num";
@@ -137,6 +137,9 @@ const MODIFIED = MODIFIERS.map((m) => ({
   reached: modifiedConquered(m),
 }));
 
+// Whether any Arm strikes a wall other than the one it faces (issue #101).
+const retargeting = (s: GameState) => s.game.rates.arms.some((a) => a.role === "strike" && a.retargeted);
+
 // The era's end: the prestige count (spec chunk 06, issue #64).
 const prestigedAtLeast = (count: number) => (s: GameState) => s.game.prestiges >= count;
 
@@ -163,6 +166,9 @@ export const PROGRESSION_MILESTONES: MilestoneProbe[] = [
   { id: "gate:obsidian", label: "Obsidian conquered (Demo gate)", target: "55–60h", reached: kindConquered("obsidian"), window: "closes" },
   // Record begins at the first Obsidian (spec chunk 08, issue #92).
   { id: "arc:record", label: "Record begins", target: "the first Obsidian, 55–60h", reached: recordBegun, closesStretch: false },
+  // Arms retarget from Record on (issue #101): an Arm strikes a wall it
+  // doesn't face. Not a placement, so it closes no stretch.
+  { id: "first-retarget", label: "First retarget", target: "after Record begins, 55–60h on", reached: retargeting, closesStretch: false },
   { id: "gate:corundum", label: "Corundum conquered (Record gate)", target: "140h", reached: kindConquered("corundum") },
   { id: "burst", label: "Burst", target: "the first Corundum, 130–140h", reached: burstOpen, closesStretch: false },
   { id: "gate:master", label: "Master finished (Encore opens)", target: "250h" },
@@ -421,7 +427,11 @@ function closingCandidates(state: GameState): Candidate[] {
 function fillsFor(state: GameState, grants: Grants, cell: Cell, rule: PartnerRule, counts?: ModuleType): Candidate[] {
   const board = state.game.board;
   const held = moduleAt(board, cell);
-  const admits = (module: ModuleType) => rule.kind === "any" || (rule.kind === "type" ? module === rule.module : categoryOf(module) === rule.category);
+  const admits = (module: ModuleType): boolean => {
+    if (rule.kind === "any") return true;
+    if (rule.kind === "breather") return isBreatherOscillator(module);
+    return rule.kind === "type" ? module === rule.module : categoryOf(module) === rule.category;
+  };
   if ((held && admits(held.module)) || (counts && admits(counts))) return [[]];
   if (held && !isOscillator(held.module)) return [];
   if (!isOpen(board, cell)) return [];
