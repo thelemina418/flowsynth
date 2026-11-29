@@ -28,6 +28,10 @@ const PATHS: Record<ModuleType, string> = {
   // A maul: a short shaft ending in a broad head crossed through, heavier
   // than the Striker's (issue #74).
   maul: "M -9 0 L -2 0 M -2 -4 L 9 -4 L 9 4 L -2 4 Z M -2 -4 L 9 4 M -2 4 L 9 -4",
+  // A lance: a long shaft through a short guard to a narrow point that
+  // runs on past its tip, for the Arm that strikes two walls in a line
+  // (issue #97).
+  lance: "M -9 0 L 5 0 M -5 -3 L -5 3 M 5 -2 L 9 0 L 5 2 Z",
   // A burst: a centre bar with a chevron out to each side, for the Arm
   // that strikes every wall around it (issue #73).
   pulse: "M 0 -4 L 0 4 M -4 -4 L -9 0 L -4 4 M 4 -4 L 9 0 L 4 4",

@@ -1,20 +1,7 @@
 import type { JSX } from "preact";
 import { boardCells, type CellKind } from "../../engine/board";
 import { useEffect, useRef, useState } from "preact/hooks";
-import {
-  cellKey,
-  corners,
-  LIFETIME_RADIUS,
-  lifetimeCells,
-  neighbours,
-  ring,
-  sameCell,
-  screenNeighbour,
-  toPixel,
-  type Cell,
-  type Point,
-  type ScreenDirection,
-} from "../../engine/hex";
+import { cellKey, corners, LIFETIME_RADIUS, lifetimeCells, neighbours, ring, sameCell, screenNeighbour, toPixel, type Cell, type Point, type ScreenDirection } from "../../engine/hex";
 import { poolKey, twinOf, wallOf, type Modifier } from "../../engine/map";
 import { moduleName } from "../../engine/modules";
 import { moduleAt } from "../../engine/placement";
@@ -26,6 +13,7 @@ import { Echoes } from "./Echoes";
 import { ModuleFace } from "./ModuleFace";
 import type { Placing, Target } from "./placing";
 import { outlinePath, Resonances } from "./Resonances";
+import { Struck } from "./Struck";
 import { round } from "./svg";
 
 // The board (spec chunk 02, issue #24): the lifetime board drawn as
@@ -393,6 +381,7 @@ export function Board({ board, rates, flowing, placing, inspected, onCell, onPlu
         <path key={cellKey(f.cell)} class="filter-mark" aria-hidden="true" data-filtered={cellKey(f.faces)} data-category="effect" d={sharedEdge(f.cell, f.facing)} />
       ))}
       <Echoes rates={rates} size={SIZE} />
+      <Struck rates={rates} shown={shown} size={SIZE} />
       <Resonances rates={rates} flowing={flowing} size={SIZE} />
     </svg>
   );

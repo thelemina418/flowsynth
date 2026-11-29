@@ -251,7 +251,7 @@ export type ModulatorType = "flywheel" | "pulsewell";
 // The Arm types (mechanics-sketch.md, Arms): Roadie's Blade (issue #53)
 // and Guard Plate (issue #54), the Striker and the Pulse (issue #73), the
 // Maul (issue #74).
-export type ArmType = "blade" | "guardPlate" | "striker" | "pulse" | "maul";
+export type ArmType = "blade" | "guardPlate" | "striker" | "pulse" | "maul" | "lance";
 
 // The Effect types (mechanics-sketch.md, Effects): Mixer's Reverb (issue
 // #68), Delay (issue #69) and Filter (issue #70).

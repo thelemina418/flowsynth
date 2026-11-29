@@ -163,6 +163,7 @@ export const ENTRIES: readonly AuthoredEntry[] = [
       { text: "Striker · 6 × charge as damage · bordering modulators feed it", when: arrived("striker") },
       { text: "Pulse · 3 × charge received to every bordering wall", when: arrived("pulse") },
       { text: "Maul · 25 × charge received to the wall it faces · halves its regen", when: arrived("maul") },
+      { text: "Lance · 8 × charge received to the wall it faces and the wall behind it", when: arrived("lance") },
     ],
     revealed: (s) => s.game.openClasses.includes("roadie"),
   },
