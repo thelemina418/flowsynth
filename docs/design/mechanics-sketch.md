@@ -76,12 +76,12 @@ An Arm must sit on a cell that borders a wall. If it doesn't, it does nothing an
 | Flint | ring 1–2 | 6e4 | 10 | 10% |
 | Schist | ring 2 | 3e6 | 15 | 12% |
 | Gneiss | ring 2–3 | 3e7 | 500 | 15% |
-| Obsidian | ring 3 | 2.2e7 | 1e4 | 20% |
+| Obsidian | ring 3 | 2.2e7 | 2e5 | 20% |
 | Granite | ring 3–4 | 1e11 | 3e6 | 25% |
 | Quartz | ring 4 | 1e13 | 2e8 | 30% |
 | Corundum | ring 4–5 | 1e16 | 1e11 | 40% |
 
-- Gneiss and Obsidian were tuned by the pace runner in chunk 07 (issue #77), from 3e7 / 2e3 and 1e9 / 5e4. Demo eras end every 2.5–3.3 h and each prestige zeroes the faders that feed a fight, so a Demo wall has to fall inside one era's fight. Obsidian's HP is now below Gneiss's: its 1e4 regen is what makes it the harder wall, beyond a Blade's reach until the Maul (25×, halving the regen to 5e3) arrives.
+- Gneiss and Obsidian were tuned by the pace runner in chunk 07 (issue #77), from 3e7 / 2e3 and 1e9 / 5e4. Demo eras end every 2.5–3.3 h and each prestige zeroes the faders that feed a fight, so a Demo wall has to fall inside one era's fight. Obsidian's HP is now below Gneiss's: its regen is what makes it the harder wall, beyond a Blade's reach until the Maul (25×, halving the regen to 1e5) arrives. Its regen was retuned from 1e4 to 2e5 in the spec 07 addendum (issue #86): the Maul's earlier arrival (Roadie Lv 5) and the cells the four modified walls add had brought the fall forward to 38.3 h, and 2e5 puts it back at 56.7 h. The fall moves in steps, not smoothly, since the runner fights only once a layout nets past the regen: 2e4–8e4 fall at 48.3 h, 1.2e5 at 55.0 h, 2e5–2.2e5 at 56.7 h, 2.3e5–3.5e5 at 60.8 h. HP barely matters (1e8 at 1e4 regen: 42.5 h), so it stays 2.2e7. Tuned under chunk 06's prestige rule.
 
 - Damage and regen apply only during flow and breathers. Nothing happens to a wall in upgrade mode.
 - Pressure from several walls on one module stacks additively, capped at 60%.

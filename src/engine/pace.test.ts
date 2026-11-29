@@ -790,7 +790,7 @@ describe("fighting a Demo wall", () => {
     start.game.openClasses.push("mixer");
     start.records.classCredit.producer = 17 * 3600;
     // Flywheels at 2.7 × 1.1⁴⁰ ≈ 122 charge/s: an Inverter's 5 × nets past
-    // the Gneiss's 500/s, and no Blade layout past the Obsidian's 1e4/s.
+    // the Gneiss's 500/s, and no Blade layout past the Obsidian's 2e5/s.
     start.game.console.channels.flywheel = 40;
     expect(goalWalls(start)![0]).toEqual({ q: -3, r: 1 });
     const turn = turnOn(start);
