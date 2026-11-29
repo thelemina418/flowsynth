@@ -1,8 +1,8 @@
 import { cellKind } from "./board";
 import { addCell, cellKey, DIRECTIONS, distance, neighbours, sameCell, type Cell } from "./hex";
 import { add, D, div, gt, ln, min, mul, pow, sub, type Num } from "./num";
-import { armRole, baseRate, breatherBaseRate, effectOf, hasFacing, isArm, isEffect, isModulator, isOscillator, outputOf, patternOf, reachOf, strikeOf, takesCharge, type Strike } from "./modules";
-import { channelMultiplier, driveMultiplier, emptyConsole, faderMultiplier } from "./console";
+import { armRole, baseRate, breatherBaseRate, isBreatherOscillator, effectOf, hasFacing, isArm, isEffect, isModulator, isOscillator, outputOf, patternOf, reachOf, strikeOf, takesCharge, type Strike } from "./modules";
+import { busMultiplier, channelMultiplier, driveMultiplier, emptyConsole, faderMultiplier } from "./console";
 import { besideDeals, poolCells, poolFull, pressureOf, regenOf, wallOf } from "./map";
 import { legCharges, legDamage, legShare, legsOf } from "./cables";
 import { cableFrom, moduleAt } from "./placement";
@@ -425,25 +425,33 @@ export function computeBoardRates(board: Board, producerSeconds: number, console
   for (const placement of board.placements) {
     const module = placement.module;
     if (!isOscillator(module)) continue;
-    const strength = patternOf(module)?.strength ?? 0;
+    const pattern = patternOf(module);
+    const strength = pattern?.strength ?? 0;
     const instances = instancesOf(board, placement);
     const base = D(baseRate(module));
-    const resonance = resonanceFactor(strength, instances.length);
+    // A breather-only pattern (issue #94) resonates in the breather
+    // product alone: ×1 in flow.
+    const breatherResonance = resonanceFactor(strength, instances.length);
+    const resonance = pattern?.when === "breather" ? D(1) : breatherResonance;
     const chargeReceived = received.get(cellKey(placement.cell)) ?? D(0);
     const charge = chargeFactor(chargeReceived);
     // The type's channel fader (issue #58) times its category bus (#60),
     // times Drive (#63).
     // Pressure (issue #52) reduces ν only: modulator output and wall
     // damage ignore it.
-    const faders = mul(faderMultiplier(console, module), drive);
+    // A breather oscillator's channel raises its breather ν only (issue
+    // #94), so in flow it rides the bus and Drive alone.
+    const breatherFaders = mul(faderMultiplier(console, module), drive);
+    const faders = isBreatherOscillator(module) ? mul(busMultiplier(console, "oscillator"), drive) : breatherFaders;
     const pressure = pressureOn(board, placement.cell, guarded, filtered);
     // Its strongest lift: a Reverb's field (issue #68), a shielding Guard
     // Plate's channel (#59) or a relieving Filter's (#70), never a product.
     const { lift, from: liftFrom, offered: liftsOffered } = strongest(lifts, placement.cell);
-    const product = (b: Num): Num => mul(mul(mul(mul(mul(b, resonance), charge), faders), lift), sub(1, pressure));
-    const rate = product(base);
-    // The same product on the breather base (issue #41).
-    const breatherRate = product(D(breatherBaseRate(module)));
+    const product = (b: Num, r: Num, f: Num): Num => mul(mul(mul(mul(mul(b, r), charge), f), lift), sub(1, pressure));
+    const rate = product(base, resonance, faders);
+    // The same product on the breather base (issue #41), with the breather
+    // resonance and faders (issue #94).
+    const breatherRate = product(D(breatherBaseRate(module)), breatherResonance, breatherFaders);
     oscillators.push({
       cell: { q: placement.cell.q, r: placement.cell.r },
       module,
@@ -451,6 +459,7 @@ export function computeBoardRates(board: Board, producerSeconds: number, console
       strength: D(strength),
       instances,
       resonance,
+      breatherResonance,
       chargeReceived,
       charge,
       faders,

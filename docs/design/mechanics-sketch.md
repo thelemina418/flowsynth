@@ -205,3 +205,18 @@ Chunk 08 (`docs/spec/08-record.md`, issue #90). What ships, and what was improvi
 - A Sync never satisfies a Formant's `cabled`, and never counts against the cable allowance anywhere: the tray, `Ready`, the save reader.
 - Moving, swapping or removing the source unplugs it. When its far cell empties it stays in place and does nothing; its Hex detail reads `No oscillator at the far end`. On reload such a Sync is dropped (the save reader runs the live patch rules, and a Sync with no oscillator at its far end is refused).
 - **On the board:** a cord in the oscillator hue (the source's category), with its own jack glyph (two bars across the cord, an equals sign laid across it, just out of the jack), and no beads in flow (it carries nothing). An instance closed through a Sync draws its outline as the two hex loops joined along the cord. The source's Hex detail adds `Sync → Triangle (-2,2)`. The tray's cable group gains a `1 Sync cable` entry on its own count, and the `cables` Encyclopedia entry a Sync line on arrival.
+
+### Breather oscillators (Engineer, issue #94)
+
+| Type | Arrives | Base ν/s | Pattern (breathers only) | R | Channel base |
+|---|---|---|---|---|---|
+| Drone | Alongside Engineer Lv 8's Oscillator (23 h on the class) | 1 in flow, 4 in breathers | Partners on **two opposite sides**, both breather oscillators | 5 | 5e5 |
+| Pad | Alongside Engineer Lv 9's Oscillator (30 h on the class) | 0 in flow, 8 in breathers | **3 or more** of its 6 sides hold breather oscillators (the Square's threshold: one instance at most) | 6 | 2e6 |
+
+- A **breather oscillator** (Release, Drone, Pad) is a catalogue flag. The `breather` partner rule admits any of them, read from the flag, never a type list.
+- A pattern marked `when: "breather"` resonates only in the breather product. Each `OscillatorRate` carries `resonance` (flow) and `breatherResonance`; a breather-only pattern gives ×1 in flow. `rate` uses the first and `breatherRate` the second, so `total` never sees the resonance and `breatherTotal` (2 × Σ `breatherRate`) does. A Drone between two Releases reads ×1 in flow and ×6 in breathers.
+- **Faders:** a breather oscillator's channel fader raises its breather ν only. In flow it rides the Oscillators bus and Drive alone (`faders`), in breathers its channel too. The Release never showed the difference, because its flow base is 0.
+- The breather result pays `breatherTotal × length`, so it pays the breather resonance.
+- **Board:** a breather-only resonance's outline draws and pulses only in a breather. The shell draws no board during a breather (the player steps away), so on today's screens the outline is never on screen: calm by default. `Resonances` takes a `breather` flag for any later surface that shows the board then.
+- **Hex detail** (flow and upgrade mode, the only modes with a board): the effect line reads `Wakes in breathers · ×6.0 when it resonates`, with the live breather factor while it resonates and one instance's (1 + R) otherwise. The legs line has no resonance leg, since flow resonance is ×1.
+- The pace runner treats them as any oscillator. Its breather layout heuristic belongs to the Record pace ticket.

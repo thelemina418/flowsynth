@@ -9,7 +9,7 @@ import { goalOf, PRESTIGE_GOAL } from "./goal";
 import { BASALT_CELLS, besideDeals, cableEndsBeside, FLINT_CELL, MODIFIERS, modifierName, poolCells, SCHIST_CELL, SHALE_CELL, twinOf, wallAt, wallOf, type Modifier, type WallKind } from "./map";
 import { cableFrom, moduleAt, placedCount } from "./placement";
 import { arrivalOf, classLevel, grantsOf, type Grants } from "./levels";
-import { armRole, categoryOf, MODULE_TYPES, hasFacing, isArm, isEffect, isModulator, isOscillator, moduleName, patternOf, strikeOf, takesCharge, type PartnerRule, type Pattern } from "./modules";
+import { armRole, categoryOf, MODULE_TYPES, hasFacing, isArm, isBreatherOscillator, isEffect, isModulator, isOscillator, moduleName, patternOf, strikeOf, takesCharge, type PartnerRule, type Pattern } from "./modules";
 import { patternCells } from "./resonance";
 import { affordable, autoBuyShown, cheapestAffordableFader, costOf, masterFaders, type FaderId } from "./console";
 import { add, D, fmt, fmtRate, gt, lt, type Num } from "./num";
@@ -418,7 +418,11 @@ function closingCandidates(state: GameState): Candidate[] {
 function fillsFor(state: GameState, grants: Grants, cell: Cell, rule: PartnerRule, counts?: ModuleType): Candidate[] {
   const board = state.game.board;
   const held = moduleAt(board, cell);
-  const admits = (module: ModuleType) => rule.kind === "any" || (rule.kind === "type" ? module === rule.module : categoryOf(module) === rule.category);
+  const admits = (module: ModuleType): boolean => {
+    if (rule.kind === "any") return true;
+    if (rule.kind === "breather") return isBreatherOscillator(module);
+    return rule.kind === "type" ? module === rule.module : categoryOf(module) === rule.category;
+  };
   if ((held && admits(held.module)) || (counts && admits(counts))) return [[]];
   if (held && !isOscillator(held.module)) return [];
   if (!isOpen(board, cell)) return [];
