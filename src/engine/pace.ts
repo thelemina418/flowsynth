@@ -8,7 +8,7 @@ import { demoBegun, kindOpen, prestigeAvailable, prestigeGainOf, recordBegun } f
 import { goalOf, PRESTIGE_GOAL } from "./goal";
 import { BASALT_CELLS, besideDeals, cableEndsBeside, FLINT_CELL, MODIFIERS, modifierName, poolCells, SCHIST_CELL, SHALE_CELL, twinOf, wallAt, wallOf, type Modifier, type WallKind } from "./map";
 import { cableFrom, moduleAt, placedCount } from "./placement";
-import { arrivalOf, classLevel, grantsOf, type Grants } from "./levels";
+import { arrivalOf, burstOpen, burstTypes, classLevel, grantsOf, type Grants } from "./levels";
 import { armRole, categoryOf, MODULE_TYPES, hasFacing, isArm, isEffect, isModulator, isOscillator, moduleName, patternOf, strikeOf, takesCharge, type PartnerRule, type Pattern } from "./modules";
 import { patternCells } from "./resonance";
 import { affordable, autoBuyShown, cheapestAffordableFader, costOf, masterFaders, type FaderId } from "./console";
@@ -102,6 +102,8 @@ const placedOn = (type: ModuleType | CableType) => (s: GameState) =>
 // Its target: after its arrival, and for the Demo kit before the Obsidian,
 // where the modified walls make each the answer.
 function placedTarget(type: ModuleType | CableType): string {
+  // The first Corundum's arrivals (issue #102) are on no ladder.
+  if (burstTypes().includes(type as ModuleType)) return "after the burst";
   // On no ladder: the opening kit (levels.ts, `opening`).
   if (!arrivalOf(type)) return "at the start (0h)";
   const after = `after ${arrivalTarget(type)}`;
@@ -161,7 +163,8 @@ export const PROGRESSION_MILESTONES: MilestoneProbe[] = [
   { id: "gate:obsidian", label: "Obsidian conquered (Demo gate)", target: "55–60h", reached: kindConquered("obsidian"), window: "closes" },
   // Record begins at the first Obsidian (spec chunk 08, issue #92).
   { id: "arc:record", label: "Record begins", target: "the first Obsidian, 55–60h", reached: recordBegun, closesStretch: false },
-  { id: "gate:corundum", label: "Corundum conquered (Record gate)", target: "140h" },
+  { id: "gate:corundum", label: "Corundum conquered (Record gate)", target: "140h", reached: kindConquered("corundum") },
+  { id: "burst", label: "Burst", target: "the first Corundum, 130–140h", reached: burstOpen, closesStretch: false },
   { id: "gate:master", label: "Master finished (Encore opens)", target: "250h" },
 ];
 

@@ -42,3 +42,15 @@
   clip-path: circle(50%);
   background: var(--ink);
 }
+
+/* An unread entry's mark in the list: the door's dot, inline after the
+   title (issue #102). */
+.entry-dot {
+  display: inline-block;
+  width: 6px;
+  height: 6px;
+  margin-left: 8px;
+  vertical-align: middle;
+  clip-path: circle(50%);
+  background: var(--ink);
+}

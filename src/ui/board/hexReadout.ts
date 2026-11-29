@@ -133,8 +133,9 @@ function armLines(a: ArmRate): DetailLine[] {
   const [first] = a.struck;
   const named = a.struck.length === 1 || strikeOf(a.module).pierce === true;
   const target = named ? a.struck.map((w) => wallOf(w.cell).name).join(", ") : `${a.struck.length} walls`;
-  // A dealing Maul names the regen it halves (issue #74).
-  const halves = a.halves ? " · regen ÷2" : "";
+  // A dealing Maul names the regen it halves (issue #74), a dealing Ram
+  // the regen it stops (issue #102).
+  const halves = a.stops ? " · regen stopped" : a.halves ? " · regen ÷2" : "";
   const effect = first ? `${moduleName(a.module)} · ${fmtRate(first.damage)}/s → ${target}${halves}` : NO_WALL;
   return [
     { text: facedName(a.module, a.facing) },
@@ -160,6 +161,11 @@ function effectLines(e: EffectRate): DetailLine[] {
     case "filter":
       if (!e.facesWall) return idle(facedName(e.module, e.facing), NO_WALL);
       return [{ text: `${moduleName(e.module)} · ${wallOf(e.faces).name} · ${e.relieved} relieved`, effect: true }];
+    case "loop":
+      // A loop names how many modulators it copies and where they land
+      // (issue #102); idle, its facing and that nothing is beside it.
+      if (e.from.length === 0) return idle(facedName(e.module, e.facing), "No modulator beside it");
+      return [{ text: `${moduleName(e.module)} · ${e.from.length} copied → ${landingName(e.landing, e.holds)}`, effect: true }];
     case "chorus":
       if (e.closes === 0) return idle(nameLine(e.module), "Closes no pattern beside it");
       return [{ text: `${moduleName(e.module)} · closes ${e.closes} ${e.closes === 1 ? "pattern" : "patterns"}`, effect: true }];

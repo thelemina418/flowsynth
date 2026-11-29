@@ -2,7 +2,7 @@
 import { h, render } from "preact";
 import { act } from "preact/test-utils";
 import { afterEach, describe, expect, it } from "vitest";
-import { advanceIn, applyIn, begin } from "../../engine/fixtures";
+import { advanceIn, applyIn, begin, ownCells } from "../../engine/fixtures";
 import { serialize, STORAGE_KEY } from "../../engine/save";
 import { createInitialState } from "../../engine/state";
 import type { GameState } from "../../engine/types";
@@ -144,5 +144,28 @@ describe("the Encyclopedia door", () => {
       document.body.dispatchEvent(new MouseEvent("pointerdown", { bubbles: true }));
     });
     expect(shell.screen.value.kind).toBe("ready");
+  });
+});
+
+// The first Corundum's arrivals (issue #102): the Ram's and the Looper's
+// entries reveal together, each with its own unseen mark in the list.
+describe("the entries the first Corundum brings", () => {
+  const marked = (title: string) => button(title).querySelector("[data-unseen-entry]") !== null;
+
+  it("list together, each marked unseen until it is opened", () => {
+    const s = practised();
+    s.game.openClasses.push("roadie", "mixer");
+    ownCells(s, [{ q: 4, r: 0 }]);
+    mount(saved(s));
+    act(() => door()!.click());
+    const entries = listed();
+    expect(entries.indexOf("Looper") - entries.indexOf("Ram")).toBe(1);
+    expect(marked("Ram")).toBe(true);
+    expect(marked("Looper")).toBe(true);
+    click("Ram");
+    expect(host.querySelector("[data-entry-view]")!.textContent).toContain("regenerates nothing");
+    click("‹ Entries");
+    expect(marked("Ram")).toBe(false);
+    expect(marked("Looper")).toBe(true);
   });
 });
