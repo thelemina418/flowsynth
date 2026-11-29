@@ -75,6 +75,28 @@ export function neighbours(cell: Cell): Cell[] {
   return DIRECTIONS.map((d) => addCell(cell, d));
 }
 
+// The DIRECTIONS index of the first cell a straight line from `from` to
+// `to` passes through (issue #93: the way a Sync leaves its source). A
+// line leaves a hex through the edge facing the neighbour whose direction
+// is closest to it in angle, so this is the largest cube-coordinate dot
+// product; a line through a corner ties two, and the tie goes to the
+// lower index. -1 when the cells are one.
+export function lineDirection(from: Cell, to: Cell): number {
+  const dq = to.q - from.q;
+  const dr = to.r - from.r;
+  if (dq === 0 && dr === 0) return -1;
+  let best = 0;
+  let bestDot = -Infinity;
+  DIRECTIONS.forEach((d, index) => {
+    const dot = d.q * dq + d.r * dr + (d.q + d.r) * (dq + dr);
+    if (dot > bestDot) {
+      best = index;
+      bestDot = dot;
+    }
+  });
+  return best;
+}
+
 // Rotation about (0,0) by k × 60° clockwise on screen (k may be negative).
 // Patterns are tested relative to an oscillator: rotate the offset, then
 // add it to the oscillator's cell.

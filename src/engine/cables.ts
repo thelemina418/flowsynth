@@ -17,7 +17,9 @@ import type { Board, Cable, CableType, GameState } from "./types";
 // the `Cable` union (types.ts: a one-leg type joins the `target` branch, a
 // two-leg one the `target`/`second` branch) and its row in CABLE_KINDS:
 // name, legs, the share each leg carries, the damage a leg deals a wall,
-// whether a leg charges, and what a leg must end on. Nothing in this
+// whether a leg charges, what a leg must end on, what the source holds,
+// whether a leg in counts as `cabled`, and which allowance it draws from
+// (the Sync, issue #93). Nothing in this
 // file, the rates, the save reader or the Hex detail asks for a type by
 // name; the board's Cords pick a jack glyph by type (ui/board/Cords.tsx).
 
@@ -50,15 +52,27 @@ interface CableKind {
   // the Inverter ×5), and whether a leg charges what it ends on.
   damage: number;
   charges: boolean;
-  // What every leg must end on: a wall (the Inverter), or any target the
+  // What every leg must end on: a wall (the Inverter), an oscillator not
+  // already beside the source (the Sync, issue #93), or any target the
   // route rules allow.
-  endsOn: "wall" | "any";
+  endsOn: "wall" | "oscillator" | "any";
+  // What the source must hold: a modulator's jack, or an oscillator (the
+  // Sync).
+  from: "modulator" | "oscillator";
+  // Whether a leg in counts as a cable for a Formant's `cabled`.
+  cabled: boolean;
+  // Which allowance the cable draws from: the cable allowance, or the
+  // Syncs' own (issue #93).
+  pool: CablePool;
 }
 
+export type CablePool = "cable" | "sync";
+
 const CABLE_KINDS: Record<CableType, CableKind> = {
-  patch: { name: "Patch", legs: 1, share: 1, damage: 1, charges: true, endsOn: "any" },
-  mult: { name: "Mult", legs: 2, share: 0.6, damage: 1, charges: true, endsOn: "any" },
-  inverter: { name: "Inverter", legs: 1, share: 1, damage: 5, charges: false, endsOn: "wall" },
+  patch: { name: "Patch", legs: 1, share: 1, damage: 1, charges: true, endsOn: "any", from: "modulator", cabled: true, pool: "cable" },
+  mult: { name: "Mult", legs: 2, share: 0.6, damage: 1, charges: true, endsOn: "any", from: "modulator", cabled: true, pool: "cable" },
+  inverter: { name: "Inverter", legs: 1, share: 1, damage: 5, charges: false, endsOn: "wall", from: "modulator", cabled: true, pool: "cable" },
+  sync: { name: "Sync", legs: 1, share: 0, damage: 0, charges: false, endsOn: "oscillator", from: "oscillator", cabled: false, pool: "sync" },
 };
 
 export function cableName(type: CableType): string {
@@ -88,6 +102,31 @@ export function legCharges(type: CableType): boolean {
   return CABLE_KINDS[type].charges;
 }
 
+// Whether a leg of `type` counts as a cable in for a Formant's `cabled`.
+export function isCabled(type: CableType): boolean {
+  return CABLE_KINDS[type].cabled;
+}
+
+// What a cable of `type` starts from, and which allowance it draws from.
+export function cableSource(type: CableType): "modulator" | "oscillator" {
+  return CABLE_KINDS[type].from;
+}
+
+// Whether a cable of `type` joins two oscillators, so that for the
+// source's own pattern the far one stands in as a neighbour (the Sync).
+export function joinsOscillators(type: CableType): boolean {
+  return CABLE_KINDS[type].from === "oscillator" && CABLE_KINDS[type].endsOn === "oscillator";
+}
+
+export function cablePool(type: CableType): CablePool {
+  return CABLE_KINDS[type].pool;
+}
+
+// How many cables of `pool` are on the board.
+export function cablesIn(board: Board, pool: CablePool): number {
+  return board.cables.filter((cable) => cablePool(cable.type) === pool).length;
+}
+
 // The cells a cable's legs end on, in leg order: `target`, then a
 // two-leg cable's `second`.
 export function legsOf(cable: Cable): Cell[] {
@@ -110,11 +149,18 @@ function withLeg(cable: Cable, leg: Leg, cell: Cell): Cable {
   return cableWith(cable.type, cable.source, legs)!;
 }
 
-// Why the jack on `source` can't take a new cable, or null when it can:
-// it holds a modulator with no cable yet.
-export function jackRefusal(board: Board, source: Cell): string | null {
+// Why the jack on `source` can't take a new cable of `type`, or null when
+// it can: it holds what the type starts from (a modulator, or for a Sync
+// an oscillator) with no cable yet.
+export function jackRefusal(board: Board, source: Cell, type: CableType): string | null {
   const placed = moduleAt(board, source);
-  if (!placed || categoryOf(placed.module) !== "modulator") return "Only a modulator has a jack.";
+  const holds = placed ? categoryOf(placed.module) : null;
+  if (cableSource(type) === "oscillator") {
+    if (holds !== "oscillator") return `${aName(cableName(type))} joins two oscillators.`;
+    if (cableFrom(board, source)) return `That oscillator already has ${aName(cableName(type), true)}.`;
+    return null;
+  }
+  if (holds !== "modulator") return "Only a modulator has a jack.";
   if (cableFrom(board, source)) return "That modulator is already patched.";
   return null;
 }
@@ -145,12 +191,22 @@ function shapeRefusal(board: Board, cable: Cable): string | null {
   const legs = legsOf(cable);
   if (legs.some((leg, index) => legs.slice(0, index).some((other) => sameCell(leg, other)))) return `${aName(kind.name)}'s legs can't end on one cell.`;
   if (kind.endsOn === "wall" && legs.some((leg) => cellKind(board, leg) !== "wall")) return `${aName(kind.name)} ends on a wall.`;
+  if (kind.endsOn === "oscillator") {
+    if (legs.some((leg) => !holdsOscillator(board, leg))) return `${aName(kind.name)} joins two oscillators.`;
+    if (legs.some((leg) => distance(cable.source, leg) === 1)) return "Those two already touch.";
+  }
   return null;
 }
 
-// `A Patch`, `An Inverter`.
-function aName(name: string): string {
-  return `${/^[AEIOU]/.test(name) ? "An" : "A"} ${name}`;
+function holdsOscillator(board: Board, cell: Cell): boolean {
+  const placed = moduleAt(board, cell);
+  return placed !== undefined && categoryOf(placed.module) === "oscillator";
+}
+
+// `A Patch`, `An Inverter` (`a Sync` mid-sentence).
+function aName(name: string, midSentence = false): string {
+  const article = /^[AEIOU]/.test(name) ? "An" : "A";
+  return `${midSentence ? article.toLowerCase() : article} ${name}`;
 }
 
 // Why legs from `source` to `targets` would cross one of `others`. Legs of
@@ -174,7 +230,15 @@ function routesRefusal(board: Board, source: Cell, targets: Cell[]): string | nu
 export interface CableRoom {
   board: Board;
   cableAllowance: number;
+  // The Syncs' own allowance (issue #93): a Sync never counts against
+  // the cable allowance, nor a cable against it.
+  syncAllowance: number;
   arrivedCables: CableType[];
+}
+
+// What `pool` allows on the board.
+export function allowanceOf(room: { cableAllowance: number; syncAllowance: number }, pool: CablePool): number {
+  return pool === "sync" ? room.syncAllowance : room.cableAllowance;
 }
 
 // The rules for a new cable of `type` from `source` with legs to `targets`
@@ -182,11 +246,12 @@ export interface CableRoom {
 function newLegsRefusal(game: CableRoom, type: CableType, source: Cell, targets: Cell[]): string | null {
   const board = game.board;
   if (!game.arrivedCables.includes(type)) return `${cableName(type)} hasn't arrived yet.`;
-  const jack = jackRefusal(board, source);
+  const jack = jackRefusal(board, source, type);
   if (jack) return jack;
   const route = routesRefusal(board, source, targets);
   if (route) return route;
-  if (board.cables.length >= game.cableAllowance) return "Cable allowance is full.";
+  const pool = cablePool(type);
+  if (cablesIn(board, pool) >= allowanceOf(game, pool)) return pool === "sync" ? `${cableName(type)} allowance is full.` : "Cable allowance is full.";
   return crossingRefusal(source, targets, board.cables);
 }
 
@@ -196,8 +261,8 @@ export function newCableRefusal(game: CableRoom, cable: Cable): string | null {
 
 // The board with its derived cable allowance and cable types (issue #38).
 export function cableRoom(state: GameState): CableRoom {
-  const { cableAllowance, arrivedCables } = grantsOf(state);
-  return { board: state.game.board, cableAllowance, arrivedCables };
+  const { cableAllowance, syncAllowance, arrivedCables } = grantsOf(state);
+  return { board: state.game.board, cableAllowance, syncAllowance, arrivedCables };
 }
 
 // Why a new cable's first leg can't run from `source` to `target`: what

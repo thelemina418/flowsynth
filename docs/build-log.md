@@ -924,3 +924,12 @@ DRY 48.3h–55.0h: 6.7h with no new milestone
 
 - The Obsidian falls at **56.7 h**, inside 55–60 h. Before the Obsidian the runner places the Striker (20.8 h), Filter (29.2 h), Maul (35.8 h), Formant (36.7 h), Noise (40.8 h), Mult (48.3 h), and the Delay, Inverter and Square (55.0 h). Conquered first: Twinned (29.1 h), No cables (31.3 h) and Regen ×4 (36.1 h). Never placed: the Pulse (the Twinned rule, #107). Not conquered before the Obsidian: `No damage from beside it`.
 - **Seven stretches over 2 h remain.** 10.8–20.2 h comes before the first Gneiss, where no modifier reaches. In 40.8–48.3 h no layout nets past any target's regen, so the runner fights nothing. New Effects are the addendum's next lever, and that's opened as a grilling ticket (#106). It notes that the Chorus candidate collides with chunk 08's planned Chorus Record type (#90).
+
+## Chunk 08: Record
+
+### Chorus (#98)
+
+- **The rule ships as the spec words it, not as its Sine test.** Story 34 and the Implementation Decisions say a bordering oscillator counts the Chorus's cell as holding a copy of itself, read through the partner rule. The spec's test (and #98's first acceptance line) says a Chorus closes a *Sine's* pattern, but a Sine asks for Triangles, so a copy of a Sine never closes it. Asked, the maintainer kept the copy rule (a wildcard "counts as whatever partner it needs" would be far stronger than specced). The test uses a Triangle instead: Triangle (0,0), Sine (0,1), Chorus (1,0) resonates ×1.75 with the Chorus as its second oscillator. A Sine beside a Chorus is tested to gain nothing.
+- **The Chorus stays an Effect.** Where the partner rule admits what the board holds, that is the partner (a Formant still partners the Chorus as its Effect, a Square counts it as a side); the copy is read only when it doesn't. Otherwise a Chorus beside a Formant would have broken the Formant.
+- **Readouts.** The Hex detail's one effect line counts the bordering oscillators closed through a copy: `Chorus · closes 1 pattern`. An oscillator's shape names the Chorus, the module on the cell (`closes Chorus–Sine`), rather than the copy it counts as.
+- **Pace runner.** It may place the Chorus (it is in the arrivals list); `patternCells` rows carry `counts` for a cell that counts as a type, and `fillsFor` treats such a cell as already filled.

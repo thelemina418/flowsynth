@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { isOpen } from "./board";
-import { begin, applyIn, advanceIn, fresh, giveHabit, giveOscillators, giveProducer } from "./fixtures";
+import { begin, applyIn, advanceIn, fresh, giveHabit, giveOscillators, giveProducer, ownCells } from "./fixtures";
+import { cellsWithin } from "./hex";
 import { D } from "./num";
 import { grantsOf } from "./levels";
 import { computeBoardRates } from "./rates";
@@ -137,6 +138,31 @@ describe("recomputing the board's rates", () => {
     counted.mockClear();
     applyIn(s, { type: "patchCable", cable: "mult", source: { q: 0, r: 1 }, target: { q: 1, r: 0 }, second: { q: 1, r: 0 } });
     expect(counted).not.toHaveBeenCalled();
+  });
+
+  it("recomputes once each for a Sync patch, a re-aim and an unplug, and nothing for a refused one (issue #93)", () => {
+    const s = acceptanceLayout();
+    // Producer Lv 8 brings the Sync; Engineer credit for two more oscillators.
+    s.records.classCredit.producer = 23 * 3600;
+    giveOscillators(s, { allowance: 5 });
+    ownCells(s, cellsWithin(2));
+    applyIn(s, { type: "placeModule", module: "triangle", cell: { q: -1, r: 0 } });
+    applyIn(s, { type: "placeModule", module: "triangle", cell: { q: -1, r: 1 } });
+    counted.mockClear();
+    expect(applyIn(s, { type: "patchCable", cable: "sync", source: { q: 1, r: 0 }, target: { q: -1, r: 0 } }).ok).toBe(true);
+    expect(counted).toHaveBeenCalledTimes(1);
+    expect(applyIn(s, { type: "repatchCable", source: { q: 1, r: 0 }, target: { q: -1, r: 1 } }).ok).toBe(true);
+    expect(counted).toHaveBeenCalledTimes(2);
+    counted.mockClear();
+    // Touching, a non-oscillator end, a second from one source, the allowance full.
+    applyIn(s, { type: "patchCable", cable: "sync", source: { q: 0, r: 0 }, target: { q: 1, r: 0 } });
+    applyIn(s, { type: "patchCable", cable: "sync", source: { q: 0, r: 0 }, target: { q: -1, r: -1 } });
+    applyIn(s, { type: "patchCable", cable: "sync", source: { q: 1, r: 0 }, target: { q: -1, r: 0 } });
+    applyIn(s, { type: "patchCable", cable: "sync", source: { q: 0, r: 1 }, target: { q: -1, r: 0 } });
+    applyIn(s, { type: "repatchCable", source: { q: 1, r: 0 }, target: { q: 0, r: 0 } });
+    expect(counted).not.toHaveBeenCalled();
+    expect(applyIn(s, { type: "unplugCable", source: { q: 1, r: 0 } }).ok).toBe(true);
+    expect(counted).toHaveBeenCalledTimes(1);
   });
 
   it("recomputes once when choosing a class credits Producer time, and nothing when the choice changes no Producer credit or is refused", () => {
