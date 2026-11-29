@@ -103,6 +103,19 @@ export const ENTRIES: readonly AuthoredEntry[] = [
     lines: ["Base · 4 ν/s", "Pattern · an Arm and a modulator on two neighbours that border each other", "R · 3", "Engineer Lv 6"],
     revealed: arrived("noise"),
   },
+  // The breather oscillators of Record (issue #94).
+  {
+    id: "drone",
+    title: "Drone",
+    lines: ["Flow · 1 ν/s", "Breather · 4 ν/s", "Pattern · breather oscillators on two opposite sides · in breathers only", "R · 5", "Engineer Lv 8"],
+    revealed: arrived("drone"),
+  },
+  {
+    id: "pad",
+    title: "Pad",
+    lines: ["Flow · 0 ν/s", "Breather · 8 ν/s", "Pattern · breather oscillators on 3 or more of its 6 neighbours · in breathers only", "R · 6 · one instance at most", "Engineer Lv 9"],
+    revealed: arrived("pad"),
+  },
   {
     id: "charge",
     title: "Charge",
