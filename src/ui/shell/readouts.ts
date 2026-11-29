@@ -1,3 +1,4 @@
+import { allowanceOf, cablesIn, type CablePool } from "../../engine/cables";
 import { formatClock } from "../../engine/clock";
 import { className } from "../../engine/habits";
 import { div, fmt, fmtHp, gt, widestHp } from "../../engine/num";
@@ -34,12 +35,16 @@ export function classLine(state: GameState, habit: Habit | undefined): string | 
   return `${className(habit.habitClass)} · Lv ${level} ${bar} ${hours(credit)} / ${hours(next)}`;
 }
 
-// `Ready · N`: the unplaced module allowance plus the unused cable
-// allowance. It reads live class credit, so a level crossed mid-flow counts
-// at once (chunk 06 adds the affordable faders).
+// `Ready · N`: the unplaced module allowance plus the unused cable and
+// Sync allowances, each counted against its own (issue #93). It reads live
+// class credit, so a level crossed mid-flow counts at once (chunk 06 adds
+// the affordable faders).
 export function readyCount(state: GameState): number {
   const unplaced = unplacedOf(state);
-  return unplaced.oscillator + unplaced.modulator + unplaced.arm + unplaced.effect + Math.max(0, grantsOf(state).cableAllowance - state.game.board.cables.length);
+  const grants = grantsOf(state);
+  const board = state.game.board;
+  const unused = (pool: CablePool) => Math.max(0, allowanceOf(grants, pool) - cablesIn(board, pool));
+  return unplaced.oscillator + unplaced.modulator + unplaced.arm + unplaced.effect + unused("cable") + unused("sync");
 }
 
 const HP_CELLS = 10;

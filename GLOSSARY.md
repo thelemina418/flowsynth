@@ -32,8 +32,12 @@ _Avoid_: Synthesizer, voice, generator
 A category of modules that make charge from the player's practice and push it out with a fixed direction and reach.
 _Avoid_: Generator, LFO (as the category name), source
 
+**Sequencer**:
+A modulator with a facing whose reach is its **line**: every cell in its facing, out to the arc's edge, stopping at the first wall, which takes nothing. Each oscillator and striking Arm on the line receives the full output (4 charge/s). Patched, it delivers to its cable instead, like any modulator. It arrives alongside Producer Lv 9's grant.
+_Avoid_: Beam, ray, lane
+
 **Effect**:
-A category of modules that act at a distance or across an area, e.g. Delay, Reverb, Filter.
+A category of modules that act at a distance or across an area, e.g. Delay, Reverb, Filter, Chorus.
 _Avoid_: Booster, infusor, buff
 
 **Field**:
@@ -43,6 +47,10 @@ _Avoid_: Aura, buff, area
 **Lift**:
 What another module's channel multiplies a module by: a Reverb's field (an oscillator, a modulator or a striking Arm beside it), a Guard Plate's channel on an oscillator it shields, a Filter's channel on an oscillator it relieves. A module takes only its strongest lift, never a product: lifts never stack. Each rides its giver's channel alone, no bus.
 _Avoid_: Boost, buff, bonus
+
+**Chorus**:
+An Effect with no facing and no fader that changes geometry only. For the resonance pattern of each oscillator bordering it, its cell counts as holding one of that oscillator's own type; for anything else it is an Effect. It gives no lift.
+_Avoid_: Mirror, clone, wildcard
 
 **Filter**:
 An Effect with a facing. Facing a wall, that wall presses on no module (it is **filtered**), while every other wall's pressure still counts; the oscillators bordering it are **relieved**. Facing anything else, it does nothing. It never touches the wall's HP, regen or modifier.
@@ -66,6 +74,9 @@ _Avoid_: Pulsewell (the modulator), which is a different type
 **Maul**:
 An Arm with a facing that strikes the wall it faces for 25 × the charge it receives and, while it deals damage, halves that wall's regen. Several Mauls on one wall halve it once; a Maul dealing nothing halves nothing. It arrives alongside Roadie Lv 5.
 
+**Lance**:
+An Arm with a facing that strikes the wall it faces for 8 × the charge it receives and, when the cell directly behind that wall in the same line is also a wall, strikes that one for the same. Each struck wall takes its own modifier's rule. It arrives alongside Roadie Lv 9.
+
 **Cable**:
 A link from one module's output jack to another module within a maximum length. A cable occupies no cell and may not cross another cable. Cable types are Patch, Mult, Inverter and Sync. Cables belong to the Producer class.
 _Avoid_: Wire, spacer, conduit, connector, link
@@ -80,7 +91,7 @@ A cable that splits one output to two targets at reduced strength: each leg carr
 A cable that turns a modulator's output against a wall: it ends only on a wall and deals 5 × the output there as damage, delivering no charge. It arrives alongside Producer Lv 5 and uses one cable allowance.
 
 **Sync**:
-A rare cable that makes two oscillators count as adjacent for one resonance pattern.
+A rare cable from one oscillator to another that makes them count as adjacent for one resonance pattern: the source's own. For that pattern, the far oscillator stands in as the source's neighbour in the direction the Sync leaves it (the hex direction of the first cell its straight line passes through, ties in direction order). It carries no charge, never counts as a cable in for a Formant, and has its own Sync allowance, apart from the cable allowance. It arrives alongside Producer Lv 8 (1 Sync), with +1 alongside Lv 10.
 
 **Resonance**:
 The effect an oscillator gains while its resonance pattern is satisfied. One module can take part in several resonances at once.
@@ -115,7 +126,7 @@ The one of six directions a modulator or Arm points, rotated in upgrade mode.
 _Avoid_: Orientation, rotation (as a noun)
 
 **Reach**:
-The cells a modulator's charge goes to when it isn't patched.
+The cells a modulator's charge goes to when it isn't patched. Most reaches are fixed cells turned with the facing; a Sequencer's is its line.
 _Avoid_: Range, aura, area
 
 ### Resources

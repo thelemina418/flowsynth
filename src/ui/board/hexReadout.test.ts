@@ -465,3 +465,44 @@ describe("the Hex detail of a Delay (issue #69)", () => {
     expect(read(delayed("sine"), { q: 0, r: 0 })[1]).toEqual({ text: "No modulator behind", effect: true });
   });
 });
+
+// The Lance (issue #97): `Lance · damage/s → wall, wall behind`, the two
+// struck walls joined by name.
+describe("the Hex detail of a Lance (issue #97)", () => {
+  // Roadie at 30 h (the Lance has arrived) and Producer at 4 h; a Lance on
+  // the centre facing NW onto Basalt, the Schist (−2,0) behind it, and a
+  // Flywheel on (0,1) patched into it.
+  function lanced(ownBehind: boolean): GameState {
+    let s = createInitialState();
+    openRoadie(s);
+    if (ownBehind) s.game.board.open.push({ q: -2, r: 0 });
+    s.records.classCredit.roadie = 30 * 3600;
+    s.records.classCredit.producer = 4 * 3600;
+    const O = { q: 0, r: 0 };
+    const SE = { q: 0, r: 1 };
+    const steps: Parameters<typeof apply>[1][] = [
+      { type: "placeModule", module: "lance", cell: O },
+      ...Array.from({ length: 4 }, () => ({ type: "rotateModule", cell: O, turn: "clockwise" }) as const),
+      { type: "placeModule", module: "flywheel", cell: SE },
+      { type: "patchCable", cable: "patch", source: SE, target: O },
+    ];
+    for (const step of steps) {
+      const result = apply(s, step);
+      expect(result.ok, result.reason).toBe(true);
+      s = result.state;
+    }
+    return s;
+  }
+
+  it("names both walls it strikes, at 8 × 1.4 = 11.2/s each", () => {
+    expect(read(lanced(false), { q: 0, r: 0 })).toEqual([
+      { text: "Lance · Arm · facing NW" },
+      { text: "1.4 charge/s received" },
+      { text: "Lance · 11.2/s → Basalt, Schist", effect: true },
+    ]);
+  });
+
+  it("with no wall behind, names the faced wall alone", () => {
+    expect(texts(lanced(true), { q: 0, r: 0 })[2]).toBe("Lance · 11.2/s → Basalt");
+  });
+});
