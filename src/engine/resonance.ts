@@ -1,6 +1,6 @@
 import { isCabled, joinsOscillators, legsOf } from "./cables";
-import { addCell, DIRECTIONS, cellKey, lineDirection, mirror, rotate, sameCell, type Cell } from "./hex";
-import { categoryOf, patternOf, type PartnerRule, type Pattern } from "./modules";
+import { addCell, DIRECTIONS, cellKey, lineDirection, mirror, neighbours, rotate, sameCell, type Cell } from "./hex";
+import { categoryOf, effectOf, isEffect, patternOf, type PartnerRule, type Pattern } from "./modules";
 import { moduleAt } from "./placement";
 import type { Board, ModuleType, Placement, ResonanceInstance, ResonancePartner } from "./types";
 
@@ -24,9 +24,10 @@ export interface AdjacencyOverride {
 }
 
 // The override for `origin`'s own pattern: the Sync leaving `origin`
-// (#93), and (#98) the Chorus cells bordering it.
+// (#93), and the Chorus cells bordering it, which count as holding a copy
+// of it (#98).
 function overrideFor(board: Board, origin: Placement): AdjacencyOverride {
-  return { ...syncStep(board, origin) };
+  return { ...syncStep(board, origin), ...chorusHolds(board, origin) };
 }
 
 // A Sync from `origin` (issue #93): a step from `origin` in the direction
@@ -41,6 +42,17 @@ function syncStep(board: Board, origin: Placement): Pick<AdjacencyOverride, "ste
   const target = { q: cord.target.q, r: cord.target.r };
   const via = { q: origin.cell.q, r: origin.cell.r };
   return { step: (direction) => (direction === leaves ? { cell: target, via } : null) };
+}
+
+// Each Chorus bordering `origin` counts, for its own pattern, as holding
+// `origin`'s type (issue #98). Read by role, never by type.
+function chorusHolds(board: Board, origin: Placement): Pick<AdjacencyOverride, "holds"> {
+  const choruses = neighbours(origin.cell).filter((cell) => {
+    const held = moduleAt(board, cell);
+    return !!held && isEffect(held.module) && effectOf(held.module).role === "chorus";
+  });
+  if (choruses.length === 0) return {};
+  return { holds: (cell) => (choruses.some((chorus) => sameCell(chorus, cell)) ? origin.module : undefined) };
 }
 
 // Whose pattern the matcher is walking, and how that oscillator sees the board.
@@ -66,12 +78,18 @@ function adjacent(view: View, at: Step, direction: number): Step {
   return { cell: addCell(at.cell, DIRECTIONS[direction]!), ...(at.via ? { via: at.via } : {}) };
 }
 
-// What `cell` holds, as the origin's own pattern sees it.
-function partnerAt(view: View, cell: Cell): ResonancePartner | null {
-  const counts = view.override.holds?.(cell);
+// The partner `cell` gives the path asking `rule`, as the origin's own
+// pattern sees it: what the board holds when the rule admits it, else the
+// type the cell counts as (a Chorus, #98, stays an Effect for a rule that
+// partners Effects), else none.
+function partnerAt(view: View, cell: Cell, rule: PartnerRule): ResonancePartner | null {
   const held = moduleAt(view.board, cell);
-  if (counts) return { cell: { q: cell.q, r: cell.r }, module: counts, ...(held && held.module !== counts ? { holds: held.module } : {}) };
-  return held ? { cell: { q: held.cell.q, r: held.cell.r }, module: held.module } : null;
+  const real: ResonancePartner | null = held ? { cell: { q: held.cell.q, r: held.cell.r }, module: held.module } : null;
+  if (real && admits(rule, real)) return real;
+  const counts = view.override.holds?.(cell);
+  if (!counts) return null;
+  const standIn: ResonancePartner = { cell: { q: cell.q, r: cell.r }, module: counts, ...(held && held.module !== counts ? { holds: held.module } : {}) };
+  return admits(rule, standIn) ? standIn : null;
 }
 
 // Each orientation's partner steps: where every path of `pattern` ends.
@@ -119,17 +137,21 @@ function admits(rule: PartnerRule, placement: ResonancePartner): boolean {
 
 // Each orientation of a pattern laid on `origin`: its partner cells in
 // path order, each with the rule its partner must satisfy (and `via` when
-// the path went through a cord). The pace runner reads it to close a
-// pattern (issue #77); the matcher's own walk is the same. `override` is
-// for tests; the matcher builds its own.
+// the path went through a cord, `counts` when the cell counts as holding a
+// type for this pattern, a Chorus's, #98). The pace runner reads it to
+// close a pattern (issue #77); the matcher's own walk is the same.
+// `override` is for tests; the matcher builds its own.
 export function patternCells(
   board: Board,
   pattern: Pattern,
   origin: Placement,
   override: AdjacencyOverride = overrideFor(board, origin),
-): { cell: Cell; rule: PartnerRule; via?: Cell }[][] {
+): { cell: Cell; rule: PartnerRule; via?: Cell; counts?: ModuleType }[][] {
   return walks({ board, origin, override }, pattern).map((ends) =>
-    ends.map((end, index) => ({ ...end, rule: ruleFor(pattern, index) })));
+    ends.map((end, index) => {
+      const counts = override.holds?.(end.cell);
+      return { ...end, rule: ruleFor(pattern, index), ...(counts ? { counts } : {}) };
+    }));
 }
 
 // The satisfied instances of the pattern of the oscillator `origin`. Two
@@ -145,8 +167,8 @@ export function instancesOf(board: Board, origin: Placement, override: Adjacency
   for (const ends of walks(view, pattern)) {
     const partners: ResonancePartner[] = [];
     ends.forEach((end, index) => {
-      const held = partnerAt(view, end.cell);
-      if (held && !sameCell(held.cell, origin.cell) && admits(ruleFor(pattern, index), held)) partners.push(end.via ? { ...held, via: end.via } : held);
+      const held = partnerAt(view, end.cell, ruleFor(pattern, index));
+      if (held && !sameCell(held.cell, origin.cell)) partners.push(end.via ? { ...held, via: end.via } : held);
     });
     if (partners.length < need) continue;
     // Keyed by cell: two paths reaching one cell, by cord or not, are one.
