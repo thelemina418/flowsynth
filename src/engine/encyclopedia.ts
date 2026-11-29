@@ -138,6 +138,7 @@ export const ENTRIES: readonly AuthoredEntry[] = [
       `Some walls carry a rule · ${modifierName("pressureDouble")} · ${modifierName("armOnly")}`,
       { text: `${modifierName("regenX4")} · its regen counts four times`, when: sighted("regenX4") },
       { text: `${modifierName("noDamageBeside")} · Arms and cables from beside it deal it nothing`, when: sighted("noDamageBeside") },
+      { text: `${modifierName("noCables")} · no cable may end on it or beside it`, when: sighted("noCables") },
     ],
     revealed: () => true,
   },

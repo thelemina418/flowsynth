@@ -3,10 +3,10 @@ import { apply, type Action, type ApplyResult } from "./apply";
 import { createInitialState } from "./state";
 import { cableName, isCableType, legCharges, legCount, legsOf } from "./cables";
 import { cellKind, isOpen, wallHp } from "./board";
-import { addCell, cellKey, DIRECTIONS, distance, FACING_NAMES, lifetimeCells, neighbours, sameCell, type Cell } from "./hex";
+import { addCell, cellKey, DIRECTIONS, distance, FACING_NAMES, lifetimeCells, neighbours, ring, sameCell, type Cell } from "./hex";
 import { demoBegun, prestigeAvailable, prestigeGainOf } from "./era";
 import { goalOf, PRESTIGE_GOAL } from "./goal";
-import { BASALT_CELLS, besideDeals, FLINT_CELL, MODIFIERS, modifierName, SCHIST_CELL, SHALE_CELL, wallAt, wallOf, type Modifier, type WallKind } from "./map";
+import { BASALT_CELLS, besideDeals, cableEndsBeside, FLINT_CELL, MODIFIERS, modifierName, SCHIST_CELL, SHALE_CELL, wallAt, wallOf, type Modifier, type WallKind } from "./map";
 import { cableFrom, moduleAt, placedCount } from "./placement";
 import { arrivalOf, classLevel, grantsOf, type Grants } from "./levels";
 import { armRole, categoryOf, MODULE_TYPES, hasFacing, isArm, isEffect, isModulator, isOscillator, moduleName, patternOf, strikeOf, takesCharge, type PartnerRule, type Pattern } from "./modules";
@@ -123,6 +123,7 @@ const MODIFIER_TARGETS: Record<Modifier, string> = {
   armOnly: "the marked Flint, after Roadie opens (Sketch, 0–15h)",
   regenX4: "the ring-3 Gneiss (−2,−1), with the Maul, before the Obsidian (Demo)",
   noDamageBeside: "the ring-3 Gneiss (−3,1), with the Inverter and a Delay, before the Obsidian (Demo)",
+  noCables: "the ring-3 Gneiss (2,−3), with the Striker, before the Obsidian (Demo)",
 };
 const modifiedConquered = (modifier: Modifier) => (s: GameState) => s.game.board.open.some((cell) => wallAt(cell)?.modifier === modifier);
 
@@ -574,18 +575,24 @@ export function goalWalls(state: GameState): Cell[] | null {
 
 // The modifiers authored as Demo puzzles (spec 07 addendum): walls the
 // runner fights once the first Gneiss is down, before the Obsidian.
-const DEMO_PUZZLES: readonly Modifier[] = ["regenX4", "noDamageBeside"];
+const DEMO_PUZZLES: readonly Modifier[] = ["regenX4", "noDamageBeside", "noCables"];
 
 // After the first Gneiss (spec 07 addendum, issue #82): the standing Demo
-// puzzle walls an owned cell borders, then the nearest Obsidians. Every
-// target is weighed, so the soonest to fall is fought.
+// puzzle walls an owned cell borders; then, for a `No cables` puzzle no
+// owned cell borders yet (it sits past ring 2's unowned walls, and only a
+// Striker beside it answers it), the standing ring-2 walls beside it that
+// one does, its way in (issue #84); then the nearest Obsidians. Every target is weighed, so
+// the soonest to fall is fought.
 function afterGneiss(state: GameState): Cell[] {
   const board = state.game.board;
+  const standing = (cell: Cell) => cellKind(board, cell) === "wall";
+  const bordered = (cell: Cell) => board.open.some((o) => distance(o, cell) === 1);
   const puzzles = lifetimeCells().filter((cell) => {
     const modifier = wallAt(cell)?.modifier;
-    return modifier != null && DEMO_PUZZLES.includes(modifier) && cellKind(board, cell) === "wall" && board.open.some((o) => distance(o, cell) === 1);
+    return modifier != null && DEMO_PUZZLES.includes(modifier) && standing(cell);
   });
-  return [...puzzles, ...standingOfKind(state, "obsidian")];
+  const ways = puzzles.filter((p) => !bordered(p) && !cableEndsBeside(wallOf(p))).flatMap((p) => lifetimeCells().filter((c) => ring(c) === 2 && distance(c, p) === 1 && standing(c) && bordered(c)));
+  return [...puzzles.filter(bordered), ...ways, ...standingOfKind(state, "obsidian")];
 }
 
 // The lit walls of a kind nearest the owned cells (spec chunk 07, issue
@@ -674,7 +681,16 @@ function fightLayout(state: GameState, now: number, targets: readonly Cell[], op
   const grants = grantsOf(plan.state);
   const room = Math.min(grants.allowance.arm, grants.allowance.modulator);
   let placed = 0;
-  for (const cell of emptyOwnedCells(plan.state)) {
+  // Cells beside the more useful targets take their Arms first (issue
+  // #84), so a newly owned cell beside a puzzle isn't left armless when
+  // the allowance runs out on cells facing the Obsidians.
+  const rank = (cell: Cell) => {
+    const ranks = armTargets(targets).map((t, i) => (distance(t, cell) === 1 ? i : Infinity));
+    return Math.min(Infinity, ...ranks);
+  };
+  const cells = emptyOwnedCells(plan.state).map((cell, i) => ({ cell, i, rank: rank(cell) }));
+  cells.sort((a, b) => a.rank - b.rank || a.i - b.i);
+  for (const { cell } of cells) {
     if (placed >= room) break;
     const arm = (prefer && armOn(cell, prefer, targets)) || heaviestArmFor(plan.state, cell, targets);
     if (!arm) continue;

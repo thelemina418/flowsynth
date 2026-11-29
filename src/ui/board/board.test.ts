@@ -101,6 +101,18 @@ describe("the board on a fresh start", () => {
     expect(others).not.toContain(glyph.getAttribute("d"));
   });
 
+  it("engraves No cables on its ring-3 Gneiss once Demo lights ring 3, apart from the other marks (issue #84)", () => {
+    const shell = mountFresh();
+    const s = createInitialState();
+    s.game.board.arc = "demo";
+    act(() => void (shell.state.value = s));
+    const glyph = host.querySelector('[data-modifier="noCables"]')!;
+    expect(glyph.closest("[data-cell]")!.getAttribute("data-cell")).toBe("2,-3");
+    expect(glyph.getAttribute("class")).toBe("modifier-glyph");
+    const others = ["pressureDouble", "armOnly", "regenX4", "noDamageBeside"].map((m) => host.querySelector(`[data-modifier="${m}"]`)!.getAttribute("d"));
+    expect(others).not.toContain(glyph.getAttribute("d"));
+  });
+
   it("leaves open and dark cells without detail", () => {
     mountFresh();
     for (const cell of [...cells("dark"), ...cells("open")]) expect(cell.textContent).toBe("");

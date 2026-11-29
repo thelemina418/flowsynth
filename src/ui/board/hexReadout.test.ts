@@ -151,6 +151,12 @@ describe("the Hex detail readout", () => {
     expect(texts(s, { q: -3, r: 1 })).not.toContainEqual(expect.stringMatching(/^Taking/));
   });
 
+  it("names No cables on its Gneiss, under its plain regen (issue #84)", () => {
+    const s = laid([]);
+    s.game.board.arc = "demo";
+    expect(texts(s, { q: 2, r: -3 })).toEqual(["Gneiss · Wall · ring 3", "3e7 / 3e7 HP · regen 500.0/s", "No cables", "Pressure 15%"]);
+  });
+
   it("names the class a marked wall opens", () => {
     expect(texts(laid([]), { q: 0, r: -2 })).toEqual(["Flint · Wall · ring 2 · opens Roadie", `60${T}000 / 60${T}000 HP · regen 10.0/s`, "Only Arm damage", "Pressure 10%"]);
     expect(texts(laid([]), { q: -2, r: 1 })).toEqual(["Schist · Wall · ring 2 · opens Mixer", "3e6 / 3e6 HP · regen 15.0/s", "Pressure 12%"]);
