@@ -4,7 +4,7 @@ import { className } from "../../engine/habits";
 import { modifierName, wallOf } from "../../engine/map";
 import { categoryName, categoryOf, moduleName, takesCharge } from "../../engine/modules";
 import { cableFrom, moduleAt } from "../../engine/placement";
-import { eq, fmtHp, fmtPercent, fmtRate, gt, mul } from "../../engine/num";
+import { D, eq, fmtHp, fmtPercent, fmtRate, gt, mul } from "../../engine/num";
 import { cableName, legCharges, legCount, legDamage, legShare } from "../../engine/cables";
 import { wallRateAt } from "../../engine/rates";
 import type { ArmRate, Board, BoardRates, EffectRate, ModulatorRate, ModuleType, OscillatorRate, OscillatorType, ReachHolds } from "../../engine/types";
@@ -93,9 +93,10 @@ function modulatorLines(board: Board, m: ModulatorRate): DetailLine[] {
     return [name, { text: `${fmtRate(m.output)} charge/s · ${cableName(cable.type)} → ${legs} · ${fmtRate(mul(m.output, legShare(cable.type)))} each`, effect: true }];
   }
   if (cable && !legCharges(cable.type)) {
-    // An Inverter (issue #72) names its wall and the damage it deals there.
-    const { cell, holds } = m.deliveries[0]!;
-    const dealt = mul(mul(m.output, legShare(cable.type)), legDamage(cable.type));
+    // An Inverter (issue #72) names its wall and the damage it deals
+    // there: none into a wall that takes nothing from beside (issue #83).
+    const { cell, holds, dealsNothing } = m.deliveries[0]!;
+    const dealt = dealsNothing ? D(0) : mul(mul(m.output, legShare(cable.type)), legDamage(cable.type));
     return [name, { text: `${fmtRate(m.output)} charge/s · ${cableName(cable.type)} → ${targetName(cell, holds)} · ${fmtRate(dealt)}/s`, effect: true }];
   }
   if (cable) {

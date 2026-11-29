@@ -182,7 +182,16 @@ describe("Encyclopedia reveals", () => {
       "Shale first, outward to Corundum",
       "Some walls carry a rule · Pressure ×2 · Only Arm damage",
       line,
+      "No damage from beside it · Arms and cables from beside it deal it nothing",
     ]);
+  });
+
+  it("Walls gains its No damage from beside it line once Demo lights ring 3 (issue #83)", () => {
+    const line = "No damage from beside it · Arms and cables from beside it deal it nothing";
+    const s = fresh();
+    expect(entriesOf(s).find((e) => e.id === "walls")!.lines).not.toContain(line);
+    s.game.board.arc = "demo";
+    expect(entriesOf(s).find((e) => e.id === "walls")!.lines.at(-1)).toBe(line);
   });
 
   it("Cables gains its Mult line when the Mult arrives at Producer Lv 6 (issue #71)", () => {

@@ -843,3 +843,16 @@ DRY 51.7h–55.7h: 4.0h with no new milestone
 
 - `First Regen ×4 wall conquered` at 50.8 h. The Maul is first placed at 35.8 h (0.3 h after it arrives, against the Regen ×4 wall), and the Delay with it, both before the Obsidian, which now falls at 55.7 h, inside its 55–60 h target (49.1 h before).
 - The fight is long: era 9 runs 14.2 h (38.3–52.5 h) on the one wall, which opens a 15.0 h stretch between the Maul and the conquest. The 26.7–40.8 h hole moves to 26.7–35.8 h. The later modifier tickets and the Obsidian retune are where the remaining stretches are to close.
+
+### No damage from beside it (#83)
+
+- **The cell.** The ring-3 Gneiss at (−3,1). It borders the Mixer's Schist (−2,1), which Demo owns from 11 h, and not (−2,−1). The Shale (−1,1) is two cells off, so an Inverter there, or a Delay there facing NW copying a modulator on (0,1), reaches it. (−3,2) beside it stays plain, so `No cables` (#84) can't sit next to it and refuse its Inverter. Recorded in `mechanics-sketch.md`. The map has 11 modified walls.
+- **The rule as data.** A modifier may carry `besideDeals: false` (`map.ts`). The rates read `besideDeals(wall)`: an Arm's strike on it deals 0 (so a Maul halves nothing), and so does a cable leg whose jack borders it; a leg from farther off and a Delay's copy land in full. A refused leg is marked on its delivery (`dealsNothing`), so the Inverter's Hex detail reads `0.0/s`.
+- **The runner.** The wall joins `DEMO_PUZZLES`; the fight's Arm step doesn't aim an Arm at a wall an Arm can't damage.
+
+#### `npm run pace` after #83
+
+Unchanged from #82: the judged window and every milestone read the same, and `First No damage from beside it wall conquered` and `Inverter first placed` are `not reached`.
+
+- **Why not.** The wall is a target from the first Gneiss (20.2 h) on, but the fight takes whichever target falls soonest, and it never is. Until the Maul, no layout nets an Inverter's 5 × output past its 500/s; from 35.8 h the Maul on the `Regen ×4` wall (25 × against 1 000/s, 2.5 × the damage per charge against the regen) falls sooner, and after 50.8 h the Obsidian does.
+- **Fought alone** (a probe with the other puzzle and the Obsidians held back, not shipped): the Inverter and the Delay go down together at 48.3 h and the wall falls at 68.7 h, a 20.4 h fight, and the Obsidian slips to 69.2 h. So the answer works, but it's slower than both other targets in this economy. Putting it ahead of them would cost the Obsidian its 55–60 h. Closing that is for the Obsidian retune and the remaining modifier tickets, which change what else the fight weighs; no wall cost was flattened here.

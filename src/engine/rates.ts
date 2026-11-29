@@ -1,9 +1,9 @@
 import { cellKind } from "./board";
-import { addCell, cellKey, DIRECTIONS, neighbours, sameCell, type Cell } from "./hex";
+import { addCell, cellKey, DIRECTIONS, distance, neighbours, sameCell, type Cell } from "./hex";
 import { add, D, div, gt, ln, min, mul, pow, sub, type Num } from "./num";
 import { armRole, baseRate, breatherBaseRate, effectOf, hasFacing, isArm, isEffect, isModulator, isOscillator, outputOf, patternOf, reachOf, strikeOf, takesCharge } from "./modules";
 import { channelMultiplier, driveMultiplier, emptyConsole, faderMultiplier } from "./console";
-import { pressureOf, regenOf, wallOf } from "./map";
+import { besideDeals, pressureOf, regenOf, wallOf } from "./map";
 import { legCharges, legDamage, legShare, legsOf } from "./cables";
 import { cableFrom, moduleAt } from "./placement";
 import { instancesOf } from "./resonance";
@@ -127,9 +127,13 @@ function deal(damage: WallDamage, cell: Cell, amount: Num): void {
 
 // Whether a delivery that isn't an Arm's (a cable leg, a Delay's copy)
 // damages what it lands on: a wall, unless it is `Only Arm damage`
-// (issue #48).
-function takesDelivered(holds: ReachHolds, cell: Cell): boolean {
-  return holds === "wall" && wallOf(cell).modifier !== "armOnly";
+// (issue #48), or a leg whose jack (`from`) borders a wall nothing beside
+// damages (`No damage from beside it`, issue #83). A copy has no jack:
+// it lands in full.
+function takesDelivered(holds: ReachHolds, cell: Cell, from: Cell | null): boolean {
+  if (holds !== "wall") return false;
+  const wall = wallOf(cell);
+  return wall.modifier !== "armOnly" && (from === null || distance(from, cell) > 1 || besideDeals(wall));
 }
 
 // A board with no module placed.
@@ -239,7 +243,7 @@ function echoCopies(
     if (!behind) return effect;
     const copy = mul(behind.output, faderMultiplier(console, effect.module));
     const key = cellKey(effect.landing);
-    if (takesDelivered(effect.holds, effect.landing)) deal(damage, effect.landing, copy);
+    if (takesDelivered(effect.holds, effect.landing, null)) deal(damage, effect.landing, copy);
     if (takesCharge(effect.holds)) received.set(key, add(received.get(key) ?? 0, copy));
     return { ...effect, from: behind.module, copy };
   });
@@ -272,13 +276,18 @@ export function computeBoardRates(board: Board, producerSeconds: number, console
     const cable = cableFrom(board, placement.cell);
     const cells = cable ? legsOf(cable).map((cell) => ({ q: cell.q, r: cell.r })) : reachCells(placement);
     const each = cable ? mul(output, legShare(cable.type)) : output;
-    const deliveries: ChargeDelivery[] = cells.map((cell) => ({ cell, holds: holdsAt(board, cell) }));
+    const deliveries: ChargeDelivery[] = cells.map((cell) => {
+      const holds = holdsAt(board, cell);
+      // A leg into a wall that takes nothing from it (issue #83) says so.
+      return cable && holds === "wall" && !takesDelivered(holds, cell, placement.cell) ? { cell, holds, dealsNothing: true } : { cell, holds };
+    });
     for (const delivery of deliveries) {
       // A cable leg into a wall deals its share as damage, at 1:1 (an
       // Inverter's at ×5, issue #72), except into an `Only Arm damage`
-      // wall (the route rule refuses one, issue #48); reach onto a wall
+      // wall (the route rule refuses one, issue #48) or, from beside it,
+      // a `No damage from beside it` wall (issue #83); reach onto a wall
       // does nothing.
-      if (cable && takesDelivered(delivery.holds, delivery.cell)) deal(damage, delivery.cell, mul(each, legDamage(cable.type)));
+      if (cable && takesDelivered(delivery.holds, delivery.cell, placement.cell)) deal(damage, delivery.cell, mul(each, legDamage(cable.type)));
       if (!takesCharge(delivery.holds) || (cable && !legCharges(cable.type))) continue;
       const key = cellKey(delivery.cell);
       received.set(key, add(received.get(key) ?? 0, each));
@@ -334,8 +343,12 @@ export function computeBoardRates(board: Board, producerSeconds: number, console
     // and the Arms bus (issue #60), times a field's lift (issue #68), to
     // each wall it strikes.
     const each = mul(mul(mul(strike.perCharge, chargeReceived), faderMultiplier(console, module)), liftOn(cell));
-    const struck = walls.filter((n) => cellKind(board, n) === "wall").map((n) => ({ cell: { q: n.q, r: n.r }, damage: each }));
-    for (const hit of gt(each, 0) ? struck : []) {
+    // An Arm is always beside what it strikes, so a wall nothing beside
+    // damages takes nothing from it (issue #83), and a Maul halves it nothing.
+    const struck = walls
+      .filter((n) => cellKind(board, n) === "wall")
+      .map((n) => ({ cell: { q: n.q, r: n.r }, damage: besideDeals(wallOf(n)) ? each : D(0) }));
+    for (const hit of struck.filter((h) => gt(h.damage, 0))) {
       deal(damage, hit.cell, hit.damage);
       if (strike.halvesRegen) halved.add(cellKey(hit.cell));
     }
