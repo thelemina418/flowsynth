@@ -7,7 +7,7 @@ import type { ActionResult } from "./actions";
 import type { GameState, WallTally } from "./types";
 
 // A breather doubles the damage walls take; regen stays as it is.
-const BREATHER_DAMAGE = 2;
+export const BREATHER_DAMAGE = 2;
 
 // The breather (spec chunk 04, issue #41; ADR-0095). A session banks one
 // (actions.endSession); the player takes it from upgrade mode, and the

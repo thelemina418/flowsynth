@@ -209,12 +209,23 @@ describe("Encyclopedia reveals", () => {
     ]);
   });
 
+  it("Walls gains its Only Pulse damage and Only in breathers lines once Record lights ring 4 (issue #99)", () => {
+    const lines = ["Only Pulse damage · only a Pulse's strike damages it", "Only in breathers · it takes damage only in a breather, and regenerates always"];
+    const s = fresh();
+    s.game.board.arc = "demo";
+    for (const line of lines) expect(entriesOf(s).find((e) => e.id === "walls")!.lines).not.toContain(line);
+    s.game.board.arc = "record";
+    expect(entriesOf(s).find((e) => e.id === "walls")!.lines.slice(-2)).toEqual(lines);
+  });
+
   it("Walls gains its Twinned line once Demo lights ring 3 (issue #85)", () => {
     const line = "Twinned · two touching walls share one HP pool and fall together";
     const s = fresh();
     expect(entriesOf(s).find((e) => e.id === "walls")!.lines).not.toContain(line);
     s.game.board.arc = "demo";
     expect(entriesOf(s).find((e) => e.id === "walls")!.lines.at(-1)).toBe(line);
+    s.game.board.arc = "record";
+    expect(entriesOf(s).find((e) => e.id === "walls")!.lines).toContain(line);
   });
 
   it("Walls gains its No cables line once Demo lights ring 3 (issue #84)", () => {
