@@ -794,3 +794,30 @@ The runaway above, capped. A player could reach that layout, so the rule is the 
 - **With the swaps (the default):** Obsidian at 49.3 h. The Formant goes down at 24.2 h (30 h on the board) and the Noise at 40.8 h (207.5 h); the Delay, Striker, Pulse, Maul and Inverter are never placed. Final board 2.72e7 ν/s, era ν 9.18e12. Demo eras 4–9 run 2.5 h, 10–12 run 1.7 h, 13 and 14 run 4.2 h and 5.8 h, 15 runs 1.7 h; era 16 runs from 57.5 h to the end.
 - **Without:** Obsidian at 48.9 h (52.6 h at the review head). The Formant is never placed and the Noise is on the board 5 h. Final board 6.26e7 ν/s, era ν 1.72e13. Demo eras 4–8 run 3.3 h, 9–16 2.5 h (10 runs 4.2 h), 17 and 18 run 7.5 h and 5.8 h, 19 and 20 1.7 h; era 21 runs from 80.8 h to the end.
 - The Obsidian now falls earlier than the 55–60 h target in both, by 6–7 h. The Demo eras still miss 4–8 h, for the reason above (the prestige rule, not the walls). The swaps are the default because they put the cross-category types on the board, as the spec asks; they cost no runaway now.
+
+## Chunk 07 addendum: modified walls
+
+Issues #80–#86 (parent #79), on `integration/spec-07-addendum`. Demo's walls here are tuned under chunk 06's current prestige rule; Demo eras (4–8 h) are not this addendum's target.
+
+### The milestone rule (#80)
+
+- **What closes a stretch.** `MilestoneProbe` gains `closesStretch` (true when absent). Arrivals (`arrives:<type>`), class Lv 5, the first prestige, `Demo begins`, the second and third era ends, and the marked Flint and Schist (each is already a modifier conquest or a class opening) print against their targets as before but close no stretch. Class openings, each wall kind's first conquest and the gates still count.
+- **New probes.** `placed:<type>` for every module type and cable type, read off the board (`Maul first placed`; target `after <its arrival>`, plus `, before the Obsidian` for the Demo kit; the opening kit reads `at the start (0h)`). `modified:<rule>` for every modifier in `map.ts`'s `MODIFIERS` (`First Pressure ×2 wall conquered`, `First Only Arm damage wall conquered`). Each modifier's target sits in `MODIFIER_TARGETS`, a `Record<Modifier, string>`, so a new modifier won't typecheck until it has one.
+- **The judged window.** A probe may open or close it (`window: "opens" | "closes"`): the first prestige to the first Obsidian, or to the end of the run while the Obsidian stands. `PaceReport.window` holds its stretches, and the report prints `Judged window: … at …h to … at …h` and its DRY lines, then `Whole run:` with the whole run's stretches.
+
+#### Baseline (`npm run pace`, 250 h, swaps on)
+
+```
+Judged window: First prestige (Sketch gate) at 10.0h to Obsidian conquered (Demo gate) at 49.3h
+DRY 10.8h–20.2h: 9.3h with no new milestone
+DRY 20.2h–24.2h: 4.0h with no new milestone
+DRY 24.2h–26.7h: 2.5h with no new milestone
+DRY 26.7h–40.8h: 14.2h with no new milestone
+DRY 40.8h–45.0h: 4.2h with no new milestone
+DRY 45.0h–49.3h: 4.3h with no new milestone
+```
+
+- Six stretches over 2 h in the window, 38.6 h of its 39.3 h. Under the old rule there were seven, the longest 7.5 h. Counting arrivals and Lv 5 had been hiding the 26.7–40.8 h hole: nothing new is placed or conquered between the Filter (26.7 h) and the Noise and Guard Plate (40.8 h).
+- What closes a stretch inside the window: Saw placed (10.8 h), first Gneiss (20.2 h), Formant (24.2 h), Filter (26.7 h), Noise and Guard Plate (40.8 h), Mult (45.0 h). The Obsidian at 49.3 h closes it.
+- Never placed: Square, Release, Pulsewell, Striker, Pulse, Maul, Delay, Inverter. `First Pressure ×2 wall conquered` is never reached, since the run never takes the ring-1 Basalt at (−1,0) or a modified Gneiss. The Obsidian still falls 6 h before the 55–60 h target.
+- Outside the window, Sketch has 2.5–6.3 h and 6.7–10.8 h, and after the Obsidian it's dry to 250 h (Record is chunk 08's).

@@ -6,10 +6,10 @@ import { cellKind, isOpen, wallHp } from "./board";
 import { addCell, cellKey, DIRECTIONS, distance, FACING_NAMES, lifetimeCells, neighbours, sameCell, type Cell } from "./hex";
 import { demoBegun, prestigeAvailable, prestigeGainOf } from "./era";
 import { goalOf, PRESTIGE_GOAL } from "./goal";
-import { BASALT_CELLS, FLINT_CELL, SCHIST_CELL, SHALE_CELL, wallAt, wallOf, type WallKind } from "./map";
+import { BASALT_CELLS, FLINT_CELL, MODIFIERS, modifierName, SCHIST_CELL, SHALE_CELL, wallAt, wallOf, type Modifier, type WallKind } from "./map";
 import { cableFrom, moduleAt, placedCount } from "./placement";
 import { arrivalOf, classLevel, grantsOf, type Grants } from "./levels";
-import { armRole, categoryOf, hasFacing, isArm, isEffect, isModulator, isOscillator, moduleName, patternOf, strikeOf, takesCharge, type PartnerRule, type Pattern } from "./modules";
+import { armRole, categoryOf, MODULE_TYPES, hasFacing, isArm, isEffect, isModulator, isOscillator, moduleName, patternOf, strikeOf, takesCharge, type PartnerRule, type Pattern } from "./modules";
 import { patternCells } from "./resonance";
 import { affordable, autoBuyShown, cheapestAffordableFader, costOf, masterFaders, type FaderId } from "./console";
 import { add, D, fmt, fmtRate, gt, lt, type Num } from "./num";
@@ -31,6 +31,14 @@ export interface MilestoneProbe {
   // Whether the state shows this milestone. Absent while the engine has no
   // such fact yet: the chunk that adds it fills the probe in here.
   reached?: (state: GameState) => boolean;
+  // Whether reaching it closes a dry stretch (spec 07 addendum, issue #80):
+  // something new the player does. False for what only arrives or is only
+  // passed, like an arrival, a class's Lv 5 or an era's end, which still
+  // print against their targets. True when absent.
+  closesStretch?: boolean;
+  // The probe that opens or closes the window the dry-stretch check judges
+  // (issue #80): the first prestige to the first Obsidian.
+  window?: "opens" | "closes";
 }
 
 const classOpen = (habitClass: HabitClass) => (s: GameState) => s.game.openClasses.includes(habitClass);
@@ -66,7 +74,7 @@ const kindConquered = (kind: WallKind) => (s: GameState) => s.game.board.open.so
 const cellConquered = (cell: Cell) => (s: GameState) => isOpen(s.game.board, cell);
 
 // The Demo kit's arrivals (spec chunk 07, issue #77), each at the class
-// level whose grant brings it, so the dry-stretch report counts them.
+// level whose grant brings it. They print, but close no stretch (#80).
 const ARRIVING: readonly (ModuleType | CableType)[] = ["reverb", "delay", "striker", "filter", "pulse", "mult", "maul", "inverter", "formant", "noise"];
 
 // Each one's target, read off the ladders (levels.ts): `Mixer opens (Lv 0)`,
@@ -84,6 +92,45 @@ const arrived = (type: ModuleType | CableType) => (s: GameState) => {
   return (grants.arrived as string[]).includes(type) || (grants.arrivedCables as string[]).includes(type);
 };
 
+// A type's or cable type's first placement (spec 07 addendum, issue #80):
+// on the board, not only arrived. Every type and cable type the engine
+// declares, in declaration order.
+const CABLE_TYPES: readonly CableType[] = ["patch", "mult", "inverter"];
+const placedOn = (type: ModuleType | CableType) => (s: GameState) =>
+  s.game.board.placements.some((p) => p.module === type) || s.game.board.cables.some((c) => c.type === type);
+
+// Its target: after its arrival, and for the Demo kit before the Obsidian,
+// where the modified walls make each the answer.
+function placedTarget(type: ModuleType | CableType): string {
+  // On no ladder: the opening kit (levels.ts, `opening`).
+  if (!arrivalOf(type)) return "at the start (0h)";
+  const after = `after ${arrivalTarget(type)}`;
+  return ARRIVING.includes(type) ? `${after}, before the Obsidian` : after;
+}
+
+const PLACED = [...MODULE_TYPES, ...CABLE_TYPES].map((type) => ({
+  id: `placed:${type}`,
+  label: `${isCableType(type) ? cableName(type) : moduleName(type as ModuleType)} first placed`,
+  target: placedTarget(type),
+  reached: placedOn(type),
+}));
+
+// The first conquest of a wall carrying each modifier: an owned cell whose
+// authored wall carries it. Each modifier's target names where it first
+// sits on the map.
+const MODIFIER_TARGETS: Record<Modifier, string> = {
+  pressureDouble: "the ring-1 Basalt (Sketch, 0–15h)",
+  armOnly: "the marked Flint, after Roadie opens (Sketch, 0–15h)",
+};
+const modifiedConquered = (modifier: Modifier) => (s: GameState) => s.game.board.open.some((cell) => wallAt(cell)?.modifier === modifier);
+
+const MODIFIED = MODIFIERS.map((m) => ({
+  id: `modified:${m}`,
+  label: `First ${modifierName(m)} wall conquered`,
+  target: MODIFIER_TARGETS[m],
+  reached: modifiedConquered(m),
+}));
+
 // The era's end: the prestige count (spec chunk 06, issue #64).
 const prestigedAtLeast = (count: number) => (s: GameState) => s.game.prestiges >= count;
 
@@ -95,16 +142,19 @@ export const PROGRESSION_MILESTONES: MilestoneProbe[] = [
     target: w.target,
     reached: kindConquered(w.kind.toLowerCase() as WallKind),
   })),
-  { id: "wall:marked-flint", label: "Marked Flint conquered", target: "after Roadie opens (Sketch, 0–15h)", reached: cellConquered(FLINT_CELL) },
-  { id: "wall:marked-schist", label: "Marked Schist conquered", target: "about 8–12h (spec 05)", reached: cellConquered(SCHIST_CELL) },
-  ...CLASSES.map((c) => ({ id: `class-level-5:${c}`, label: `${title(c)} level 5`, target: "8h on the class", reached: classAtLevel(c, 5) })),
-  ...ARRIVALS.map((a) => ({ id: `arrives:${a.type}`, label: `${a.name} arrives`, target: a.target, reached: arrived(a.type) })),
-  { id: "first-prestige", label: "First prestige (Sketch gate)", target: "8–10h, Demo by 15h", reached: prestigedAtLeast(1) },
-  // Demo begins at the first prestige (spec chunk 07, issue #67).
-  { id: "arc:demo", label: "Demo begins", target: "the first prestige, by 15h", reached: demoBegun },
-  { id: "second-era-ends", label: "Second era ends", target: "4–8h after the first (spec 06)", reached: prestigedAtLeast(2) },
-  { id: "third-era-ends", label: "Third era ends", target: "4–8h after the second (spec 06)", reached: prestigedAtLeast(3) },
-  { id: "gate:obsidian", label: "Obsidian conquered (Demo gate)", target: "55–60h", reached: kindConquered("obsidian") },
+  { id: "wall:marked-flint", label: "Marked Flint conquered", target: "after Roadie opens (Sketch, 0–15h)", reached: cellConquered(FLINT_CELL), closesStretch: false },
+  { id: "wall:marked-schist", label: "Marked Schist conquered", target: "about 8–12h (spec 05)", reached: cellConquered(SCHIST_CELL), closesStretch: false },
+  ...CLASSES.map((c) => ({ id: `class-level-5:${c}`, label: `${title(c)} level 5`, target: "8h on the class", reached: classAtLevel(c, 5), closesStretch: false })),
+  ...ARRIVALS.map((a) => ({ id: `arrives:${a.type}`, label: `${a.name} arrives`, target: a.target, reached: arrived(a.type), closesStretch: false })),
+  ...PLACED,
+  ...MODIFIED,
+  { id: "first-prestige", label: "First prestige (Sketch gate)", target: "8–10h, Demo by 15h", reached: prestigedAtLeast(1), closesStretch: false, window: "opens" },
+  // Demo begins at the first prestige (spec chunk 07, issue #67). The first
+  // prestige and Demo's start open the judged window; they close no stretch.
+  { id: "arc:demo", label: "Demo begins", target: "the first prestige, by 15h", reached: demoBegun, closesStretch: false },
+  { id: "second-era-ends", label: "Second era ends", target: "4–8h after the first (spec 06)", reached: prestigedAtLeast(2), closesStretch: false },
+  { id: "third-era-ends", label: "Third era ends", target: "4–8h after the second (spec 06)", reached: prestigedAtLeast(3), closesStretch: false },
+  { id: "gate:obsidian", label: "Obsidian conquered (Demo gate)", target: "55–60h", reached: kindConquered("obsidian"), window: "closes" },
   { id: "gate:corundum", label: "Corundum conquered (Record gate)", target: "140h" },
   { id: "gate:master", label: "Master finished (Encore opens)", target: "250h" },
 ];
@@ -851,6 +901,16 @@ export interface DryStretch {
   toHours: number;
 }
 
+// The window the dry-stretch check judges, and the stretches inside it.
+// It runs to the end of the run while its closing probe is unreached.
+export interface JudgedWindow {
+  fromLabel: string;
+  toLabel: string;
+  fromHours: number;
+  toHours: number;
+  dryStretches: DryStretch[];
+}
+
 export interface PaceReport {
   creditedHours: number;
   sessions: number;
@@ -873,6 +933,8 @@ export interface PaceReport {
   // Every stretch longer than DRY_STRETCH_HOURS with no new milestone,
   // including the one from the last milestone to the end of the run.
   dryStretches: DryStretch[];
+  // Null while the probe that opens it is unreached.
+  window: JudgedWindow | null;
   // How the run used the Demo kit (chunk 07 review): for each arriving
   // type and cable type, when it was first on the board and for how many
   // credited hours it was on it at a session's start.
@@ -955,6 +1017,7 @@ export function runPace(script: PaceScript): PaceReport {
     },
   };
   const reachedAt = new Map<string, number>();
+  const closing = new Set(probes.filter((p) => p.closesStretch !== false).map((p) => p.id));
   const observe = () => {
     const hours = creditedHoursOf(state);
     for (const probe of probes) {
@@ -1010,6 +1073,7 @@ export function runPace(script: PaceScript): PaceReport {
   }
 
   const creditedHours = creditedHoursOf(state);
+  const closingHours = [...reachedAt].filter(([id]) => closing.has(id)).map(([, h]) => h);
   return {
     creditedHours,
     sessions,
@@ -1033,13 +1097,24 @@ export function runPace(script: PaceScript): PaceReport {
     classLevels: CLASSES.filter((c) => state.game.openClasses.includes(c)).map((habitClass) => ({ habitClass, level: classLevel(state, habitClass).level })),
     breathersTaken,
     eras,
-    dryStretches: dryStretches([...reachedAt.values()], creditedHours),
+    dryStretches: dryStretches(closingHours, 0, creditedHours),
+    window: judgedWindow(probes, reachedAt, closingHours, creditedHours),
     kit: ARRIVALS.map(({ type, name }) => ({ name, firstHours: kitFirst.get(type) ?? null, hoursOnBoard: ((kitSessions.get(type) ?? 0) * sessionSeconds) / 3600 })),
   };
 }
 
-function dryStretches(reached: number[], endHours: number): DryStretch[] {
-  const points = [0, ...reached.sort((a, b) => a - b), endHours];
+function judgedWindow(probes: MilestoneProbe[], reachedAt: Map<string, number>, closingHours: number[], endHours: number): JudgedWindow | null {
+  const opens = probes.find((p) => p.window === "opens" && reachedAt.has(p.id));
+  if (!opens) return null;
+  const closes = probes.find((p) => p.window === "closes" && reachedAt.has(p.id));
+  const fromHours = reachedAt.get(opens.id)!;
+  const toHours = closes ? reachedAt.get(closes.id)! : endHours;
+  const inside = closingHours.filter((h) => h > fromHours && h < toHours);
+  return { fromLabel: opens.label, toLabel: closes ? closes.label : "the end of the run", fromHours, toHours, dryStretches: dryStretches(inside, fromHours, toHours) };
+}
+
+function dryStretches(reached: number[], startHours: number, endHours: number): DryStretch[] {
+  const points = [startHours, ...[...reached].sort((a, b) => a - b), endHours];
   const out: DryStretch[] = [];
   for (let i = 1; i < points.length; i++) {
     if (points[i]! - points[i - 1]! > DRY_STRETCH_HOURS) out.push({ fromHours: points[i - 1]!, toHours: points[i]! });
@@ -1089,11 +1164,18 @@ export function formatPaceReport(report: PaceReport): string {
     ...rows.map(line),
   ];
   if (report.milestones.some((m) => !m.tracked)) out.push("", "* the engine has no such fact yet");
-  out.push("");
-  if (report.dryStretches.length === 0) out.push(`No stretch over ${DRY_STRETCH_HOURS}h without a new milestone.`);
-  for (const d of report.dryStretches) {
-    out.push(`DRY ${hours(d.fromHours)}–${hours(d.toHours)}: ${hours(d.toHours - d.fromHours)} with no new milestone`);
+  const stretches = (list: DryStretch[]) => {
+    if (list.length === 0) out.push(`No stretch over ${DRY_STRETCH_HOURS}h without a new milestone.`);
+    for (const d of list) out.push(`DRY ${hours(d.fromHours)}–${hours(d.toHours)}: ${hours(d.toHours - d.fromHours)} with no new milestone`);
+  };
+  out.push("", "Closing a stretch: first placements, class openings, and the first conquest of each wall kind and each modifier.");
+  if (report.window) {
+    const w = report.window;
+    out.push("", `Judged window: ${w.fromLabel} at ${hours(w.fromHours)} to ${w.toLabel} at ${hours(w.toHours)}`);
+    stretches(w.dryStretches);
   }
+  out.push("", "Whole run:");
+  stretches(report.dryStretches);
   if (report.kit.length > 0) {
     out.push("", "Demo kit on the board (first placed · credited hours on the board):");
     for (const k of report.kit) out.push(`  ${k.name.padEnd(8)} ${k.firstHours === null ? "never placed" : `${hours(k.firstHours)} · ${hours(k.hoursOnBoard)}`}`);

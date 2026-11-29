@@ -46,6 +46,8 @@ const MODIFIER_NAMES: Record<Modifier, string> = {
   armOnly: "Only Arm damage",
 };
 
+export const MODIFIERS = Object.keys(MODIFIER_NAMES) as readonly Modifier[];
+
 export function modifierName(modifier: Modifier): string {
   return MODIFIER_NAMES[modifier];
 }

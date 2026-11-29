@@ -57,6 +57,89 @@ describe("dry stretches", () => {
   });
 });
 
+describe("what closes a dry stretch (spec 07 addendum, issue #80)", () => {
+  it("a probe that only prints, like an arrival, closes no stretch", () => {
+    const probes: MilestoneProbe[] = [
+      { id: "a", label: "A", target: "1h", reached: (s) => creditedHoursOf(s) >= 1 },
+      { id: "arrives", label: "Arrives", target: "2.5h", reached: (s) => creditedHoursOf(s) >= 2.5, closesStretch: false },
+      { id: "b", label: "B", target: "4h", reached: (s) => creditedHoursOf(s) >= 4 },
+    ];
+    const report = runPace({ creditedHours: 5, milestones: probes });
+    expect(report.dryStretches).toEqual([{ fromHours: expect.closeTo(1), toHours: expect.closeTo(4) }]);
+    expect(report.milestones.find((m) => m.id === "arrives")!.reachedAtHours).toBeCloseTo(2.5);
+  });
+});
+
+describe("the counting probes (spec 07 addendum, issue #80)", () => {
+  const probe = (id: string) => PROGRESSION_MILESTONES.find((p) => p.id === id);
+  const counts = (id: string) => probe(id)!.closesStretch !== false;
+
+  it("count class openings, each wall kind's first conquest and the gates; arrivals, Lv 5 and era ends only print", () => {
+    for (const id of ["class-open:roadie", "class-open:mixer", "wall:shale", "wall:gneiss", "gate:obsidian"]) expect(counts(id), id).toBe(true);
+    for (const id of ["arrives:maul", "arrives:mult", "class-level-5:roadie", "second-era-ends", "third-era-ends"]) expect(counts(id), id).toBe(false);
+  });
+
+  it("count each type's and cable type's first placement, read off the board", () => {
+    for (const id of ["placed:sine", "placed:blade", "placed:maul", "placed:delay", "placed:patch", "placed:inverter"]) {
+      expect(probe(id), id).toBeDefined();
+      expect(counts(id), id).toBe(true);
+    }
+    expect(probe("placed:maul")!.label).toBe("Maul first placed");
+    expect(probe("placed:maul")!.target).toBe("after Roadie Lv 6 (12h on the class), before the Obsidian");
+    expect(probe("placed:sine")!.target).toBe("at the start (0h)");
+    const start = createInitialState();
+    expect(probe("placed:sine")!.reached!(start)).toBe(false);
+    const placed = applyIn(start, { type: "placeModule", module: "sine", cell: { q: 0, r: 0 } });
+    expect(placed.ok).toBe(true);
+    expect(probe("placed:sine")!.reached!(placed.state)).toBe(true);
+  });
+
+  it("count the first conquest of a wall carrying each modifier", () => {
+    expect(probe("modified:pressureDouble")!.label).toBe("First Pressure ×2 wall conquered");
+    expect(probe("modified:armOnly")!.label).toBe("First Only Arm damage wall conquered");
+    expect(counts("modified:armOnly")).toBe(true);
+    const start = createInitialState();
+    expect(probe("modified:pressureDouble")!.reached!(start)).toBe(false);
+    ownCells(start, [{ q: -1, r: 0 }]);
+    expect(probe("modified:pressureDouble")!.reached!(start)).toBe(true);
+    expect(probe("modified:armOnly")!.reached!(start)).toBe(false);
+  });
+});
+
+describe("the judged window (spec 07 addendum, issue #80)", () => {
+  const probes: MilestoneProbe[] = [
+    { id: "a", label: "A", target: "0.5h", reached: (s) => creditedHoursOf(s) >= 0.5 },
+    { id: "open", label: "Opens", target: "1h", reached: (s) => creditedHoursOf(s) >= 1, closesStretch: false, window: "opens" },
+    { id: "b", label: "B", target: "3.5h", reached: (s) => creditedHoursOf(s) >= 3.5 },
+    { id: "close", label: "Closes", target: "5h", reached: (s) => creditedHoursOf(s) >= 5, window: "closes" },
+  ];
+
+  it("runs from the probe that opens it to the one that closes it, and holds the stretches inside it", () => {
+    const report = runPace({ creditedHours: 6, milestones: probes });
+    expect(report.window).toEqual({
+      fromLabel: "Opens", toLabel: "Closes",
+      fromHours: expect.closeTo(1), toHours: expect.closeTo(5),
+      dryStretches: [{ fromHours: expect.closeTo(1), toHours: expect.closeTo(3.5) }],
+    });
+    // The whole run's list still starts from the last counting probe.
+    expect(report.dryStretches[0]).toEqual({ fromHours: expect.closeTo(0.5), toHours: expect.closeTo(3.5) });
+  });
+
+  it("is labelled in the printed report", () => {
+    const text = formatPaceReport(runPace({ creditedHours: 6, milestones: probes }));
+    expect(text).toContain("Judged window: Opens at 1.0h to Closes at 5.0h\nDRY 1.0h–3.5h: 2.5h with no new milestone\n");
+  });
+
+  it("runs to the end of the run while its closing probe is unreached, and is absent before it opens", () => {
+    expect(runPace({ creditedHours: 4, milestones: probes }).window).toMatchObject({ toLabel: "the end of the run", toHours: expect.closeTo(25 / 6) });
+    expect(runPace({ creditedHours: 0.5, milestones: probes }).window).toBeNull();
+  });
+
+  it("is the first prestige to the first Obsidian", () => {
+    expect(PROGRESSION_MILESTONES.filter((p) => p.window).map((p) => [p.id, p.window])).toEqual([["first-prestige", "opens"], ["gate:obsidian", "closes"]]);
+  });
+});
+
 describe("the tending seams", () => {
   it("places the allowance once before the first session, then per session places, patches, buys faders, takes the breather and weighs prestige (ADR-0095)", () => {
     const calls: string[] = [];
