@@ -1,7 +1,7 @@
 import { isCabled, joinsOscillators, legsOf } from "./cables";
 import { addCell, DIRECTIONS, cellKey, lineDirection, mirror, neighbours, rotate, sameCell, type Cell } from "./hex";
 import { categoryOf, effectOf, isBreatherOscillator, isEffect, patternOf, type PartnerRule, type Pattern } from "./modules";
-import { moduleAt } from "./placement";
+import { moduleAt, oscillatorAt } from "./placement";
 import type { Board, ModuleType, Placement, ResonanceInstance, ResonancePartner } from "./types";
 
 // The resonance matcher (spec chunk 02, issue #26). A pattern is data
@@ -43,8 +43,8 @@ function syncPartners(board: Board, origin: Placement): Pick<AdjacencyOverride, 
   const partners = board.cables.flatMap((cable) => {
     if (!joinsOscillators(cable.type)) return [];
     const far = sameCell(cable.source, origin.cell) ? cable.target : sameCell(cable.target, origin.cell) ? cable.source : null;
-    const held = far && moduleAt(board, far);
-    if (!held || categoryOf(held.module) !== "oscillator") return [];
+    const held = far && oscillatorAt(board, far);
+    if (!held) return [];
     return [{ cell: { q: far.q, r: far.r }, module: held.module, via: { q: cable.source.q, r: cable.source.r } }];
   });
   return partners.length === 0 ? {} : { partners: () => partners };
@@ -56,8 +56,7 @@ function syncPartners(board: Board, origin: Placement): Pick<AdjacencyOverride, 
 function syncStep(board: Board, origin: Placement): Pick<AdjacencyOverride, "step"> {
   const cord = board.cables.find((cable) => joinsOscillators(cable.type) && sameCell(cable.source, origin.cell));
   if (!cord) return {};
-  const far = moduleAt(board, cord.target);
-  if (!far || categoryOf(far.module) !== "oscillator") return {};
+  if (!oscillatorAt(board, cord.target)) return {};
   const leaves = lineDirection(origin.cell, cord.target);
   const target = { q: cord.target.q, r: cord.target.r };
   const via = { q: origin.cell.q, r: origin.cell.r };

@@ -2,11 +2,11 @@ import { cellKind, wallHp } from "./board";
 import { recordArc } from "./era";
 import { addCell, cellKey, DIRECTIONS, distance, neighbours, sameCell, type Cell, type Facing } from "./hex";
 import { add, D, div, gt, ln, lt, min, mul, pow, sub, type Num } from "./num";
-import { armRole, baseRate, breatherBaseRate, isBreatherOscillator, effectOf, hasFacing, isArm, isEffect, isModulator, isOscillator, outputOf, patternOf, reachOf, strikeOf, takesCharge, type Strike } from "./modules";
+import { armRole, baseRate, breatherOnly, breatherBaseRate, isBreatherOscillator, effectOf, hasFacing, isArm, isEffect, isModulator, isOscillator, outputOf, patternOf, reachOf, strikeOf, takesCharge, type Strike } from "./modules";
 import { busMultiplier, channelMultiplier, driveMultiplier, emptyConsole, faderMultiplier } from "./console";
 import { besideDeals, deliveredDeals, flowDeals, oneSourceCounts, poolCells, strikeDeals, poolFull, pressureOf, pressureReachOf, regenOf, wallOf } from "./map";
 import { joinsOscillators, legCharges, legDamage, legShare, legsOf } from "./cables";
-import { cableFrom, moduleAt } from "./placement";
+import { cableFrom, moduleAt, oscillatorAt } from "./placement";
 import { instancesOf } from "./resonance";
 import type { ArmRate, ArmType, Board, Lift, BoardRates, ConsoleState, ChargeDelivery, EffectRate, ModulatorRate, ModulatorType, OscillatorRate, Placement, ReachHolds, WallRate } from "./types";
 
@@ -65,8 +65,7 @@ function syncEnds(board: Board): Cell[] {
   for (const cable of board.cables) {
     if (!joinsOscillators(cable.type)) continue;
     for (const end of [cable.source, cable.target]) {
-      const held = moduleAt(board, end);
-      if (held && isOscillator(held.module)) ends.set(cellKey(end), { q: end.q, r: end.r });
+      if (oscillatorAt(board, end)) ends.set(cellKey(end), { q: end.q, r: end.r });
     }
   }
   return [...ends.values()];
@@ -88,23 +87,34 @@ function wallPressure(cell: Cell): number {
   return pressureOf(wallOf(cell));
 }
 
+// Pressure's reach geometry (issue #100), in direction order: each
+// bordering cell of `cell`, and the cell two off along the straight line
+// through it.
+function pressureLines(cell: Cell): { near: Cell; far: Cell }[] {
+  return DIRECTIONS.map((d) => {
+    const near = addCell(cell, d);
+    return { near, far: addCell(near, d) };
+  });
+}
+
+// Whether the wall on `cell` presses two cells off.
+const reachesTwo = (cell: Cell) => pressureReachOf(wallOf(cell)) >= 2;
+
 // The cells a wall on `cell` presses on: its bordering cells and, for a
-// wall whose pressure reaches 2 (issue #100), the cells two off along each
-// straight line through a bordering cell.
+// wall whose pressure reaches 2, the cells two off along each straight
+// line through a bordering cell.
 function pressedCells(cell: Cell): Cell[] {
-  const near = neighbours(cell);
-  if (pressureReachOf(wallOf(cell)) < 2) return near;
-  return [...near, ...DIRECTIONS.map((d) => addCell(addCell(cell, d), d))];
+  const lines = pressureLines(cell);
+  const near = lines.map((l) => l.near);
+  return reachesTwo(cell) ? [...near, ...lines.map((l) => l.far)] : near;
 }
 
 // The walls inside the arc that press on `cell`: every bordering wall, and
 // every wall two off in a straight line whose pressure reaches that far.
 function pressingWalls(board: Board, cell: Cell): Cell[] {
-  return DIRECTIONS.flatMap((d) => {
-    const near = addCell(cell, d);
-    const far = addCell(near, d);
+  return pressureLines(cell).flatMap(({ near, far }) => {
     const walls = cellKind(board, near) === "wall" ? [near] : [];
-    return cellKind(board, far) === "wall" && pressureReachOf(wallOf(far)) >= 2 ? [...walls, far] : walls;
+    return cellKind(board, far) === "wall" && reachesTwo(far) ? [...walls, far] : walls;
   });
 }
 
@@ -118,16 +128,25 @@ function pressingWalls(board: Board, cell: Cell): Cell[] {
 // #102), and the stop beats a halving.
 export type RegenMode = "full" | "half" | "none";
 
+// The cascade: a stop beats a halving beats nothing.
+const REGEN_STRENGTH: readonly RegenMode[] = ["none", "half", "full"];
+
+function strongestRegen(modes: readonly RegenMode[]): RegenMode {
+  return REGEN_STRENGTH.find((mode) => modes.includes(mode)) ?? "full";
+}
+
+// A wall's regen under `mode`.
+function regenUnder(mode: RegenMode, regen: Num): Num {
+  return mode === "none" ? D(0) : mode === "half" ? div(regen, 2) : regen;
+}
+
 function wallRateOf(cell: Cell, damageAt: (cell: Cell) => Num, oscillators: readonly OscillatorRate[], filteredWalls: ReadonlySet<string>, regenModeAt: (cell: Cell) => RegenMode): WallRate {
   const around = pressedCells(cell);
   const filtered = filteredWalls.has(cellKey(cell));
   const pressed = filtered ? 0 : oscillators.filter((o) => gt(o.pressure, 0) && around.some((n) => sameCell(n, o.cell))).length;
   // Its modifier's factor applies first (`Regen ×4`, issue #82), then a
   // Maul's halving or a Ram's stop.
-  const regenAt = (c: Cell) => {
-    const mode = regenModeAt(c);
-    return mode === "none" ? D(0) : mode === "half" ? div(regenOf(wallOf(c)), 2) : regenOf(wallOf(c));
-  };
+  const regenAt = (c: Cell) => regenUnder(regenModeAt(c), regenOf(wallOf(c)));
   const damage = damageAt(cell);
   const pool = poolCells(cell);
   if (pool.length === 1) {
@@ -218,7 +237,7 @@ function countedSources(cell: Cell, sources: readonly DamageSource[]): readonly 
 function takesDelivered(holds: ReachHolds, cell: Cell, from: Cell | null): boolean {
   if (holds !== "wall") return false;
   const wall = wallOf(cell);
-  return wall.modifier !== "armOnly" && deliveredDeals(wall) && (from === null || distance(from, cell) > 1 || besideDeals(wall));
+  return deliveredDeals(wall) && (from === null || distance(from, cell) > 1 || besideDeals(wall));
 }
 
 // Whether a striking Arm's strike damages the wall on `cell`. An Arm is
@@ -252,7 +271,7 @@ export function struckWalls(board: Board, strike: Strike, from: Cell, aimed: rea
 // strike. On a `One source counts` wall only the counted source's rule
 // holds (issue #100).
 function regenModeOf(sources: readonly DamageSource[]): RegenMode {
-  return sources.some((s) => s.regen === "none") ? "none" : sources.some((s) => s.regen === "half") ? "half" : "full";
+  return strongestRegen(sources.map((s) => s.regen));
 }
 
 // Where a faced striking Arm on `cell` aims (issue #101): its faced cell,
@@ -261,18 +280,20 @@ function regenModeOf(sources: readonly DamageSource[]): RegenMode {
 // at recompute time), ties going clockwise from its facing; with none, its
 // faced cell still. "Can damage" is `armDeals`, the strike's own rule, so
 // every modifier that refuses an Arm's strike refuses the retarget too.
-export function aimOf(board: Board, module: ArmType, cell: Cell, facing: Facing): { aimed: Cell; retargeted: boolean } {
+export function aimOf(board: Board, module: ArmType, cell: Cell, facing: Facing): { aimed: Cell; direction: Facing; retargeted: boolean } {
   const faced = addCell(cell, DIRECTIONS[facing]!);
   const damages = (n: Cell) => cellKind(board, n) === "wall" && armDeals(module, n);
-  if (!recordArc(board) || damages(faced)) return { aimed: faced, retargeted: false };
-  let pick: { cell: Cell; hp: Num } | null = null;
+  const unturned = { aimed: faced, direction: facing, retargeted: false };
+  if (!recordArc(board) || damages(faced)) return unturned;
+  let pick: { cell: Cell; direction: Facing; hp: Num } | null = null;
   for (let k = 0; k < DIRECTIONS.length; k++) {
-    const n = addCell(cell, DIRECTIONS[(facing + k) % DIRECTIONS.length]!);
+    const direction = ((facing + k) % DIRECTIONS.length) as Facing;
+    const n = addCell(cell, DIRECTIONS[direction]!);
     if (!damages(n)) continue;
     const hp = wallHp(board, n);
-    if (pick === null || lt(hp, pick.hp)) pick = { cell: n, hp };
+    if (pick === null || lt(hp, pick.hp)) pick = { cell: n, direction, hp };
   }
-  return pick === null ? { aimed: faced, retargeted: false } : { aimed: pick.cell, retargeted: true };
+  return pick === null ? unturned : { aimed: pick.cell, direction: pick.direction, retargeted: true };
 }
 
 // A board with no module placed.
@@ -546,11 +567,11 @@ export function computeBoardRates(board: Board, producerSeconds: number, console
     // Each struck wall takes it if an Arm deals it anything (`armDeals`);
     // where it takes nothing, a Maul halves it nothing.
     const struck = struckWalls(board, strike, cell, walls).map((n) => ({ cell: { q: n.q, r: n.r }, damage: armDeals(module, n) ? each : D(0) }));
-    const regen: RegenMode = strike.stopsRegen ? "none" : strike.halvesRegen ? "half" : "full";
+    const regen: RegenMode = strike.regen ?? "full";
     for (const hit of struck.filter((h) => gt(h.damage, 0))) deal(damage, hit.cell, hit.damage, order, regen);
     const total = struck.reduce<Num>((sum, hit) => add(sum, hit.damage), D(0));
     // `halves` and `stops` are read once every source is in.
-    arms.push({ cell, role: "strike", module, facing, chargeReceived, struck, damage: total, halves: false, stops: false, retargeted: aim?.retargeted ?? false });
+    arms.push({ cell, role: "strike", module, facing, chargeReceived, struck, damage: total, halves: false, stops: false, aimed: aim?.direction ?? null, retargeted: aim?.retargeted ?? false });
   }
   // The sources that count on each wall (issue #100). A Maul halves, and a
   // Ram stops, only while it deals damage that counts: on a `One source
@@ -565,7 +586,7 @@ export function computeBoardRates(board: Board, producerSeconds: number, console
     // rates (read in flow) never claim a stop or a halving on it; its
     // breather regen carries them (`breatherRegen`).
     const holds = arm.struck.some((h) => gt(h.damage, 0) && flowDeals(wallOf(h.cell)) && counts(h.cell, order));
-    arms[i] = { ...arm, halves: strike.halvesRegen === true && holds, stops: strike.stopsRegen === true && holds };
+    arms[i] = { ...arm, halves: strike.regen === "half" && holds, stops: strike.regen === "none" && holds };
   }
   const oscillators: OscillatorRate[] = [];
   let total = D(0);
@@ -582,7 +603,7 @@ export function computeBoardRates(board: Board, producerSeconds: number, console
     // A breather-only pattern (issue #94) resonates in the breather
     // product alone: ×1 in flow.
     const breatherResonance = resonanceFactor(strength, instances.length);
-    const resonance = pattern?.when === "breather" ? D(1) : breatherResonance;
+    const resonance = breatherOnly(module) ? D(1) : breatherResonance;
     const chargeReceived = received.get(cellKey(placement.cell)) ?? D(0);
     const charge = chargeFactor(chargeReceived);
     // The type's channel fader (issue #58) times its category bus (#60),

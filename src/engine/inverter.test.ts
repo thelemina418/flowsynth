@@ -67,7 +67,7 @@ describe("the Inverter arrives alongside Producer Lv 5", () => {
       ["patch", "inverter"],
       ["patch", "inverter", "mult"],
     ]);
-    expect(hours.map((h) => credited(h).cableAllowance)).toEqual([2, 2, 3, 3]);
+    expect(hours.map((h) => credited(h).cables.cable)).toEqual([2, 2, 3, 3]);
     expect(hours.map((h) => credited(h).allowance.modulator)).toEqual([3, 3, 3, 4]);
   });
 

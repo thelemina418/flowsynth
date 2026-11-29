@@ -31,7 +31,7 @@ function must(s: GameState, action: Parameters<typeof applyIn>[1]): void {
 
 const place = (s: GameState, module: ModuleType, cell: Cell) => must(s, { type: "placeModule", module, cell });
 const effectLine = (s: GameState, cell: Cell) => hexDetail(s.game.board, s.game.rates, cell).find((line) => line.effect)?.text;
-const outlines = (s: GameState) => outlinesOf(s.game.rates).map((o) => o.key);
+const outlines = (s: GameState) => outlinesOf(s.game.rates, s.game.board).map((o) => o.key);
 const key = (cells: Cell[]) => cells.map(cellKey).sort().join(" ");
 
 describe("Formant on the board", () => {

@@ -3,8 +3,8 @@ import { BREATHER_DAMAGE } from "../../engine/breather";
 import { FACING_NAMES, ring, sameCell, type Cell, type Facing } from "../../engine/hex";
 import { className } from "../../engine/habits";
 import { modifierName, twinOf, wallOf } from "../../engine/map";
-import { categoryName, categoryOf, moduleName, patternOf, reachOf, strikeOf, takesCharge } from "../../engine/modules";
-import { cableFrom, moduleAt } from "../../engine/placement";
+import { breatherOnly, categoryName, categoryOf, moduleName, patternOf, reachOf, strikeOf, takesCharge } from "../../engine/modules";
+import { cableFrom, moduleAt, oscillatorAt } from "../../engine/placement";
 import { D, eq, fmtHp, fmtPercent, fmtRate, gt, mul } from "../../engine/num";
 import { cableName, joinsOscillators, legCharges, legCount, legDamage, legShare } from "../../engine/cables";
 import { wallRateAt } from "../../engine/rates";
@@ -233,8 +233,8 @@ function idle(name: string, effect: string): DetailLine[] {
 function syncLine(board: Board, cell: Cell): DetailLine | null {
   const cable = cableFrom(board, cell);
   if (!cable || !joinsOscillators(cable.type)) return null;
-  const far = moduleAt(board, cable.target);
-  if (!far || categoryOf(far.module) !== "oscillator") return { text: "No oscillator at the far end" };
+  const far = oscillatorAt(board, cable.target);
+  if (!far) return { text: "No oscillator at the far end" };
   return { text: `${cableName(cable.type)} → ${moduleName(far.module)} (${cable.target.q},${cable.target.r})` };
 }
 
@@ -243,7 +243,7 @@ function oscillatorLines(board: Board, o: OscillatorRate): DetailLine[] {
   const lines: DetailLine[] = [{ text: nameLine(o.module) }];
   const count = o.instances.length;
   const pattern = patternOf(o.module);
-  if (pattern?.when === "breather") {
+  if (pattern && breatherOnly(o.module)) {
     // A breather-only pattern (issue #94): the Hex detail opens in flow and
     // upgrade mode, never in a breather (no board is drawn then), so it says
     // what a breather wakes: its factor while resonating, else one

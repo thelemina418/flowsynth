@@ -182,8 +182,7 @@ describe("placements in a v16 save", () => {
       expect(loaded.state).toEqual(laidOut());
       expect(grantsOf(loaded.state!)).toEqual({
         allowance: { oscillator: 3, modulator: 1, arm: 0, effect: 0 },
-        cableAllowance: 1,
-        syncAllowance: 0,
+        cables: { cable: 1, sync: 0 },
         arrived: ["sine", "triangle", "flywheel", "square"],
         arrivedCables: ["patch"],
       });

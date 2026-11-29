@@ -158,6 +158,8 @@ describe("the target", () => {
   it("is picked again on load", () => {
     const s = arm(armed(), "blade", NE_CELL, SW);
     woundWall(s, SCHIST_N, 10);
+    // Record loads from an open Obsidian, never from the saved arc.
+    ownCells(s, [{ q: -3, r: 0 }]);
     const loaded = deserialize(serialize(s, 1_000)).state!;
     expect(armAt(loaded, NE_CELL).struck.map((w) => w.cell)).toEqual([SCHIST_N]);
     expect(armAt(loaded, NE_CELL).facing).toBe(SW);

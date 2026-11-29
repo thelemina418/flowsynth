@@ -1,8 +1,7 @@
 import { computed, signal, type ReadonlySignal } from "@preact/signals";
 import type { Action, ApplyResult } from "../../engine/apply";
-import { allowanceOf, cablePool, cableRefusal, cablesIn, firstLegRefusal, jackRefusal, legCount, type Leg } from "../../engine/cables";
+import { cablePool, cableRefusal, firstLegRefusal, unusedCables, jackRefusal, legCount, type Leg } from "../../engine/cables";
 import { cellKey, lifetimeCells, sameCell, type Cell } from "../../engine/hex";
-import { grantsOf } from "../../engine/levels";
 import { hasFacing } from "../../engine/modules";
 import { cableFrom, moduleAt, placementRefusal, trayRefusal, type Turn } from "../../engine/placement";
 import type { CableType, GameState, ModuleType } from "../../engine/types";
@@ -85,15 +84,13 @@ export class Placing {
 
   // The allowance `cable` draws from not yet patched (issue #33): the
   // cable allowance, or a Sync's own (issue #93).
-  unusedCables(cable: CableType = "patch"): number {
-    const state = this.state.value;
-    const pool = cablePool(cable);
-    return Math.max(0, allowanceOf(grantsOf(state), pool) - cablesIn(state.game.board, pool));
+  unusedCables(cable: CableType): number {
+    return unusedCables(this.state.value, cablePool(cable));
   }
 
   // A cable entry is available while its allowance is left, or as the
   // place a picked plug (or module) returns to.
-  canTakeCable(cable: CableType = "patch"): boolean {
+  canTakeCable(cable: CableType): boolean {
     if (this.locked.value) return false;
     const pick = this.pick.value;
     return pick?.from === "cell" || pick?.from === "plug" || this.unusedCables(cable) > 0;

@@ -1,10 +1,10 @@
-import { allowanceOf, cablesIn, type CablePool } from "../../engine/cables";
+import { unusedCables } from "../../engine/cables";
 import { formatClock } from "../../engine/clock";
 import { className } from "../../engine/habits";
 import { div, fmt, fmtHp, gt, widestHp } from "../../engine/num";
 import { wallOf } from "../../engine/map";
 import type { FoughtWall } from "../../engine/fought";
-import { classLevel, grantsOf } from "../../engine/levels";
+import { classLevel } from "../../engine/levels";
 import { unplacedOf } from "../../engine/placement";
 import type { BreatherState, GameState, Habit, SessionState, SessionSummary, SummaryWall } from "../../engine/types";
 
@@ -41,10 +41,7 @@ export function classLine(state: GameState, habit: Habit | undefined): string | 
 // the affordable faders).
 export function readyCount(state: GameState): number {
   const unplaced = unplacedOf(state);
-  const grants = grantsOf(state);
-  const board = state.game.board;
-  const unused = (pool: CablePool) => Math.max(0, allowanceOf(grants, pool) - cablesIn(board, pool));
-  return unplaced.oscillator + unplaced.modulator + unplaced.arm + unplaced.effect + unused("cable") + unused("sync");
+  return unplaced.oscillator + unplaced.modulator + unplaced.arm + unplaced.effect + unusedCables(state, "cable") + unusedCables(state, "sync");
 }
 
 const HP_CELLS = 10;

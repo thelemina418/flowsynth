@@ -78,8 +78,8 @@ describe("Sync arrives alongside Producer Lv 8, with +1 alongside Lv 10", () => 
     };
     const hours = [22.99, 23, 37.99, 38];
     expect(hours.map((h) => credited(h).arrivedCables.includes("sync"))).toEqual([false, true, true, true]);
-    expect(hours.map((h) => credited(h).syncAllowance)).toEqual([0, 1, 1, 2]);
-    expect(hours.map((h) => credited(h).cableAllowance)).toEqual([4, 4, 5, 5]);
+    expect(hours.map((h) => credited(h).cables.sync)).toEqual([0, 1, 1, 2]);
+    expect(hours.map((h) => credited(h).cables.cable)).toEqual([4, 4, 5, 5]);
     expect(hours.map((h) => credited(h).allowance.modulator)).toEqual([4, 5, 5, 6]);
   });
 

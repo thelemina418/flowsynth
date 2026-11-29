@@ -220,7 +220,7 @@ Chunk 08 (`docs/spec/08-record.md`, issue #90). What ships, and what was improvi
 
 | Type | Rules |
 |---|---|
-| Ram (Arm) | Faced. 60 × charge received to the wall it faces; while it deals damage, that wall regenerates nothing (`stopsRegen` on its strike). Several Rams stop it once; a stop beats a Maul's halving (a wall's regen mode is `none`, `half` or `full`). Channel base 1e10 |
+| Ram (Arm) | Faced. 60 × charge received to the wall it faces; while it deals damage, that wall regenerates nothing (`regen: "none"` on its strike; the Maul's is `"half"`). Several Rams stop it once; a stop beats a Maul's halving (a wall's regen mode is `none`, `half` or `full`). Channel base 1e10 |
 | Looper (Effect) | Faced, ring-1 field. Every placed modulator among its 6 neighbours is copied onto the cell 2 steps ahead, × its channel × the Effects bus, under the Delay's copy rules (charge to an oscillator or striking Arm, damage at 1:1 to a wall that takes a copy). Copies are never sources. It offers no lift (role `loop`, not `field`), so the stacking cap is untouched. Channel base 1e10 |
 
 - Hex detail: `Ram · 30.0/s → Corundum · regen stopped`; `Looper · 3 copied → Triangle`, idle `Looper · Effect · facing SE` / `No modulator beside it`. While a Looper is selected or inspected, its field wears the Reverb's dashed outline and its landing cell a solid one; nothing draws otherwise.

@@ -81,18 +81,16 @@ export interface Strike {
   perCharge: number;
   walls: "faced" | "bordering";
   feed?: "adjacent";
-  // Whether, while it deals damage, it halves the regen of each wall it
-  // strikes (the Maul, issue #74). Several on one wall halve it once.
-  halvesRegen?: true;
+  // What, while it deals damage, it does to the regen of each wall it
+  // strikes: `half` halves it (the Maul, issue #74), `none` stops it (the
+  // Ram, issue #102). Several on one wall act once, and a stop beats a
+  // halving. Absent, it leaves the regen whole.
+  regen?: "half" | "none";
   // Whether it also strikes the wall directly behind the one it strikes,
   // in the same line, for the same damage (the Lance, issue #97). The
   // line runs from the Arm through the struck wall, so it reads the struck
   // cell, not the facing.
   pierce?: true;
-  // Whether, while it deals damage, it stops the regen of each wall it
-  // strikes (the Ram, issue #102). Several on one wall stop it once, and a
-  // stop beats a Maul's halving.
-  stopsRegen?: true;
 }
 // An Effect's capability, by role (spec chunk 07). A `field` lifts every
 // oscillator, modulator and striking Arm among its 6 neighbours by
@@ -280,7 +278,7 @@ const MODULES: Record<ModuleType, ModuleSpec> = {
   // The Maul (Roadie Lv 5, issues #74, #81) strikes the wall it faces for 25 ×
   // charge received and, while it deals damage, halves that wall's regen.
   // Channel base 6e4 (improvised).
-  maul: { category: "arm", name: "Maul", base: 0, pattern: null, strike: { perCharge: 25, walls: "faced", halvesRegen: true }, channelBase: 60000 },
+  maul: { category: "arm", name: "Maul", base: 0, pattern: null, strike: { perCharge: 25, walls: "faced", regen: "half" }, channelBase: 60000 },
   // The Lance (Roadie Lv 9, issue #97) strikes the wall it faces for 8 ×
   // charge received, and the wall behind it, in the same line, for the
   // same. Channel base 4e6.
@@ -288,7 +286,7 @@ const MODULES: Record<ModuleType, ModuleSpec> = {
   // The Ram (the Corundum burst, issue #102) strikes the wall it faces for
   // 60 × charge received and, while it deals damage, stops that wall's
   // regen. Channel base 1e10.
-  ram: { category: "arm", name: "Ram", base: 0, pattern: null, strike: { perCharge: 60, walls: "faced", stopsRegen: true }, channelBase: 1e10 },
+  ram: { category: "arm", name: "Ram", base: 0, pattern: null, strike: { perCharge: 60, walls: "faced", regen: "none" }, channelBase: 1e10 },
   // Effects (issue #68) make neither ν nor charge, and work on any open
   // cell. The Reverb has no facing: a ring-1 field, ×1.2 at level 0.
   reverb: { category: "effect", name: "Reverb", base: 0, pattern: null, effect: { role: "field", lift: 0.2 }, channelBase: 5000 },
@@ -397,6 +395,11 @@ export function hasFacing(module: ModuleType): boolean {
 
 export function patternOf(module: ModuleType): Pattern | null {
   return MODULES[module].pattern;
+}
+
+// Whether the module's pattern counts only in a breather (issue #94).
+export function breatherOnly(module: ModuleType): boolean {
+  return patternOf(module)?.when === "breather";
 }
 
 const NO_OUTPUT: Output = { base: 0 };

@@ -1,4 +1,4 @@
-import { addCell, cellKey, DIRECTIONS, sameCell } from "../../engine/hex";
+import { cellKey } from "../../engine/hex";
 import type { BoardRates } from "../../engine/types";
 import { sharedEdge } from "./svg";
 
@@ -9,10 +9,9 @@ import { sharedEdge } from "./svg";
 // reduced motion needs nothing.
 export function Retargets({ rates, size }: { rates: BoardRates; size: number }) {
   const marks = rates.arms.flatMap((a) => {
-    if (a.role !== "strike" || !a.retargeted) return [];
+    if (a.role !== "strike" || !a.retargeted || a.aimed === null) return [];
     const [target] = a.struck;
-    const d = target ? DIRECTIONS.findIndex((dir) => sameCell(addCell(a.cell, dir), target.cell)) : -1;
-    return d < 0 ? [] : [{ cell: a.cell, target: target!.cell, d }];
+    return target ? [{ cell: a.cell, target: target.cell, d: a.aimed }] : [];
   });
   if (marks.length === 0) return null;
   return (

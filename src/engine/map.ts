@@ -87,7 +87,7 @@ interface ModifierSpec {
 
 const MODIFIER_SPECS: Record<Modifier, ModifierSpec> = {
   pressureDouble: { name: "Pressure ×2", pressure: 2 },
-  armOnly: { name: "Only Arm damage" },
+  armOnly: { name: "Only Arm damage", delivered: false },
   regenX4: { name: "Regen ×4", regen: 4 },
   noDamageBeside: { name: "No damage from beside it", besideDeals: false },
   noCables: { name: "No cables", cableEndsBeside: false },

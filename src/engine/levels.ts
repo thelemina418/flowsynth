@@ -1,5 +1,5 @@
 import { kindOpen } from "./era";
-import type { CableType, GameState, HabitClass, ModuleCategory, ModuleType } from "./types";
+import type { CablePool, CableType, GameState, HabitClass, ModuleCategory, ModuleType } from "./types";
 
 // Class levels and their grants (spec chunk 04, issue #38). A class's
 // level is how many thresholds its credited flow seconds
@@ -141,9 +141,9 @@ export interface Grants {
   // How many modules of each category may be placed at once (GLOSSARY:
   // Allowance), and how many cables.
   allowance: Record<ModuleCategory, number>;
-  cableAllowance: number;
-  // How many Syncs (issue #93): their own allowance, never the cables'.
-  syncAllowance: number;
+  // How many cables of each pool: the Syncs' (issue #93) is their own,
+  // never the cables'.
+  cables: Record<CablePool, number>;
   // The start types first, then in arrival order.
   arrived: ModuleType[];
   arrivedCables: CableType[];
@@ -156,8 +156,7 @@ const CLASS_ORDER: readonly HabitClass[] = ["engineer", "producer", "mixer", "ro
 function opening(): Grants {
   return {
     allowance: { oscillator: 2, modulator: 1, arm: 0, effect: 0 },
-    cableAllowance: 1,
-    syncAllowance: 0,
+    cables: { cable: 1, sync: 0 },
     arrived: ["sine", "triangle", "flywheel"],
     arrivedCables: ["patch"],
   };
@@ -174,8 +173,11 @@ const BURST: Record<HabitClass, readonly Grant[]> = {
   mixer: [EFFECT, { kind: "type", module: "looper" }],
 };
 
-// The burst arrives after every threshold, so its types come last.
-const BURST_AT = Number.MAX_VALUE;
+// The burst's place in arrival order: after every class threshold (a
+// threshold is credited hours, always finite), so its types come last. A
+// finite sort key, so two burst arrivals compare equal and fall to class
+// order.
+const AFTER_EVERY_THRESHOLD = Number.MAX_VALUE;
 
 // Whether the board has the burst: any Corundum cell open.
 export function burstOpen(state: Pick<GameState, "game">): boolean {
@@ -206,8 +208,7 @@ export function grantsOf(state: GameState): Grants {
   }
   return {
     allowance: { ...grants.allowance },
-    cableAllowance: grants.cableAllowance,
-    syncAllowance: grants.syncAllowance,
+    cables: { ...grants.cables },
     arrived: [...grants.arrived],
     arrivedCables: [...grants.arrivedCables],
   };
@@ -225,7 +226,7 @@ function grantsFor(levels: readonly number[], burst: boolean): Grants {
     for (let l = 1; l <= level; l++) {
       for (const grant of grantsAt(habitClass, l)) arrivals.push({ at: thresholdHours(l), order, grant });
     }
-    if (burst) for (const grant of BURST[habitClass]) arrivals.push({ at: BURST_AT, order, grant });
+    if (burst) for (const grant of BURST[habitClass]) arrivals.push({ at: AFTER_EVERY_THRESHOLD, order, grant });
   });
   arrivals.sort((a, b) => a.at - b.at || a.order - b.order);
   for (const { grant } of arrivals) {
@@ -234,10 +235,10 @@ function grantsFor(levels: readonly number[], burst: boolean): Grants {
         grants.allowance[grant.category] += 1;
         break;
       case "cable":
-        grants.cableAllowance += 1;
+        grants.cables.cable += 1;
         break;
       case "sync":
-        grants.syncAllowance += 1;
+        grants.cables.sync += 1;
         break;
       case "type":
         if (!grants.arrived.includes(grant.module)) grants.arrived.push(grant.module);

@@ -67,7 +67,7 @@ describe("the Sequencer arrives alongside Producer Lv 9's grant", () => {
     expect(before.arrived).not.toContain("sequencer");
     expect(after.arrived).toContain("sequencer");
     expect(after.allowance.modulator).toBe(before.allowance.modulator);
-    expect(after.cableAllowance).toBe(before.cableAllowance + 1);
+    expect(after.cables.cable).toBe(before.cables.cable + 1);
   });
 
   it("brings its channel fader", () => {
