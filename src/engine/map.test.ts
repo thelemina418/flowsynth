@@ -104,6 +104,10 @@ describe("the authored map", () => {
     expect(brief({ q: -3, r: 1 })).toEqual({ name: "Gneiss", modifier: "noDamageBeside", opens: null });
   });
 
+  it("puts No cables on the ring-3 Gneiss (2,−3) (issue #84)", () => {
+    expect(brief({ q: 2, r: -3 })).toEqual({ name: "Gneiss", modifier: "noCables", opens: null });
+  });
+
   it("marks only Flint and the Schist", () => {
     const marked = walls().filter((w) => w.wall.opens !== null).map((w) => [cellKey(w.cell), w.wall.opens]);
     expect(marked).toEqual([

@@ -856,3 +856,25 @@ Unchanged from #82: the judged window and every milestone read the same, and `Fi
 
 - **Why not.** The wall is a target from the first Gneiss (20.2 h) on, but the fight takes whichever target falls soonest, and it never is. Until the Maul, no layout nets an Inverter's 5 × output past its 500/s; from 35.8 h the Maul on the `Regen ×4` wall (25 × against 1 000/s, 2.5 × the damage per charge against the regen) falls sooner, and after 50.8 h the Obsidian does.
 - **Fought alone** (a probe with the other puzzle and the Obsidians held back, not shipped): the Inverter and the Delay go down together at 48.3 h and the wall falls at 68.7 h, a 20.4 h fight, and the Obsidian slips to 69.2 h. So the answer works, but it's slower than both other targets in this economy. Putting it ahead of them would cost the Obsidian its 55–60 h. Closing that is for the Obsidian retune and the remaining modifier tickets, which change what else the fight weighs; no wall cost was flattened here.
+
+### No cables (#84)
+
+- **The cell.** The ring-3 Gneiss at (2,−3). No unmodified ring-3 Gneiss borders a cell Demo owns except (−3,2), which #83 keeps plain, so this one is reached through ring 2: the Schist (1,−2) and Flint (2,−2) beside it are both bordered by opening cells. The Schist then holds its Arm, with (1,−1), (0,−1) and the marked Flint (0,−2) around it to feed a Striker. It is two cells from the `Twinned` pair's (3,−2) and nowhere near (−3,1). Recorded in `mechanics-sketch.md`. The map has 12 modified walls.
+- **The rule as data.** A modifier may carry `cableEndsBeside: false` (`map.ts`). The cable route rule reads `cableEndsBeside(wall)` for the target and its six neighbours, but only for a standing wall inside the arc, so a dark or conquered one refuses nothing. The refusal is `No cable ends beside this wall.` for a patch, a Mult leg, an Inverter or a re-aim. The save reader runs the same rule, so a refused saved cable is dropped. Two fixtures moved off cells beside the wall: the guardrails' Inverter wall is now the Flint (2,0), and two of the Inverter test's legs were re-aimed.
+- **The runner.** The wall joins `DEMO_PUZZLES`. After the first Gneiss, a `No cables` puzzle that no owned cell borders brings its way in (the standing ring-2 walls beside it that an owned cell borders) into the fight's targets. The fight's Arm step now seats Arms on cells beside the most useful targets first, so a cell owned late beside a puzzle isn't left armless when the allowance runs out.
+
+#### `npm run pace` after #84
+
+```
+Judged window: First prestige (Sketch gate) at 10.0h to Obsidian conquered (Demo gate) at 45.8h
+DRY 10.8h–20.2h: 9.3h with no new milestone
+DRY 20.8h–27.0h: 6.2h with no new milestone
+DRY 27.5h–35.8h: 8.3h with no new milestone
+DRY 35.8h–40.8h: 5.0h with no new milestone
+DRY 40.8h–45.0h: 4.2h with no new milestone
+```
+
+- `Striker first placed` at 20.8 h, as the first Gneiss falls, and `First No cables wall conquered` at 27.0 h, both before the Obsidian. The Striker was never placed before this. It's on the board for 6.7 h in total. The Pulse is first placed at 45.0 h.
+- **The Obsidian moved early, to 45.8 h** (55.7 h after #83), outside its 55–60 h target. The `Regen ×4` wall falls at 45.4 h (50.8 h before). Taking (1,−2) and (2,−3) by 27 h gives the run two more owned cells, which lifts its rates. A probe without the Arm-seating change gives the same run (wall at 27.1 h, Obsidian at 45.8 h), so the extra cells cause the shift, not the runner change. The Obsidian retune named in the addendum is where 55–60 h comes back. No wall cost was changed here.
+- The Delay is no longer placed: #82's Maul-and-Delay layout on the `Regen ×4` wall gives way to the faster Maul fight. `No damage from beside it` and the Inverter are still not reached.
+- The 26.7–35.8 h hole is now split at 27.0/27.5 h, but 20.8–27.0 h (6.2 h) and 27.5–35.8 h (8.3 h) remain dry.

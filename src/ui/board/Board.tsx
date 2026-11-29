@@ -116,11 +116,13 @@ const CLASS_MARKS: Partial<Record<HabitClass, (x: number, y: number) => JSX.Elem
 // pressing inward. `Only Arm damage`: a blade's wedge. `Regen ×4`: a
 // closing loop, the wall growing back (issue #82). `No damage from beside
 // it`: a cross between two bars, nothing landing from the sides (issue #83).
+// `No cables`: a cord cut through, its two ends held apart (issue #84).
 const MODIFIER_GLYPHS: Record<Modifier, string> = {
   pressureDouble: "M -3 -3 L 0 0 L -3 3 M 1 -3 L 4 0 L 1 3",
   armOnly: "M -3 3 L 3 -3 L 3 0 L 0 3 Z",
   regenX4: "M 3 0 A 3 3 0 1 1 0 -3 M -1 -5 L 1 -3 L -1 -1",
   noDamageBeside: "M -4 -3 L -4 3 M 4 -3 L 4 3 M -1.5 -1.5 L 1.5 1.5 M -1.5 1.5 L 1.5 -1.5",
+  noCables: "M -4 1 L -1.5 1 M -1.5 -2 L -1.5 3 M 1.5 -3 L 1.5 2 M 1.5 -1 L 4 -1",
 };
 
 interface BoardCellProps {

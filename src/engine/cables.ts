@@ -1,6 +1,6 @@
 import { cellKind } from "./board";
-import { crosses, distance, sameCell, type Cell } from "./hex";
-import { modifierName, wallAt } from "./map";
+import { crosses, distance, neighbours, sameCell, type Cell } from "./hex";
+import { cableEndsBeside, modifierName, wallAt, wallOf } from "./map";
 import { categoryOf } from "./modules";
 import { cableFrom, locked, moduleAt } from "./placement";
 import { grantsOf } from "./levels";
@@ -121,14 +121,22 @@ export function jackRefusal(board: Board, source: Cell): string | null {
 
 // Why a leg can't run from its jack to `target`, crossings aside. An open
 // cell or a wall inside the current arc is a target (issue #34), except an
-// `Only Arm damage` wall (issue #48).
+// `Only Arm damage` wall (issue #48), and a cell on or beside a standing
+// `No cables` wall (issue #84).
 function routeRefusal(board: Board, source: Cell, target: Cell): string | null {
   const kind = cellKind(board, target);
   if (kind === "dark") return "That cell is dark.";
   if (kind === "wall" && wallAt(target)?.modifier === "armOnly") return `${modifierName("armOnly")}.`;
+  if (besideNoCables(board, target)) return "No cable ends beside this wall.";
   if (sameCell(source, target)) return "A cable can't end where it starts.";
   if (distance(source, target) > CABLE_LENGTH) return `That cable is longer than ${CABLE_LENGTH}.`;
   return null;
+}
+
+// Whether `cell` is, or borders, a standing wall no cable leg may end
+// beside. A wall outside the arc refuses nothing: the player can't see it.
+function besideNoCables(board: Board, cell: Cell): boolean {
+  return [cell, ...neighbours(cell)].some((at) => cellKind(board, at) === "wall" && !cableEndsBeside(wallOf(at)));
 }
 
 // Why the legs, taken together, aren't a shape the type runs.

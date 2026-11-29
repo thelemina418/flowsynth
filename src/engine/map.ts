@@ -42,7 +42,8 @@ const KINDS: Record<WallKind, WallKindStats> = {
 // into it is refused. `regenX4`: its regen counts four times (spec 07
 // addendum, issue #82). `noDamageBeside`: nothing beside it damages it,
 // neither an Arm nor a cable leg from a bordering modulator (issue #83).
-export type Modifier = "pressureDouble" | "armOnly" | "regenX4" | "noDamageBeside";
+// `noCables`: no cable leg ends on it or beside it (issue #84).
+export type Modifier = "pressureDouble" | "armOnly" | "regenX4" | "noDamageBeside" | "noCables";
 
 interface ModifierSpec {
   name: string;
@@ -53,6 +54,9 @@ interface ModifierSpec {
   // what it strikes), or a cable leg from a modulator bordering it. True
   // when absent.
   besideDeals?: boolean;
+  // False when no cable leg may end on the wall or on a cell bordering
+  // it. True when absent.
+  cableEndsBeside?: boolean;
 }
 
 const MODIFIER_SPECS: Record<Modifier, ModifierSpec> = {
@@ -60,6 +64,7 @@ const MODIFIER_SPECS: Record<Modifier, ModifierSpec> = {
   armOnly: { name: "Only Arm damage" },
   regenX4: { name: "Regen ×4", regen: 4 },
   noDamageBeside: { name: "No damage from beside it", besideDeals: false },
+  noCables: { name: "No cables", cableEndsBeside: false },
 };
 
 export const MODIFIERS = Object.keys(MODIFIER_SPECS) as readonly Modifier[];
@@ -84,6 +89,12 @@ export function pressureOf(wall: AuthoredWall): number {
 // borders it) damages it. The rates read this, never a modifier name.
 export function besideDeals(wall: AuthoredWall): boolean {
   return wall.modifier === null || (MODIFIER_SPECS[wall.modifier].besideDeals ?? true);
+}
+
+// Whether a cable leg may end on the wall or on a cell bordering it. The
+// cable rules read this, never a modifier name.
+export function cableEndsBeside(wall: AuthoredWall): boolean {
+  return wall.modifier === null || (MODIFIER_SPECS[wall.modifier].cableEndsBeside ?? true);
 }
 
 export interface AuthoredWall {
@@ -130,7 +141,7 @@ const MAP: Record<string, Entry> = {
   "-1,-2": ["gneiss", null, null],
   "0,-3": ["obsidian", null, null],
   "1,-3": ["gneiss", "pressureDouble", null],
-  "2,-3": ["gneiss", null, null],
+  "2,-3": ["gneiss", "noCables", null],
   "3,-3": ["obsidian", null, null],
   "3,-2": ["gneiss", null, null],
   "3,-1": ["gneiss", null, null],

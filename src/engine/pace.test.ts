@@ -654,9 +654,10 @@ describe("the Demo Goal's walls", () => {
     start.game.eraNous = D(PRESTIGE_AT);
     expect(goalWalls(start)).toEqual(gneiss);
     ownCells(start, [{ q: -1, r: -2 }]);
-    // Gneiss done: the Regen ×4 Gneiss it borders, then the Obsidians.
+    // Gneiss done: the Regen ×4 Gneiss it borders, the way in to the No
+    // cables Gneiss (issue #84), then the Obsidians.
     const obsidian = goalWalls(start)!;
-    expect(obsidian).toEqual([{ q: -2, r: -1 }, { q: 0, r: -3 }]);
+    expect(obsidian).toEqual([{ q: -2, r: -1 }, { q: 1, r: -2 }, { q: 2, r: -2 }, { q: 0, r: -3 }]);
   });
 
   it("add the bordered Regen ×4 wall ahead of the Obsidians after the first Gneiss (issue #82)", () => {
@@ -664,12 +665,15 @@ describe("the Demo Goal's walls", () => {
     openRoadie(start);
     ownCells(start, [{ q: 0, r: -2 }, { q: -1, r: -2 }]);
     start.game.board.arc = "demo";
-    // (−1,−2) borders the Regen ×4 Gneiss (−2,−1) and the Obsidian (0,−3).
-    expect(goalWalls(start)).toEqual([{ q: -2, r: -1 }, { q: 0, r: -3 }]);
+    // (−1,−2) borders the Regen ×4 Gneiss (−2,−1) and the Obsidian (0,−3);
+    // the Schist (1,−2) and Flint (2,−2) are the way in to the No cables
+    // Gneiss (issue #84).
+    const ways = [{ q: 1, r: -2 }, { q: 2, r: -2 }];
+    expect(goalWalls(start)).toEqual([{ q: -2, r: -1 }, ...ways, { q: 0, r: -3 }]);
     start.game.eraNous = D(PRESTIGE_AT);
-    expect(goalWalls(start)).toEqual([{ q: -2, r: -1 }, { q: 0, r: -3 }]);
+    expect(goalWalls(start)).toEqual([{ q: -2, r: -1 }, ...ways, { q: 0, r: -3 }]);
     ownCells(start, [{ q: -2, r: -1 }]);
-    expect(goalWalls(start)).toEqual([{ q: -3, r: 0 }, { q: 0, r: -3 }]);
+    expect(goalWalls(start)).toEqual([...ways, { q: -3, r: 0 }, { q: 0, r: -3 }]);
   });
 });
 
@@ -680,7 +684,19 @@ describe("the No damage from beside it wall in the Demo fight (issue #83)", () =
     ownCells(start, [{ q: 0, r: -2 }, { q: -1, r: -2 }, { q: -2, r: 1 }]);
     start.game.board.arc = "demo";
     // The Mixer's Schist (−2,1) borders (−3,1).
-    expect(goalWalls(start)).toEqual([{ q: -2, r: -1 }, { q: -3, r: 1 }, { q: 0, r: -3 }]);
+    // The No cables Gneiss (2,−3) borders no owned cell: the Schist
+    // (1,−2) and Flint (2,−2) beside it are the way in (issue #84).
+    expect(goalWalls(start)).toEqual([{ q: -2, r: -1 }, { q: -3, r: 1 }, { q: 1, r: -2 }, { q: 2, r: -2 }, { q: 0, r: -3 }]);
+  });
+});
+
+describe("the No cables wall in the Demo fight (issue #84)", () => {
+  it("joins the targets once an owned cell borders it, and its way in leaves the list", () => {
+    const start = createInitialState();
+    openRoadie(start);
+    ownCells(start, [{ q: 0, r: -2 }, { q: -1, r: -2 }, { q: -2, r: 1 }, { q: 1, r: -2 }]);
+    start.game.board.arc = "demo";
+    expect(goalWalls(start)).toEqual([{ q: -2, r: -1 }, { q: 2, r: -3 }, { q: -3, r: 1 }, { q: 0, r: -3 }]);
   });
 });
 
@@ -751,9 +767,10 @@ describe("fighting a Demo wall", () => {
     openRoadie(start);
     start.game.board.arc = "demo";
     start.game.prestiges = 1;
-    // Both Gneisses before it down, the Mixer's Schist owned: (−3,1)
-    // leads the fight's targets, ahead of the Obsidians.
-    ownCells(start, [{ q: 0, r: -2 }, { q: -1, r: -2 }, { q: -2, r: -1 }, { q: -2, r: 1 }]);
+    // Both Gneisses before it down (and the No cables one, issue #84),
+    // the Mixer's Schist owned: (−3,1) leads the fight's targets, ahead of
+    // the Obsidians.
+    ownCells(start, [{ q: 0, r: -2 }, { q: -1, r: -2 }, { q: -2, r: -1 }, { q: -2, r: 1 }, { q: 1, r: -2 }, { q: 2, r: -3 }]);
     start.game.openClasses.push("mixer");
     start.records.classCredit.producer = 17 * 3600;
     // Flywheels at 2.7 × 1.1⁴⁰ ≈ 122 charge/s: an Inverter's 5 × nets past
@@ -769,6 +786,31 @@ describe("fighting a Demo wall", () => {
     expect(turn.state.game.rates.walls.find((w) => w.cell.q === -3 && w.cell.r === 1)!.net.toNumber()).toBeGreaterThan(0);
     for (const arm of turn.state.game.rates.arms) {
       if (arm.role === "strike") expect(arm.struck.some((h) => h.cell.q === -3 && h.cell.r === 1)).toBe(false);
+    }
+  });
+
+  it("fights the No cables wall from the Schist beside it, ending no cable beside it (issue #84)", () => {
+    const start = createInitialState();
+    openRoadie(start);
+    start.game.board.arc = "demo";
+    start.game.prestiges = 1;
+    // The other puzzles down, the Schist (1,−2) owned last: (2,−3) leads
+    // the fight's targets, ahead of the Obsidians, and (1,−2) takes an Arm
+    // before the cells facing them.
+    ownCells(start, [{ q: 0, r: -2 }, { q: -1, r: -2 }, { q: -2, r: -1 }, { q: -2, r: 1 }, { q: -3, r: 1 }, { q: 1, r: -2 }]);
+    // Roadie Lv 4 at 5 h: the Striker and Pulse, not yet the Maul.
+    start.records.classCredit.roadie = 5 * 3600;
+    start.records.classCredit.producer = 17 * 3600;
+    start.game.console.channels.flywheel = 40;
+    const WALL = { q: 2, r: -3 };
+    expect(goalWalls(start)![0]).toEqual(WALL);
+    const turn = turnOn(start);
+    followGoal(turn);
+    const arm = turn.state.game.rates.arms.find((a) => a.cell.q === 1 && a.cell.r === -2);
+    expect(arm?.role).toBe("strike");
+    expect(turn.state.game.rates.walls.find((w) => w.cell.q === 2 && w.cell.r === -3)!.net.toNumber()).toBeGreaterThan(0);
+    for (const cable of turn.state.game.board.cables) {
+      for (const leg of [cable.target, ...("second" in cable ? [cable.second] : [])]) expect(distance(leg, WALL)).toBeGreaterThan(1);
     }
   });
 
