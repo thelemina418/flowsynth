@@ -161,4 +161,16 @@ describe("One source counts", () => {
     expect(wallRateAt(s.game.rates, GRANITE).damage.toNumber()).toBeCloseTo(11.2, 9);
     expect(wallRateAt(s.game.rates, GRANITE).sources).toBeUndefined();
   });
+
+  it("counts each Looper copy as its own source, one per modulator copied", () => {
+    // A Looper on the Schist, facing NW, lands two cells on, on the wall;
+    // it copies the Flywheels on the Basalt and the Gneiss beside it.
+    const s = record(4, [SCHIST, BASALT, OTHER_NEAR]);
+    place(s, "flywheel", BASALT);
+    place(s, "flywheel", OTHER_NEAR);
+    place(s, "looper", SCHIST, NW);
+    // Each copy lands 1.4/s; only one counts.
+    expect(rateOf(s).damage.toNumber()).toBeCloseTo(1.4, 9);
+    expect(rateOf(s).sources).toBe(2);
+  });
 });

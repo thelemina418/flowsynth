@@ -114,3 +114,47 @@ describe("Only in breathers", () => {
     expect(s.game.breather.result!.walls).toEqual([expect.objectContaining({ cell: WALL, conquered: false, fought: true })]);
   });
 });
+
+// A Ram's stop and a Maul's halving (review of #90): they hold only while
+// the wall takes damage, so on an `Only in breathers` wall they hold in a
+// breather and never in flow, and the Arm's readout says so.
+describe("Only in breathers, struck by a Ram or a Maul", () => {
+  // Roadie at 12 h (the Maul has arrived) and a Corundum open (the Ram).
+  function struckBy(module: "ram" | "maul"): GameState {
+    const s = fighting();
+    s.records.classCredit.roadie = 12 * HOUR;
+    ownCells(s, [{ q: 4, r: 0 }]);
+    must(s, { type: "removeModule", cell: BESIDE });
+    s.game.console.channels[module] = BLADE_LEVEL - 40;
+    place(s, module, BESIDE, NW);
+    woundWall(s, WALL, WOUNDED);
+    return s;
+  }
+
+  function strikeOf(s: GameState) {
+    const arm = s.game.rates.arms.find((a) => sameCell(a.cell, BESIDE));
+    if (arm?.role !== "strike") throw new Error("no Arm");
+    return arm;
+  }
+
+  for (const [module, kept] of [["ram", 0], ["maul", 0.5]] as const) {
+    it(`a ${module} leaves its regen whole in flow, and claims nothing`, () => {
+      const s = struckBy(module);
+      expect(strikeOf(s).damage.toNumber()).toBeGreaterThan(0);
+      expect(strikeOf(s).stops).toBe(false);
+      expect(strikeOf(s).halves).toBe(false);
+      session(s);
+      near(hpOf(s), WOUNDED + REGEN * 1500);
+    });
+
+    it(`a ${module} ${module === "ram" ? "stops" : "halves"} its regen in a breather's advance`, () => {
+      const s = struckBy(module);
+      session(s);
+      const before = hpOf(s);
+      const strike = strikeOf(s).damage.toNumber();
+      must(s, { type: "takeBreather", now: 0 });
+      advanceIn(s, 3600, "breather");
+      near(hpOf(s), before + kept * REGEN * 300 - 2 * strike * 300);
+    });
+  }
+});

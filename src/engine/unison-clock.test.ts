@@ -98,6 +98,11 @@ describe("Unison and the Clock arrive with the burst", () => {
     revealEntries(s);
     const ids = entriesOf(s).map((e) => e.id);
     expect(ids).toEqual(expect.arrayContaining(["unison", "clock"]));
+    expect(entriesOf(s).find((e) => e.id === "unison")!.lines).toEqual([
+      "Oscillator · base 20 ν/s",
+      "Resonates once per distinct oscillator type beside it or joined to it by a Sync · ×3 for the first, half as much again for each next",
+      "Arrives with the first Corundum",
+    ]);
   });
 });
 
@@ -149,7 +154,7 @@ describe("Unison resonates once per distinct oscillator type beside it", () => {
   });
 });
 
-describe("Unison counts its Sync partner", () => {
+describe("Unison counts its Sync partners", () => {
   // The Sync from O to (−2,2) leaves O to the SW, so its far end stands
   // in for the real neighbour SW of O.
   const FAR = c(-2, 2);
@@ -167,13 +172,27 @@ describe("Unison counts its Sync partner", () => {
     expect(rateAt(s, O).rate.toNumber()).toBeCloseTo(80, 9);
   });
 
-  it("in place of the real neighbour the cord leaves through", () => {
+  it("beside the real neighbour the cord leaves through, which still counts", () => {
     const s = board();
     place(s, "unison", O);
     place(s, "square", SW);
     place(s, "saw", FAR);
     sync(s, O, FAR);
-    expect(typesOf(rateAt(s, O))).toEqual(["saw"]);
+    expect(typesOf(rateAt(s, O))).toEqual(["saw", "square"]);
+  });
+
+  it("counts a Sync that ends on it, as well as one from it", () => {
+    const s = board();
+    place(s, "unison", O);
+    place(s, "saw", FAR);
+    place(s, "triangle", NE);
+    place(s, "square", c(2, -2));
+    sync(s, FAR, O);
+    expect(typesOf(rateAt(s, O))).toEqual(["saw", "triangle"]);
+    const saw = rateAt(s, O).instances.find((i) => i.partners[0]!.module === "saw")!;
+    expect(saw.partners).toEqual([{ cell: FAR, module: "saw", via: FAR }]);
+    sync(s, O, c(2, -2));
+    expect(typesOf(rateAt(s, O))).toEqual(["saw", "square", "triangle"]);
   });
 
   it("a partner of the same type adds nothing", () => {

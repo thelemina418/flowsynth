@@ -43,7 +43,7 @@ const RESONANCE_WORDS: Record<OscillatorType, { verb: string; needs: string } | 
   drone: null,
   pad: null,
   // The Engineer's capstone (issue #103): one instance per type it counts.
-  unison: { verb: "with", needs: "needs an oscillator beside it or down its Sync" },
+  unison: { verb: "with", needs: "needs an oscillator beside it or on a Sync" },
 };
 
 export function hexDetail(board: Board, rates: BoardRates, cell: Cell): DetailLine[] {

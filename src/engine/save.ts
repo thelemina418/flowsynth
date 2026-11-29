@@ -538,7 +538,9 @@ function readBoard(raw: unknown, prestiges: number): Board {
   }
   if (open.length === 0) return opening;
   const saved = typeof raw.arc === "string" && (ARCS as readonly string[]).includes(raw.arc) ? (raw.arc as Arc) : opening.arc;
-  const arc: Arc = saved === "sketch" ? opening.arc : saved;
+  // Record is derived, never read (review of #90): a saved Record reads
+  // as Demo, and Record comes back only through an open Obsidian.
+  const arc: Arc = saved === "sketch" ? opening.arc : saved === "record" ? "demo" : saved;
   const board: Board = { open, arc, placements: readPlacements(raw.placements, seen), cables: [], walls: [] };
   // An Obsidian open means Record (issue #92), conquest's own rule, read
   // before the walls so a ring-4 wall's HP is inside the arc.

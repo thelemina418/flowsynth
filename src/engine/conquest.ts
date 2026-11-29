@@ -118,7 +118,7 @@ function tallyWall(tally: WallTally[], wall: Moving, before: Num, after: Num, fe
 // #85), so the pool's damage (net + regen) is what scales. Factor 1
 // returns the rates as they are: flow. Any other factor is a breather's,
 // so a wall that takes damage only in a breather (issue #99) takes its
-// `breatherDamage` there (it is never twinned).
+// `breatherDamage` there, at its `breatherRegen` (it is never twinned).
 export function scaledWalls(rates: BoardRates, factor: number): BoardRates {
   if (factor === 1) return rates;
   return {
@@ -126,7 +126,8 @@ export function scaledWalls(rates: BoardRates, factor: number): BoardRates {
     walls: rates.walls.map((w) => {
       if (w.breatherDamage !== undefined) {
         const damage = mul(w.breatherDamage, factor);
-        return { ...w, damage, net: sub(damage, w.regen) };
+        const regen = w.breatherRegen ?? w.regen;
+        return { ...w, damage, regen, net: sub(damage, regen) };
       }
       const damage = mul(w.damage, factor);
       return { ...w, damage, net: sub(mul(add(w.net, w.regen), factor), w.regen) };

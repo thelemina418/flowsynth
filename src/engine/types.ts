@@ -414,6 +414,10 @@ export interface WallRate {
   // what it takes per second before a breather's 2×. Absent on every other
   // wall.
   breatherDamage?: Num;
+  // Its regen in a breather, where it takes damage, so a dealing Maul's
+  // halving or Ram's stop holds (`regen` is flow's, whole). Present
+  // exactly when `breatherDamage` is.
+  breatherRegen?: Num;
   // A `One source counts` wall (issue #100): how many sources deal it,
   // of which only the largest counts in `damage`. Absent on every other
   // wall.

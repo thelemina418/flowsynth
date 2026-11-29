@@ -33,7 +33,7 @@ An oscillator that resonates at the end of a straight line of 4 oscillators, its
 _Avoid_: Super Saw, hypersaw
 
 **Unison**:
-An oscillator that resonates once for each distinct oscillator type among its 6 neighbours, with R 2 and the usual halving per further instance. Several neighbours of one type are one instance. A Sync from it counts its far end in place of the neighbour in the direction the Sync leaves it, and a Chorus beside it counts as one more Unison. It arrives with the burst.
+An oscillator that resonates once for each distinct oscillator type among its 6 neighbours and its Sync partners, with R 2 and the usual halving per further instance. Several partners of one type are one instance. Its Sync partners are the oscillators at the far end of every Sync from it or to it; each counts beside its 6 neighbours, never in place of one. A Chorus beside it counts as one more Unison. It arrives with the burst.
 _Avoid_: Unity, chorus (the Effect)
 
 **Modulator**:

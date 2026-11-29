@@ -36,6 +36,10 @@ export interface Pattern {
   // issue #103), each holding that type's partners, instead of one per
   // satisfied orientation.
   distinct?: "type";
+  // Every oscillator a Sync joins to it, from it or to it, counts as one
+  // more partner beside its paths' (Unison, review of #90), in place of
+  // the Sync's step.
+  syncs?: "partners";
   // R: the first instance adds R to the factor, each further one half the
   // one before.
   strength: number;
@@ -169,13 +173,13 @@ const MODULES: Record<ModuleType, ModuleSpec> = {
   supersaw: { category: "oscillator", name: "Supersaw", base: 8, pattern: { paths: [[0], [0, 0], [0, 0, 0]], partner: OSCILLATOR, strength: 4 }, channelBase: 1e7 },
   // The Engineer's capstone (Corundum burst, issue #103; numbers
   // improvised): one instance per distinct oscillator type among its 6
-  // neighbours, a Sync's far end standing in for the neighbour it leaves
-  // through (the matcher's override, #93).
+  // neighbours and its Sync partners, from it or to it (the matcher's
+  // override; review of #90).
   unison: {
     category: "oscillator",
     name: "Unison",
     base: 20,
-    pattern: { paths: [[0], [1], [2], [3], [4], [5]], partner: OSCILLATOR, atLeast: 1, mirrored: false, distinct: "type", strength: 2 },
+    pattern: { paths: [[0], [1], [2], [3], [4], [5]], partner: OSCILLATOR, atLeast: 1, mirrored: false, distinct: "type", syncs: "partners", strength: 2 },
     channelBase: 1e10,
   },
   // No pattern, and nothing in flow; 6 ν/s in a breather (issue #41). Its

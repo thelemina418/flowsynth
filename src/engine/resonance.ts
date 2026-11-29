@@ -16,18 +16,38 @@ import type { Board, ModuleType, Placement, ResonanceInstance, ResonancePartner 
 // neighbour, with `via` the oscillator whose cord it went through (Sync,
 // #93), or null for the real neighbour. `holds` says a cell counts as
 // holding a type (Chorus, #98), or undefined for what the board holds.
+// `partners` lists partners found beside the pattern's paths, which every
+// orientation adds (a Unison's Sync partners, review of #90).
 // Only this module builds one (`overrideFor`), from the board and the
 // oscillator; nothing outside the matcher branches on it.
 export interface AdjacencyOverride {
   step?(direction: number): { cell: Cell; via: Cell } | null;
   holds?(cell: Cell): ModuleType | undefined;
+  partners?(): ResonancePartner[];
 }
 
 // The override for `origin`'s own pattern: the Sync leaving `origin`
-// (#93), and the Chorus cells bordering it, which count as holding a copy
-// of it (#98).
+// (#93), or for a pattern that counts Sync partners every Sync's far
+// oscillator; and the Chorus cells bordering it, which count as holding a
+// copy of it (#98).
 function overrideFor(board: Board, origin: Placement): AdjacencyOverride {
-  return { ...syncStep(board, origin), ...chorusHolds(board, origin) };
+  const syncs = patternOf(origin.module)?.syncs === "partners" ? syncPartners(board, origin) : syncStep(board, origin);
+  return { ...syncs, ...chorusHolds(board, origin) };
+}
+
+// Every oscillator a Sync joins to `origin`, from it or to it (Unison,
+// review of #90), as one more partner beside its neighbours: the
+// neighbour the cord leaves through still counts. `via` is the cord's
+// source, so the outline can follow it.
+function syncPartners(board: Board, origin: Placement): Pick<AdjacencyOverride, "partners"> {
+  const partners = board.cables.flatMap((cable) => {
+    if (!joinsOscillators(cable.type)) return [];
+    const far = sameCell(cable.source, origin.cell) ? cable.target : sameCell(cable.target, origin.cell) ? cable.source : null;
+    const held = far && moduleAt(board, far);
+    if (!held || categoryOf(held.module) !== "oscillator") return [];
+    return [{ cell: { q: far.q, r: far.r }, module: held.module, via: { q: cable.source.q, r: cable.source.r } }];
+  });
+  return partners.length === 0 ? {} : { partners: () => partners };
 }
 
 // A Sync from `origin` (issue #93): a step from `origin` in the direction
@@ -171,6 +191,7 @@ export function instancesOf(board: Board, origin: Placement, override: Adjacency
       const held = partnerAt(view, end.cell, ruleFor(pattern, index));
       if (held && !sameCell(held.cell, origin.cell)) partners.push(end.via ? { ...held, via: end.via } : held);
     });
+    partners.push(...(override.partners?.() ?? []));
     if (partners.length < need) continue;
     for (const group of pattern.distinct === "type" ? byType(partners) : [partners]) {
       // Keyed by cell: two paths reaching one cell, by cord or not, are one.
