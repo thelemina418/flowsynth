@@ -120,3 +120,76 @@ describe("the stacking cap", () => {
     expect(s.game.console.channels.sine).toBeLessThan(250);
   });
 });
+
+// The worst Record stack (spec chunk 08, issue #103): a Supersaw closed
+// through a Sync, beside a Chorus, fed by a Sequencer and a Clock, in a
+// Reverb's field. Every Record type rides geometry, the charge log or the
+// one strongest lift, so it still grows slower per level than a level
+// costs.
+describe("the stacking cap with the worst Record stack", () => {
+  const SUPERSAW = { q: -2, r: 2 };
+  const LINE: Cell[] = [O, NE, { q: 2, r: -2 }];
+
+  // Ring 4 owned on the Record arc, every class open far enough for each
+  // type, both Tapers at their cap. The Sync from (−2,2) to O leaves it NE,
+  // so the line O, (1,−1), (2,−2) closes it. The Sequencer on (−2,3)
+  // faces NW through it; the Clock on (−1,3) charges both Sync ends; the
+  // Reverb on (−1,2) fields the Supersaw, the Sequencer and the Clock;
+  // the Chorus on (−3,2) borders it.
+  function record(): GameState {
+    const s = fresh();
+    const cells: Cell[] = [];
+    for (let q = -4; q <= 4; q++) for (let r = -4; r <= 4; r++) if (Math.abs(q + r) <= 4) cells.push({ q, r });
+    ownCells(s, cells);
+    s.game.board.arc = "record";
+    s.game.openClasses.push("roadie", "mixer");
+    s.game.console.master = { channelTaper: 10, busTaper: 10 };
+    s.game.console.shown = { console: true, buses: true };
+    s.game.board.placements = [
+      { cell: SUPERSAW, module: "supersaw" },
+      { cell: LINE[0]!, module: "sine" },
+      { cell: LINE[1]!, module: "triangle" },
+      { cell: LINE[2]!, module: "saw" },
+      { cell: { q: -3, r: 2 }, module: "chorus" },
+      { cell: { q: -2, r: 3 }, module: "sequencer", facing: 5 },
+      { cell: { q: -1, r: 3 }, module: "clock" },
+      { cell: { q: -1, r: 2 }, module: "reverb" },
+    ];
+    s.game.board.cables = [{ type: "sync", source: SUPERSAW, target: O }];
+    return s;
+  }
+
+  const supersaw = (s: GameState) => s.game.rates.oscillators.find((o) => same(o.cell, SUPERSAW))!;
+
+  function atRecordLevel(s: GameState, level: number): void {
+    const types: ModuleType[] = ["supersaw", "sine", "triangle", "saw", "chorus", "sequencer", "clock", "reverb"];
+    for (const t of types) s.game.console.channels[t] = level;
+    s.game.console.buses = { oscillator: level, modulator: level, effect: level, arm: level };
+    recompute(s);
+  }
+
+  it("closes through the Sync, takes the Sequencer's and the Clock's charge, and one lift", () => {
+    const s = record();
+    recompute(s);
+    expect(supersaw(s).instances).toHaveLength(1);
+    expect(supersaw(s).chargeReceived.toNumber()).toBeCloseTo(4 * 1.2 + 10 * 1.2, 9);
+    expect(supersaw(s).liftFrom).toBe("reverb");
+    expect(supersaw(s).liftsOffered).toBe(1);
+  });
+
+  it("gains less ν per level of every fader than a level costs", () => {
+    const s = record();
+    const fader = { kind: "channel", type: "supersaw" } as const;
+    atRecordLevel(s, 40);
+    const cost40 = costOf(s, fader).toNumber();
+    s.game.console.channels.supersaw = 41;
+    const costGrowth = costOf(s, fader).toNumber() / cost40;
+    expect(costGrowth).toBeCloseTo(1.3, 9);
+    atRecordLevel(s, 60);
+    const before = supersaw(s).rate;
+    atRecordLevel(s, 61);
+    const perStep = div(supersaw(s).rate, before).toNumber();
+    expect(perStep).toBeGreaterThan(1);
+    expect(perStep).toBeLessThan(costGrowth);
+  });
+});
