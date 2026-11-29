@@ -1,7 +1,7 @@
 import { cellKind, wallHp } from "../../engine/board";
 import { FACING_NAMES, ring, sameCell, type Cell, type Facing } from "../../engine/hex";
 import { className } from "../../engine/habits";
-import { modifierName, wallOf } from "../../engine/map";
+import { modifierName, twinOf, wallOf } from "../../engine/map";
 import { categoryName, categoryOf, moduleName, takesCharge } from "../../engine/modules";
 import { cableFrom, moduleAt } from "../../engine/placement";
 import { D, eq, fmtHp, fmtPercent, fmtRate, gt, mul } from "../../engine/num";
@@ -59,16 +59,21 @@ export function hexDetail(board: Board, rates: BoardRates, cell: Cell): DetailLi
 // `Pressure ×2`, and the bordering oscillators it reduces (issue #52). Once
 // a Patch targets it, the damage it takes is its effect line (issue #34).
 // The HP is the board's, live in flow (issue #49); the rest is the wall's
-// rate (spec chunk 05).
+// rate (spec chunk 05). A Twinned pair's HP and regen are its pool's.
 function wallLines(board: Board, rates: BoardRates, cell: Cell): DetailLine[] {
   const wall = wallOf(cell);
   const rate = wallRateAt(rates, cell);
+  const twin = twinOf(cell);
   const opens = wall.opens === null ? "" : ` · opens ${className(wall.opens)}`;
   const lines: DetailLine[] = [
     { text: `${wall.name} · Wall · ring ${ring(cell)}${opens}` },
-    { text: `${fmtHp(wallHp(board, cell))} / ${fmtHp(rate.full)} HP · regen ${fmtRate(rate.regen)}/s` },
+    { text: `${fmtHp(wallHp(board, cell))} / ${fmtHp(rate.full)} HP${twin ? " shared" : ""} · regen ${fmtRate(rate.regen)}/s` },
   ];
-  if (wall.modifier !== null) lines.push({ text: modifierName(wall.modifier) });
+  // A Twinned wall (issue #85) names the wall it shares its pool with.
+  if (wall.modifier !== null) {
+    const name = modifierName(wall.modifier);
+    lines.push({ text: twin ? `${name} with ${wallOf(twin).name} (${twin.q},${twin.r})` : name });
+  }
   // A Filter facing it cancels its pressure on every module (issue #70).
   const on = rate.filtered ? " · filtered" : rate.pressed === 0 ? "" : ` on ${modules(rate.pressed)}`;
   lines.push({ text: `Pressure ${fmtPercent(rate.pressure)}%${on}` });

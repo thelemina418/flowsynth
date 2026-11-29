@@ -113,6 +113,29 @@ describe("the board on a fresh start", () => {
     expect(others).not.toContain(glyph.getAttribute("d"));
   });
 
+  it("engraves Twinned on both its Gneisses once Demo lights ring 3, and draws the edge they share (issue #85)", () => {
+    const shell = mountFresh();
+    const s = createInitialState();
+    expect(host.querySelector('[data-shared-edge]')).toBeNull();
+    s.game.board.arc = "demo";
+    act(() => void (shell.state.value = s));
+    const glyphs = [...host.querySelectorAll('[data-modifier="twinned"]')];
+    expect(glyphs.map((g) => g.closest("[data-cell]")!.getAttribute("data-cell"))).toEqual(["3,-2", "3,-1"]);
+    const others = ["pressureDouble", "armOnly", "regenX4", "noDamageBeside", "noCables"].map((m) => host.querySelector(`[data-modifier="${m}"]`)!.getAttribute("d"));
+    expect(others).not.toContain(glyphs[0]!.getAttribute("d"));
+    const edges = [...host.querySelectorAll("[data-shared-edge]")];
+    expect(edges.map((e) => e.getAttribute("data-shared-edge"))).toEqual(["3,-2|3,-1"]);
+  });
+
+  it("drops the shared edge once the pair is conquered (issue #85)", () => {
+    const shell = mountFresh();
+    const s = createInitialState();
+    s.game.board.arc = "demo";
+    s.game.board.open.push({ q: 3, r: -2 }, { q: 3, r: -1 });
+    act(() => void (shell.state.value = s));
+    expect(host.querySelector("[data-shared-edge]")).toBeNull();
+  });
+
   it("leaves open and dark cells without detail", () => {
     mountFresh();
     for (const cell of [...cells("dark"), ...cells("open")]) expect(cell.textContent).toBe("");

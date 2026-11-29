@@ -90,6 +90,8 @@ describe("the authored map", () => {
     const sketch = modified.filter((w) => ring(w.cell) <= 2).map((w) => w.wall.modifier);
     expect(sketch.sort()).toEqual(["armOnly", "pressureDouble"]);
     expect(modified.length * 6).toBeLessThanOrEqual(87);
+    // The addendum's count (issue #85): 14 of 87, the cap.
+    expect(modified).toHaveLength(14);
   });
 
   it("leaves every ring-5 wall plain, for chunk 08 to re-author (issue #82)", () => {
@@ -106,6 +108,11 @@ describe("the authored map", () => {
 
   it("puts No cables on the ring-3 Gneiss (2,−3) (issue #84)", () => {
     expect(brief({ q: 2, r: -3 })).toEqual({ name: "Gneiss", modifier: "noCables", opens: null });
+  });
+
+  it("puts Twinned on the touching ring-3 Gneisses (3,−2) and (3,−1) (issue #85)", () => {
+    expect(brief({ q: 3, r: -2 })).toEqual({ name: "Gneiss", modifier: "twinned", opens: null });
+    expect(brief({ q: 3, r: -1 })).toEqual({ name: "Gneiss", modifier: "twinned", opens: null });
   });
 
   it("marks only Flint and the Schist", () => {

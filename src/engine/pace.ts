@@ -6,7 +6,7 @@ import { cellKind, isOpen, wallHp } from "./board";
 import { addCell, cellKey, DIRECTIONS, distance, FACING_NAMES, lifetimeCells, neighbours, ring, sameCell, type Cell } from "./hex";
 import { demoBegun, prestigeAvailable, prestigeGainOf } from "./era";
 import { goalOf, PRESTIGE_GOAL } from "./goal";
-import { BASALT_CELLS, besideDeals, cableEndsBeside, FLINT_CELL, MODIFIERS, modifierName, SCHIST_CELL, SHALE_CELL, wallAt, wallOf, type Modifier, type WallKind } from "./map";
+import { BASALT_CELLS, besideDeals, cableEndsBeside, FLINT_CELL, MODIFIERS, modifierName, poolCells, SCHIST_CELL, SHALE_CELL, twinOf, wallAt, wallOf, type Modifier, type WallKind } from "./map";
 import { cableFrom, moduleAt, placedCount } from "./placement";
 import { arrivalOf, classLevel, grantsOf, type Grants } from "./levels";
 import { armRole, categoryOf, MODULE_TYPES, hasFacing, isArm, isEffect, isModulator, isOscillator, moduleName, patternOf, strikeOf, takesCharge, type PartnerRule, type Pattern } from "./modules";
@@ -124,6 +124,7 @@ const MODIFIER_TARGETS: Record<Modifier, string> = {
   regenX4: "the ring-3 Gneiss (−2,−1), with the Maul, before the Obsidian (Demo)",
   noDamageBeside: "the ring-3 Gneiss (−3,1), with the Inverter and a Delay, before the Obsidian (Demo)",
   noCables: "the ring-3 Gneiss (2,−3), with the Striker, before the Obsidian (Demo)",
+  twinned: "the ring-3 Gneisses (3,−2) and (3,−1), with the Pulse, before the Obsidian (Demo)",
 };
 const modifiedConquered = (modifier: Modifier) => (s: GameState) => s.game.board.open.some((cell) => wallAt(cell)?.modifier === modifier);
 
@@ -575,13 +576,15 @@ export function goalWalls(state: GameState): Cell[] | null {
 
 // The modifiers authored as Demo puzzles (spec 07 addendum): walls the
 // runner fights once the first Gneiss is down, before the Obsidian.
-const DEMO_PUZZLES: readonly Modifier[] = ["regenX4", "noDamageBeside", "noCables"];
+const DEMO_PUZZLES: readonly Modifier[] = ["regenX4", "noDamageBeside", "noCables", "twinned"];
 
 // After the first Gneiss (spec 07 addendum, issue #82): the standing Demo
 // puzzle walls an owned cell borders; then, for a `No cables` puzzle no
 // owned cell borders yet (it sits past ring 2's unowned walls, and only a
 // Striker beside it answers it), the standing ring-2 walls beside it that
-// one does, its way in (issue #84); then the nearest Obsidians. Every target is weighed, so
+// one does, its way in (issue #84), and for a Twinned pair no owned cell
+// borders, the standing ring-2 wall beside both (issue #85); then the
+// nearest Obsidians. Every target is weighed, so
 // the soonest to fall is fought.
 function afterGneiss(state: GameState): Cell[] {
   const board = state.game.board;
@@ -591,8 +594,17 @@ function afterGneiss(state: GameState): Cell[] {
     const modifier = wallAt(cell)?.modifier;
     return modifier != null && DEMO_PUZZLES.includes(modifier) && standing(cell);
   });
-  const ways = puzzles.filter((p) => !bordered(p) && !cableEndsBeside(wallOf(p))).flatMap((p) => lifetimeCells().filter((c) => ring(c) === 2 && distance(c, p) === 1 && standing(c) && bordered(c)));
-  return [...puzzles.filter(bordered), ...ways, ...standingOfKind(state, "obsidian")];
+  const reachable = (p: Cell) => poolCells(p).some(bordered);
+  // A `No cables` wall's way in is any ring-2 wall beside it; a Twinned
+  // pair's (issue #85) is a ring-2 wall bordering both, where the Pulse
+  // that answers it stands.
+  const waysIn = (p: Cell): Cell[] => {
+    if (cableEndsBeside(wallOf(p)) && twinOf(p) === null) return [];
+    const pool = poolCells(p);
+    return lifetimeCells().filter((c) => ring(c) === 2 && pool.every((w) => distance(c, w) === 1) && standing(c) && bordered(c));
+  };
+  const ways = puzzles.filter((p) => !reachable(p)).flatMap(waysIn).filter((c, i, all) => all.findIndex((o) => sameCell(o, c)) === i);
+  return [...puzzles.filter(reachable), ...ways, ...standingOfKind(state, "obsidian")];
 }
 
 // The lit walls of a kind nearest the owned cells (spec chunk 07, issue

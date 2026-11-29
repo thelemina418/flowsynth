@@ -4,7 +4,7 @@ import { normalizeHabitColor } from "./habits";
 import { SAVE_VERSION } from "./constants";
 import { D, fromSave, gte, isNum, lte, NumFault, toSave, type Num } from "./num";
 import { ARCS, cellKind, openingBoard } from "./board";
-import { wallAt } from "./map";
+import { poolFull, poolKey, wallAt } from "./map";
 import { openMixer } from "./conquest";
 import { cellKey, isFacing, LIFETIME_RADIUS, ring, type Cell } from "./hex";
 import { channelBaseOf, hasFacing, isEffect, isModuleCategory, isModuleType } from "./modules";
@@ -545,19 +545,21 @@ function readBoard(raw: unknown, prestiges: number): Board {
 // Wall HP (issue #49), an additive v16 field: missing, every wall is at
 // full HP. An entry is dropped, leaving its wall full, when its cell isn't
 // a wall inside the arc (a conquered cell is open), when its HP isn't a
-// finite figure, or when it is ≤ 0 or ≥ the kind's full HP. A second entry
-// for one wall is dropped too.
+// finite figure, or when it is ≤ 0 or ≥ the kind's full HP (a twinned
+// pool's, issue #85). A second entry for one wall (or pool) is dropped too.
 function readWalls(raw: unknown, board: Board): WallHp[] {
   if (!Array.isArray(raw)) return [];
   const seen = new Set<string>();
   const walls: WallHp[] = [];
   for (const item of raw) {
     if (!isRecord(item) || typeof item.hp !== "string" || !readableNum(item.hp)) continue;
-    const cell = readCell(item.cell);
-    const wall = cell && wallAt(cell);
-    if (!cell || !wall || cellKind(board, cell) !== "wall" || seen.has(cellKey(cell))) continue;
+    const read = readCell(item.cell);
+    // A twinned wall's entry is its pool's (issue #85): held under the
+    // pool's key, and below the pool's full.
+    const cell = read && wallAt(read) ? poolKey(read) : null;
+    if (!cell || cellKind(board, cell) !== "wall" || seen.has(cellKey(cell))) continue;
     const hp = fromSave(item.hp);
-    if (!Number.isFinite(hp.toNumber()) || lte(hp, 0) || gte(hp, wall.hp)) continue;
+    if (!Number.isFinite(hp.toNumber()) || lte(hp, 0) || gte(hp, poolFull(cell))) continue;
     seen.add(cellKey(cell));
     walls.push({ cell, hp });
   }

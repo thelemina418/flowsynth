@@ -139,6 +139,7 @@ export const ENTRIES: readonly AuthoredEntry[] = [
       { text: `${modifierName("regenX4")} · its regen counts four times`, when: sighted("regenX4") },
       { text: `${modifierName("noDamageBeside")} · Arms and cables from beside it deal it nothing`, when: sighted("noDamageBeside") },
       { text: `${modifierName("noCables")} · no cable may end on it or beside it`, when: sighted("noCables") },
+      { text: `${modifierName("twinned")} · two touching walls share one HP pool and fall together`, when: sighted("twinned") },
     ],
     revealed: () => true,
   },

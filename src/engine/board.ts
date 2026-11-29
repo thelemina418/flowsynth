@@ -1,5 +1,5 @@
 import { cellKey, lifetimeCells, ring, type Cell } from "./hex";
-import { wallOf } from "./map";
+import { poolFull, poolKey } from "./map";
 import type { Num } from "./num";
 import type { Arc, Board } from "./types";
 
@@ -43,10 +43,11 @@ export function cellKind(board: Board, cell: Cell): CellKind {
 }
 
 // A wall's current HP: its board entry while below full, else its full HP
-// (issue #49). The one reader of `board.walls` for a wall's HP.
+// (issue #49). The one reader of `board.walls` for a wall's HP. A twinned
+// wall (issue #85) reads its pool's, held under the pool's key.
 export function wallHp(board: Board, cell: Cell): Num {
-  const key = cellKey(cell);
-  return board.walls.find((w) => cellKey(w.cell) === key)?.hp ?? wallOf(cell).hp;
+  const key = cellKey(poolKey(cell));
+  return board.walls.find((w) => cellKey(w.cell) === key)?.hp ?? poolFull(cell);
 }
 
 // The lifetime board, ring by ring outward, each cell with its kind.
