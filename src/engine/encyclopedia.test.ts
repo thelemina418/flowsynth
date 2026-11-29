@@ -112,6 +112,27 @@ describe("Encyclopedia reveals", () => {
     expect(ids(s)).toContain("release");
   });
 
+  it("Drone and Pad arrive with Engineer Lv 8 and Lv 9, each with its breather-only pattern (issue #94)", () => {
+    const s = fresh();
+    giveOscillators(s, { arrive: ["drone"] });
+    expect(applyIn(s, { type: "selectHabit", id: null }).ok).toBe(true);
+    expect(ids(s)).toContain("drone");
+    expect(ids(s)).not.toContain("pad");
+    giveOscillators(s, { arrive: ["pad"] });
+    expect(applyIn(s, { type: "selectHabit", id: null }).ok).toBe(true);
+    const entry = (id: string) => entriesOf(s).find((e) => e.id === id)!;
+    expect(entry("drone")).toEqual({
+      id: "drone",
+      title: "Drone",
+      lines: ["Flow · 1 ν/s", "Breather · 4 ν/s", "Pattern · breather oscillators on two opposite sides · in breathers only", "R · 5", "Engineer Lv 8"],
+    });
+    expect(entry("pad")).toEqual({
+      id: "pad",
+      title: "Pad",
+      lines: ["Flow · 0 ν/s", "Breather · 8 ν/s", "Pattern · breather oscillators on 3 or more of its 6 neighbours · in breathers only", "R · 6 · one instance at most", "Engineer Lv 9"],
+    });
+  });
+
   it("Formant and Noise arrive with Engineer Lv 7 and Lv 8, each with its pattern (issue #75)", () => {
     const s = fresh();
     giveOscillators(s, { arrive: ["formant"] });
