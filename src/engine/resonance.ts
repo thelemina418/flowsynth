@@ -2,7 +2,7 @@ import { legsOf } from "./cables";
 import { addCell, DIRECTIONS, cellKey, mirror, rotate, sameCell, type Cell } from "./hex";
 import { categoryOf, patternOf, type PartnerRule, type Pattern } from "./modules";
 import { moduleAt } from "./placement";
-import type { Board, Placement, ResonanceInstance } from "./types";
+import type { Board, ModuleType, Placement, ResonanceInstance, ResonancePartner } from "./types";
 
 // The resonance matcher (spec chunk 02, issue #26). A pattern is data
 // relative to its oscillator (engine/modules.ts); this module turns it,
@@ -10,12 +10,60 @@ import type { Board, Placement, ResonanceInstance } from "./types";
 // It reads the pattern's data, never the oscillator's type: a per-path
 // partner rule and the `cabled` requirement (issue #75) are data too.
 
-// The one adjacency question: the cell next to `cell` in `direction`.
-// Every pattern step goes through it, so chunk 08's Sync cables, which
-// make two oscillators count as adjacent, extend it here without touching
-// the matcher.
-export function adjacent(_board: Board, cell: Cell, direction: number): Cell {
-  return addCell(cell, DIRECTIONS[direction]!);
+// The override point (issue #91): what, for one oscillator's own pattern,
+// differs from the real board. `step` answers a step from the oscillator
+// itself in a (turned) direction: a cell to land on instead of the real
+// neighbour, with `via` the oscillator whose cord it went through (Sync,
+// #93), or null for the real neighbour. `holds` says a cell counts as
+// holding a type (Chorus, #98), or undefined for what the board holds.
+// Only this module builds one (`overrideFor`), from the board and the
+// oscillator; nothing outside the matcher branches on it.
+export interface AdjacencyOverride {
+  step?(direction: number): { cell: Cell; via: Cell } | null;
+  holds?(cell: Cell): ModuleType | undefined;
+}
+
+// The override for `origin`'s own pattern. Nothing fills it yet: #93 adds
+// the Sync leaving `origin`, #98 the Chorus cells bordering it.
+function overrideFor(_board: Board, _origin: Placement): AdjacencyOverride {
+  return {};
+}
+
+// Whose pattern the matcher is walking, and how that oscillator sees the board.
+interface View {
+  board: Board;
+  origin: Placement;
+  override: AdjacencyOverride;
+}
+
+interface Step {
+  cell: Cell;
+  via?: Cell;
+}
+
+// The one adjacency question: the cell next to `at` in `direction`, as the
+// origin's own pattern sees it. Every pattern step goes through it; only a
+// step from the origin itself consults the override.
+function adjacent(view: View, at: Step, direction: number): Step {
+  if (sameCell(at.cell, view.origin.cell)) {
+    const far = view.override.step?.(direction);
+    if (far) return { cell: far.cell, via: far.via };
+  }
+  return { cell: addCell(at.cell, DIRECTIONS[direction]!), ...(at.via ? { via: at.via } : {}) };
+}
+
+// What `cell` holds, as the origin's own pattern sees it.
+function partnerAt(view: View, cell: Cell): ResonancePartner | null {
+  const counts = view.override.holds?.(cell);
+  const held = moduleAt(view.board, cell);
+  if (counts) return { cell: { q: cell.q, r: cell.r }, module: counts, ...(held && held.module !== counts ? { holds: held.module } : {}) };
+  return held ? { cell: { q: held.cell.q, r: held.cell.r }, module: held.module } : null;
+}
+
+// Each orientation's partner steps: where every path of `pattern` ends.
+function walks(view: View, pattern: Pattern): Step[][] {
+  return orientations(pattern).map((turn) =>
+    pattern.paths.map((path) => path.reduce((at, step) => adjacent(view, at, turn[step]!), { cell: view.origin.cell } as Step)));
 }
 
 function directionIndex(vector: Cell): number {
@@ -49,39 +97,47 @@ function cabledInto(board: Board, cell: Cell): boolean {
   return board.cables.some((cable) => legsOf(cable).some((leg) => sameCell(leg, cell)));
 }
 
-function admits(rule: PartnerRule, placement: Placement): boolean {
+function admits(rule: PartnerRule, placement: ResonancePartner): boolean {
   if (rule.kind === "any") return true;
   if (rule.kind === "type") return placement.module === rule.module;
   return categoryOf(placement.module) === rule.category;
 }
 
 // Each orientation of a pattern laid on `origin`: its partner cells in
-// path order, each with the rule its partner must satisfy. The pace
-// runner reads it to close a pattern (issue #77); the matcher's own walk
-// is the same.
-export function patternCells(board: Board, pattern: Pattern, origin: Cell): { cell: Cell; rule: PartnerRule }[][] {
-  return orientations(pattern).map((turn) =>
-    pattern.paths.map((path, index) => ({ cell: path.reduce((at, step) => adjacent(board, at, turn[step]!), origin), rule: ruleFor(pattern, index) })));
+// path order, each with the rule its partner must satisfy (and `via` when
+// the path went through a cord). The pace runner reads it to close a
+// pattern (issue #77); the matcher's own walk is the same. `override` is
+// for tests; the matcher builds its own.
+export function patternCells(
+  board: Board,
+  pattern: Pattern,
+  origin: Placement,
+  override: AdjacencyOverride = overrideFor(board, origin),
+): { cell: Cell; rule: PartnerRule; via?: Cell }[][] {
+  return walks({ board, origin, override }, pattern).map((ends) =>
+    ends.map((end, index) => ({ ...end, rule: ruleFor(pattern, index) })));
 }
 
 // The satisfied instances of the pattern of the oscillator `origin`. Two
 // orientations that land on the same partner cells are one instance.
-export function instancesOf(board: Board, origin: Placement): ResonanceInstance[] {
+// `override` is for tests; the matcher builds its own.
+export function instancesOf(board: Board, origin: Placement, override: AdjacencyOverride = overrideFor(board, origin)): ResonanceInstance[] {
   const pattern = patternOf(origin.module);
   if (!pattern) return [];
   if (pattern.cabled && !cabledInto(board, origin.cell)) return [];
+  const view: View = { board, origin, override };
   const need = pattern.atLeast ?? pattern.paths.length;
   const found = new Map<string, ResonanceInstance>();
-  for (const turn of orientations(pattern)) {
-    const partners: Placement[] = [];
-    pattern.paths.forEach((path, index) => {
-      const cell = path.reduce((at, step) => adjacent(board, at, turn[step]!), origin.cell);
-      const held = moduleAt(board, cell);
-      if (held && !sameCell(held.cell, origin.cell) && admits(ruleFor(pattern, index), held)) partners.push(held);
+  for (const ends of walks(view, pattern)) {
+    const partners: ResonancePartner[] = [];
+    ends.forEach((end, index) => {
+      const held = partnerAt(view, end.cell);
+      if (held && !sameCell(held.cell, origin.cell) && admits(ruleFor(pattern, index), held)) partners.push(end.via ? { ...held, via: end.via } : held);
     });
     if (partners.length < need) continue;
+    // Keyed by cell: two paths reaching one cell, by cord or not, are one.
     const key = partners.map((p) => cellKey(p.cell)).sort().join(" ");
-    if (!found.has(key)) found.set(key, { partners: partners.map((p) => ({ cell: { q: p.cell.q, r: p.cell.r }, module: p.module })) });
+    if (!found.has(key)) found.set(key, { partners });
   }
   return [...found.values()];
 }

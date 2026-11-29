@@ -307,7 +307,17 @@ export type Cable =
 // One satisfied instance of an oscillator's pattern (issue #26): a distinct
 // set of partner cells, each with the module it holds.
 export interface ResonanceInstance {
-  partners: Placement[];
+  partners: ResonancePartner[];
+}
+
+// A partner of a resonance instance: the cell and the module the pattern's
+// rule saw there. A stand-in (issue #91) says so: `via` is the oscillator
+// whose Sync the path left through (chunk 08, #93), so the outline can
+// follow that cord; `holds` is what the cell really holds when it counts
+// as `module` (a Chorus, #98). Both are absent for a plain neighbour.
+export interface ResonancePartner extends Placement {
+  via?: Cell;
+  holds?: ModuleType;
 }
 
 // One placed oscillator's rate (mechanics-sketch.md, Rates):
