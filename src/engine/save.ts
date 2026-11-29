@@ -423,8 +423,9 @@ function readNested(records: Record<string, unknown>, game: Record<string, unkno
   openMixer({ board, openClasses });
   // The allowance and arrived types are derived from class credit (issue
   // #38): a saved `allowance`, `arrived`, `cableAllowance` or
-  // `arrivedCables` is ignored.
-  const { cableAllowance, syncAllowance, arrivedCables, arrived } = grantsOf({ records: { ...fresh.records, classCredit }, game: { ...fresh.game, openClasses } });
+  // `arrivedCables` is ignored. They read the board being loaded, never the
+  // opening one: a Corundum open brings the burst (issue #102).
+  const { cableAllowance, syncAllowance, arrivedCables, arrived } = grantsOf({ records: { ...fresh.records, classCredit }, game: { ...fresh.game, openClasses, board } });
   // An Effect whose type hasn't arrived (Mixer isn't open) returns to
   // unplaced, as a live placement would refuse it (issue #68).
   board.placements = board.placements.filter((p) => !isEffect(p.module) || arrived.includes(p.module));

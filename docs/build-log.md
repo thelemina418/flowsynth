@@ -934,6 +934,13 @@ DRY 48.3h–55.0h: 6.7h with no new milestone
 - **Readouts.** The Hex detail's one effect line counts the bordering oscillators closed through a copy: `Chorus · closes 1 pattern`. An oscillator's shape names the Chorus, the module on the cell (`closes Chorus–Sine`), rather than the copy it counts as.
 - **Pace runner.** It may place the Chorus (it is in the arrivals list); `patternCells` rows carry `counts` for a cell that counts as a type, and `fillsFor` treats such a cell as already filled.
 
+### The Corundum burst, the Ram and the Looper (#102)
+
+- Built: the burst as a conquest grant in `grantsOf` (per-class `BURST` rows), the Ram (`stopsRegen`), the Looper (role `loop`), their entries, glyphs, readouts and the Looper's selected-only outline (`Loop.tsx`), and the `Burst` probe.
+- Fixed: the save reader called `grantsOf` with the opening board, so a save with a Corundum open would have dropped a placed Looper and lost the burst's allowance. It now passes the loaded board.
+- Improvised: the Ram and Looper glyphs; the Encyclopedia entries' wording; per-entry unseen dots in the list (story 53 asks for one per entry, the door's stays). A Looper copies the sum of its field's modulators as one delivery onto the landing, which is the same as one copy each under the log and at 1:1.
+- Pace runner: not run for this ticket (consulted, not a gate); the runner places the Ram and Looper through its generic Arm and Effect candidates once they arrive.
+
 ### Drone and Pad (#94)
 
 - **What ships.** The Drone (alongside Engineer Lv 8's Oscillator: 1 ν/s in flow, 4 in breathers, breather-only pattern two opposite breather-oscillator sides, R 5, channel 5e5) and the Pad (alongside Lv 9's: 0 / 8, breather-only pattern 3 or more breather-oscillator sides, R 6, channel 2e6), at the spec's starting numbers. A `breather` catalogue flag on the Release, Drone and Pad, a `breather` partner rule read from it, and `Pattern.when: "breather"`. `OscillatorRate` gains `breatherResonance`, and `resonance` stays the flow factor.

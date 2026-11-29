@@ -43,12 +43,17 @@ const PATHS: Record<ModuleType, string> = {
   // runs on past its tip, for the Arm that strikes two walls in a line
   // (issue #97).
   lance: "M -9 0 L 5 0 M -5 -3 L -5 3 M 5 -2 L 9 0 L 5 2 Z",
+  // A ram's head: a heavy shaft into a blunt, wide face with a lip at
+  // each corner, broader than the Maul's (issue #102).
+  ram: "M -9 0 L 0 0 M 0 -4 L 6 -4 L 9 -2 L 9 2 L 6 4 L 0 4 Z M 0 -1.5 L -3 -1.5 M 0 1.5 L -3 1.5",
   // A burst: a centre bar with a chevron out to each side, for the Arm
   // that strikes every wall around it (issue #73).
   pulse: "M 0 -4 L 0 4 M -4 -4 L -9 0 L -4 4 M 4 -4 L 9 0 L 4 4",
   // A source with two rings of echo spreading to both sides: the field
   // (issue #68).
   reverb: "M -1 0 L 1 0 M -3 -3 A 4.2 4.2 0 0 0 -3 3 M 3 -3 A 4.2 4.2 0 0 1 3 3 M -6.5 -4 A 6 6 0 0 0 -6.5 4 M 6.5 -4 A 6 6 0 0 1 6.5 4",
+  // A loop: one closed turn, then an arrow carrying it on (issue #102).
+  looper: "M -7.5 0 A 3.5 3.5 0 1 0 -0.5 0 A 3.5 3.5 0 1 0 -7.5 0 M -0.5 0 L 9 0 M 6.5 -2.5 L 9 0 L 6.5 2.5",
   // A wave passing a gate: the tall side cut short past it (issue #70).
   filter: "M -9 0 C -7 -6 -5 -6 -3 0 S 1 6 3 0 M 3 -4 L 3 4 M 3 0 L 9 0",
   // A pulse, then two fading repeats of it down the line: the echo
