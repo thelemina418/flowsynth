@@ -40,20 +40,26 @@ const KINDS: Record<WallKind, WallKindStats> = {
 // it is fought, as data the rates read. `pressureDouble`: the wall's
 // pressure counts twice. `armOnly`: only Blades damage it, and a Patch
 // into it is refused. `regenX4`: its regen counts four times (spec 07
-// addendum, issue #82).
-export type Modifier = "pressureDouble" | "armOnly" | "regenX4";
+// addendum, issue #82). `noDamageBeside`: nothing beside it damages it,
+// neither an Arm nor a cable leg from a bordering modulator (issue #83).
+export type Modifier = "pressureDouble" | "armOnly" | "regenX4" | "noDamageBeside";
 
 interface ModifierSpec {
   name: string;
   // What the wall's kind regen and pressure are multiplied by. 1 when absent.
   regen?: number;
   pressure?: number;
+  // False when nothing beside the wall damages it: an Arm (always beside
+  // what it strikes), or a cable leg from a modulator bordering it. True
+  // when absent.
+  besideDeals?: boolean;
 }
 
 const MODIFIER_SPECS: Record<Modifier, ModifierSpec> = {
   pressureDouble: { name: "Pressure ×2", pressure: 2 },
   armOnly: { name: "Only Arm damage" },
   regenX4: { name: "Regen ×4", regen: 4 },
+  noDamageBeside: { name: "No damage from beside it", besideDeals: false },
 };
 
 export const MODIFIERS = Object.keys(MODIFIER_SPECS) as readonly Modifier[];
@@ -72,6 +78,12 @@ export function regenOf(wall: AuthoredWall): Num {
 // its modifier's factor.
 export function pressureOf(wall: AuthoredWall): number {
   return wall.pressure * (wall.modifier === null ? 1 : (MODIFIER_SPECS[wall.modifier].pressure ?? 1));
+}
+
+// Whether a source beside the wall (an Arm, or a cable leg whose jack
+// borders it) damages it. The rates read this, never a modifier name.
+export function besideDeals(wall: AuthoredWall): boolean {
+  return wall.modifier === null || (MODIFIER_SPECS[wall.modifier].besideDeals ?? true);
 }
 
 export interface AuthoredWall {
@@ -130,7 +142,7 @@ const MAP: Record<string, Entry> = {
   "-2,3": ["gneiss", "pressureDouble", null],
   "-3,3": ["obsidian", null, null],
   "-3,2": ["gneiss", null, null],
-  "-3,1": ["gneiss", null, null],
+  "-3,1": ["gneiss", "noDamageBeside", null],
   // Ring 4.
   "-4,0": ["corundum", null, null],
   "-3,-1": ["granite", null, null],

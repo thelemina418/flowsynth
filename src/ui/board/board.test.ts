@@ -88,6 +88,19 @@ describe("the board on a fresh start", () => {
     expect(glyph.getAttribute("d")).not.toBe(host.querySelector('[data-modifier="armOnly"]')!.getAttribute("d"));
   });
 
+  it("engraves No damage from beside it on its ring-3 Gneiss once Demo lights ring 3, apart from the other marks (issue #83)", () => {
+    const shell = mountFresh();
+    const s = createInitialState();
+    s.game.board.arc = "demo";
+    act(() => void (shell.state.value = s));
+    const glyph = host.querySelector('[data-modifier="noDamageBeside"]')!;
+    expect(glyph.closest("[data-cell]")!.getAttribute("data-cell")).toBe("-3,1");
+    expect(glyph.getAttribute("class")).toBe("modifier-glyph");
+    expect(glyph.getAttribute("d")).toMatch(/^M /);
+    const others = ["pressureDouble", "armOnly", "regenX4"].map((m) => host.querySelector(`[data-modifier="${m}"]`)!.getAttribute("d"));
+    expect(others).not.toContain(glyph.getAttribute("d"));
+  });
+
   it("leaves open and dark cells without detail", () => {
     mountFresh();
     for (const cell of [...cells("dark"), ...cells("open")]) expect(cell.textContent).toBe("");

@@ -6,7 +6,7 @@ import { cellKind, isOpen, wallHp } from "./board";
 import { addCell, cellKey, DIRECTIONS, distance, FACING_NAMES, lifetimeCells, neighbours, sameCell, type Cell } from "./hex";
 import { demoBegun, prestigeAvailable, prestigeGainOf } from "./era";
 import { goalOf, PRESTIGE_GOAL } from "./goal";
-import { BASALT_CELLS, FLINT_CELL, MODIFIERS, modifierName, SCHIST_CELL, SHALE_CELL, wallAt, wallOf, type Modifier, type WallKind } from "./map";
+import { BASALT_CELLS, besideDeals, FLINT_CELL, MODIFIERS, modifierName, SCHIST_CELL, SHALE_CELL, wallAt, wallOf, type Modifier, type WallKind } from "./map";
 import { cableFrom, moduleAt, placedCount } from "./placement";
 import { arrivalOf, classLevel, grantsOf, type Grants } from "./levels";
 import { armRole, categoryOf, MODULE_TYPES, hasFacing, isArm, isEffect, isModulator, isOscillator, moduleName, patternOf, strikeOf, takesCharge, type PartnerRule, type Pattern } from "./modules";
@@ -122,6 +122,7 @@ const MODIFIER_TARGETS: Record<Modifier, string> = {
   pressureDouble: "the ring-1 Basalt (Sketch, 0–15h)",
   armOnly: "the marked Flint, after Roadie opens (Sketch, 0–15h)",
   regenX4: "the ring-3 Gneiss (−2,−1), with the Maul, before the Obsidian (Demo)",
+  noDamageBeside: "the ring-3 Gneiss (−3,1), with the Inverter and a Delay, before the Obsidian (Demo)",
 };
 const modifiedConquered = (modifier: Modifier) => (s: GameState) => s.game.board.open.some((cell) => wallAt(cell)?.modifier === modifier);
 
@@ -573,7 +574,7 @@ export function goalWalls(state: GameState): Cell[] | null {
 
 // The modifiers authored as Demo puzzles (spec 07 addendum): walls the
 // runner fights once the first Gneiss is down, before the Obsidian.
-const DEMO_PUZZLES: readonly Modifier[] = ["regenX4"];
+const DEMO_PUZZLES: readonly Modifier[] = ["regenX4", "noDamageBeside"];
 
 // After the first Gneiss (spec 07 addendum, issue #82): the standing Demo
 // puzzle walls an owned cell borders, then the nearest Obsidians. Every
@@ -742,8 +743,10 @@ function strikingArms(state: GameState): ArmType[] {
 
 // A striking Arm on `cell` turned to strike the Goal's walls: a faced Arm
 // toward the most useful target it borders, a facing-free one as it is.
-// Null when it would strike none.
-function armOn(cell: Cell, arm: ArmType, targets: readonly Cell[]): Action[] | null {
+// Null when it would strike none. A wall nothing beside damages (issue
+// #83) is no Arm's target.
+function armOn(cell: Cell, arm: ArmType, all: readonly Cell[]): Action[] | null {
+  const targets = armTargets(all);
   const place: Action = { type: "placeModule", module: arm, cell };
   if (strikeOf(arm).walls === "bordering") return targets.some((t) => distance(t, cell) === 1) ? [place] : null;
   for (const target of targets) {
@@ -751,6 +754,11 @@ function armOn(cell: Cell, arm: ArmType, targets: readonly Cell[]): Action[] | n
     if (facing !== -1) return [place, ...turns(cell, facing)];
   }
   return null;
+}
+
+// The targets an Arm can damage: all but a `No damage from beside it` wall.
+function armTargets(targets: readonly Cell[]): Cell[] {
+  return targets.filter((t) => besideDeals(wallOf(t)));
 }
 
 // The Arm that strikes the Goal's walls hardest per charge from `cell`
@@ -763,7 +771,7 @@ function heaviestArmFor(state: GameState, cell: Cell, targets: readonly Cell[]):
     const actions = armOn(cell, arm, targets);
     if (!actions) continue;
     const strike = strikeOf(arm);
-    const struck = strike.walls === "bordering" ? targets.filter((t) => distance(t, cell) === 1).length : 1;
+    const struck = strike.walls === "bordering" ? armTargets(targets).filter((t) => distance(t, cell) === 1).length : 1;
     const weight = strike.perCharge * struck;
     if (best === null || weight > best.weight) best = { actions, weight };
   }

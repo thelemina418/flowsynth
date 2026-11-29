@@ -3,6 +3,7 @@ import { applyIn, giveHabit, giveOscillators, giveProducer, openRoadie, ownCells
 import { buyCheapestFader, creditedHoursOf, DEFAULT_TENDING, followGoal, goalWalls, formatPaceReport, placeAllowanceGreedily, prestigeWhenWorthwhile, PROGRESSION_MILESTONES, runPace, type MilestoneProbe, type PaceTurn } from "./pace";
 import { D, gt } from "./num";
 import { wallAt } from "./map";
+import { distance } from "./hex";
 import { PRESTIGE_AT } from "./era";
 import { cloneState, createInitialState } from "./state";
 import { advance } from "./advance";
@@ -672,6 +673,17 @@ describe("the Demo Goal's walls", () => {
   });
 });
 
+describe("the No damage from beside it wall in the Demo fight (issue #83)", () => {
+  it("joins the targets after the first Gneiss once an owned cell borders it", () => {
+    const start = createInitialState();
+    openRoadie(start);
+    ownCells(start, [{ q: 0, r: -2 }, { q: -1, r: -2 }, { q: -2, r: 1 }]);
+    start.game.board.arc = "demo";
+    // The Mixer's Schist (−2,1) borders (−3,1).
+    expect(goalWalls(start)).toEqual([{ q: -2, r: -1 }, { q: -3, r: 1 }, { q: 0, r: -3 }]);
+  });
+});
+
 // Mixer open, as the marked Schist's conquest leaves it: the Reverb and
 // one Effect allowance.
 function openMixer(state: GameState): void {
@@ -732,6 +744,32 @@ describe("fighting a Demo wall", () => {
     const inverters = turn.state.game.board.cables.filter((c) => c.type === "inverter");
     expect(inverters.length).toBeGreaterThan(0);
     expect(inverters.every((c) => wallAt(c.target)?.kind === "gneiss")).toBe(true);
+  });
+
+  it("fights the No damage from beside it wall from two cells off, with an Inverter, and faces no Arm at it (issue #83)", () => {
+    const start = createInitialState();
+    openRoadie(start);
+    start.game.board.arc = "demo";
+    start.game.prestiges = 1;
+    // Both Gneisses before it down, the Mixer's Schist owned: (−3,1)
+    // leads the fight's targets, ahead of the Obsidians.
+    ownCells(start, [{ q: 0, r: -2 }, { q: -1, r: -2 }, { q: -2, r: -1 }, { q: -2, r: 1 }]);
+    start.game.openClasses.push("mixer");
+    start.records.classCredit.producer = 17 * 3600;
+    // Flywheels at 2.7 × 1.1⁴⁰ ≈ 122 charge/s: an Inverter's 5 × nets past
+    // the Gneiss's 500/s, and no Blade layout past the Obsidian's 1e4/s.
+    start.game.console.channels.flywheel = 40;
+    expect(goalWalls(start)![0]).toEqual({ q: -3, r: 1 });
+    const turn = turnOn(start);
+    followGoal(turn);
+    const board = turn.state.game.board;
+    const onWall = board.cables.filter((c) => c.type === "inverter" && c.target.q === -3 && c.target.r === 1);
+    expect(onWall.length).toBeGreaterThan(0);
+    expect(onWall.every((c) => distance(c.source, c.target) > 1)).toBe(true);
+    expect(turn.state.game.rates.walls.find((w) => w.cell.q === -3 && w.cell.r === 1)!.net.toNumber()).toBeGreaterThan(0);
+    for (const arm of turn.state.game.rates.arms) {
+      if (arm.role === "strike") expect(arm.struck.some((h) => h.cell.q === -3 && h.cell.r === 1)).toBe(false);
+    }
   });
 
   it("splits a modulator over two oscillators with a Mult where that lifts more ν than its Patch or reach", () => {

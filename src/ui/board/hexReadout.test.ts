@@ -126,6 +126,31 @@ describe("the Hex detail readout", () => {
     expect(texts(s, { q: -2, r: -1 })).toEqual(["Gneiss · Wall · ring 3", `3e7 / 3e7 HP · regen 2${T}000/s`, "Regen ×4", "Pressure 15%"]);
   });
 
+  it("names No damage from beside it on its Gneiss, under its plain regen (issue #83)", () => {
+    const s = laid([]);
+    s.game.board.arc = "demo";
+    expect(texts(s, { q: -3, r: 1 })).toEqual(["Gneiss · Wall · ring 3", "3e7 / 3e7 HP · regen 500.0/s", "No damage from beside it", "Pressure 15%"]);
+  });
+
+  it("reads what beside a No damage from beside it wall deals: nothing (issue #83)", () => {
+    let s = createInitialState();
+    openRoadie(s);
+    s.game.board.arc = "demo";
+    s.records.classCredit.producer = 17 * 3600;
+    s.game.board.open.push({ q: -2, r: 1 });
+    const steps: Parameters<typeof apply>[1][] = [
+      { type: "placeModule", module: "flywheel", cell: { q: -2, r: 1 } },
+      { type: "patchCable", cable: "inverter", source: { q: -2, r: 1 }, target: { q: -3, r: 1 } },
+    ];
+    for (const step of steps) {
+      const result = apply(s, step);
+      expect(result.ok, result.reason).toBe(true);
+      s = result.state;
+    }
+    expect(texts(s, { q: -2, r: 1 })).toEqual(["Flywheel · Modulator · facing NE", "2.7 charge/s · Inverter → Gneiss · 0.0/s"]);
+    expect(texts(s, { q: -3, r: 1 })).not.toContainEqual(expect.stringMatching(/^Taking/));
+  });
+
   it("names the class a marked wall opens", () => {
     expect(texts(laid([]), { q: 0, r: -2 })).toEqual(["Flint · Wall · ring 2 · opens Roadie", `60${T}000 / 60${T}000 HP · regen 10.0/s`, "Only Arm damage", "Pressure 10%"]);
     expect(texts(laid([]), { q: -2, r: 1 })).toEqual(["Schist · Wall · ring 2 · opens Mixer", "3e6 / 3e6 HP · regen 15.0/s", "Pressure 12%"]);
