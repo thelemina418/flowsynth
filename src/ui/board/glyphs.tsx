@@ -9,6 +9,11 @@ const PATHS: Record<ModuleType, string> = {
   square: "M -9 4 L -9 -4 L 0 -4 L 0 4 L 9 4 L 9 -4",
   saw: "M -9 4 L -1 -4 L -1 4 L 8 -4 L 8 4",
   release: "M -9 -4 Q -5 4 9 4",
+  // A held tone: one long flat line with a slow swell under it (issue #94).
+  drone: "M -9 -1 L 9 -1 M -9 3 Q 0 1 9 3",
+  // A soft swell rising and falling back: a pad's slow attack and release
+  // (issue #94).
+  pad: "M -9 4 C -4 -5 4 -5 9 4",
   // A voice's resonant peaks: two humps of falling height over a flat
   // line (issue #75).
   formant: "M -9 3 Q -6 -6 -3 3 Q 0.5 -1 3 3 L 9 3",

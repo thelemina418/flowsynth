@@ -183,3 +183,20 @@ Mixer opens when a conquest makes the marked Schist an open cell, which can be i
 - Each has a channel fader (bases 8 000 and 20 000, improvised); its channel, the Arms bus and Reverb multiply its damage.
 - Hex detail: `Striker · Arm · facing NW`, `1.4 charge/s received`, then the effect line `Striker · 8.4/s → Basalt`. A Pulse striking several walls reads the damage to each: `Pulse · 4.2/s → 4 walls`. The Blade's effect line now reads the same way (`Blade · 14.0/s → Basalt`).
 - An Arm's strike is a capability on its catalogue row (damage per charge, the walls it strikes: faced or bordering, and an optional adjacency feed), so the rates, the Hex detail and the pace runner branch on the role, never the type.
+
+## Record
+
+### Breather oscillators (Engineer, issue #94)
+
+| Type | Arrives | Base ν/s | Pattern (breathers only) | R | Channel base |
+|---|---|---|---|---|---|
+| Drone | Alongside Engineer Lv 8's Oscillator (23 h on the class) | 1 in flow, 4 in breathers | Partners on **two opposite sides**, both breather oscillators | 5 | 5e5 |
+| Pad | Alongside Engineer Lv 9's Oscillator (30 h on the class) | 0 in flow, 8 in breathers | **3 or more** of its 6 sides hold breather oscillators (the Square's threshold: one instance at most) | 6 | 2e6 |
+
+- A **breather oscillator** (Release, Drone, Pad) is a catalogue flag. The `breather` partner rule admits any of them, read from the flag, never a type list.
+- A pattern marked `when: "breather"` resonates only in the breather product. Each `OscillatorRate` carries `resonance` (flow) and `breatherResonance`; a breather-only pattern gives ×1 in flow. `rate` uses the first and `breatherRate` the second, so `total` never sees the resonance and `breatherTotal` (2 × Σ `breatherRate`) does. A Drone between two Releases reads ×1 in flow and ×6 in breathers.
+- **Faders:** a breather oscillator's channel fader raises its breather ν only. In flow it rides the Oscillators bus and Drive alone (`faders`), in breathers its channel too. The Release never showed the difference, because its flow base is 0.
+- The breather result pays `breatherTotal × length`, so it pays the breather resonance.
+- **Board:** a breather-only resonance's outline draws and pulses only in a breather. The shell draws no board during a breather (the player steps away), so on today's screens the outline is never on screen: calm by default. `Resonances` takes a `breather` flag for any later surface that shows the board then.
+- **Hex detail** (flow and upgrade mode, the only modes with a board): the effect line reads `Wakes in breathers · ×6.0 when it resonates`, with the live breather factor while it resonates and one instance's (1 + R) otherwise. The legs line has no resonance leg, since flow resonance is ×1.
+- The pace runner treats them as any oscillator. Its breather layout heuristic belongs to the Record pace ticket.

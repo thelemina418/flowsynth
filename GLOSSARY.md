@@ -94,6 +94,10 @@ _Avoid_: Formation, voicing, recipe
 An oscillator type whose resonance pattern needs partners from other categories. **Formant** resonates beside an Effect while a cable leg (a Patch or a Mult leg) ends on it; plain reach and a Delay's copy don't count. **Noise** resonates between an Arm and a modulator on two of its neighbours that border each other.
 _Avoid_: Hybrid, combo
 
+**Breather oscillator**:
+An oscillator that wakes in breathers, and the partner a breather-only resonance pattern asks for: the **Release**, the **Drone** and the **Pad**. A **Drone** makes a little ν in flow and resonates in breathers between breather oscillators on two opposite sides. A **Pad** makes nothing in flow and resonates in breathers when 3 or more of its sides hold breather oscillators. Their resonance counts only in breathers, and their channel faders raise breather ν only.
+_Avoid_: Sleeper, idle oscillator
+
 **Wall**:
 A hostile presence that occupies a cell on the board. It has HP and regen, and applies pressure. Conquering it gains that cell for the player's lifetime. Walls come in nine named kinds, from Shale to Corundum, in an authored outward order.
 _Avoid_: Enemy (in copy), boss, blocker, creature
