@@ -92,16 +92,19 @@ describe("the authored map", () => {
     expect(modified.length * 6).toBeLessThanOrEqual(87);
     // The cap: 14 of 87. Rings 1–3 carry the addendum's 10 (issue #85);
     // ring 4's slots carry Record's rules (issues #99, #100).
-    expect(modified.length).toBeLessThanOrEqual(14);
+    expect(modified).toHaveLength(14);
     expect(modified.filter((w) => ring(w.cell) <= 3)).toHaveLength(10);
   });
 
-  it("puts only Record's rules on ring 4: Only Pulse damage on the Granite (1,3), Only in breathers on the Quartz (−4,2) (issue #99)", () => {
+  it("puts only Record's rules on ring 4: Only Pulse damage on the Granite (1,3), Only in breathers on the Quartz (−4,2), One source counts on the Corundum (−4,0), Pressure reaches 2 on the Granite (−1,−3) (issues #99, #100)", () => {
     const ring4 = walls().filter((w) => ring(w.cell) === 4 && w.wall.modifier !== null);
-    const record = ["onlyPulse", "breatherOnly"];
+    const record = ["onlyPulse", "breatherOnly", "oneSource", "pressureReach"];
+    expect(ring4).toHaveLength(4);
     expect(ring4.every((w) => record.includes(w.wall.modifier!))).toBe(true);
     expect(brief({ q: 1, r: 3 })).toEqual({ name: "Granite", modifier: "onlyPulse", opens: null });
     expect(brief({ q: -4, r: 2 })).toEqual({ name: "Quartz", modifier: "breatherOnly", opens: null });
+    expect(brief({ q: -4, r: 0 })).toEqual({ name: "Corundum", modifier: "oneSource", opens: null });
+    expect(brief({ q: -1, r: -3 })).toEqual({ name: "Granite", modifier: "pressureReach", opens: null });
   });
 
   it("leaves every ring-5 wall plain, for chunk 08 to re-author (issue #82)", () => {

@@ -169,3 +169,28 @@ describe("the entries the first Corundum brings", () => {
     expect(marked("Looper")).toBe(true);
   });
 });
+
+// Record's ring-4 rules (issues #99, #100): the Walls entry gains a line
+// for each once ring 4 is lit, and not before.
+describe("the Walls entry in Record", () => {
+  const RECORD_LINES = [
+    "One source counts · each second it takes only its largest single source of damage",
+    "Pressure reaches 2 · its pressure also lands two cells off, in a straight line",
+  ];
+
+  it("reads One source counts and Pressure reaches 2 once the first Obsidian has fallen, and neither before", () => {
+    mount(saved(practised()));
+    act(() => door()!.click());
+    click("Walls");
+    for (const line of RECORD_LINES) expect(host.querySelector("[data-entry-view]")!.textContent).not.toContain(line);
+    render(null, host);
+
+    const s = practised();
+    s.game.board.arc = "record";
+    ownCells(s, [{ q: -3, r: 0 }]);
+    mount(saved(s));
+    act(() => door()!.click());
+    click("Walls");
+    for (const line of RECORD_LINES) expect(host.querySelector("[data-entry-view]")!.textContent).toContain(line);
+  });
+});
