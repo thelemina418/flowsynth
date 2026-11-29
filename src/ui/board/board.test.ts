@@ -150,11 +150,31 @@ describe("the board on a fresh start", () => {
     expect(named("Corundum").every((c) => c.textContent === "C")).toBe(true);
     const modified = ring(4).flatMap((c) => [...c.querySelectorAll("[data-modifier]")].map((g) => [c.getAttribute("data-cell"), g.getAttribute("data-modifier")]));
     expect(modified.sort()).toEqual([
-      ["-2,-2", "armOnly"],
-      ["-2,4", "armOnly"],
-      ["3,-4", "pressureDouble"],
-      ["3,1", "pressureDouble"],
+      ["-4,2", "breatherOnly"],
+      ["1,3", "onlyPulse"],
     ]);
+  });
+
+  it("engraves Only Pulse damage and Only in breathers on their ring-4 walls once Record begins, apart from every other mark (issue #99)", () => {
+    const shell = mountFresh();
+    const s = createInitialState();
+    s.game.board.arc = "demo";
+    act(() => void (shell.state.value = s));
+    expect(host.querySelector('[data-modifier="onlyPulse"], [data-modifier="breatherOnly"]')).toBeNull();
+    const earlier = ["pressureDouble", "armOnly", "regenX4", "noDamageBeside", "noCables", "twinned"].map((m) => host.querySelector(`[data-modifier="${m}"]`)!.getAttribute("d"));
+    const record = createInitialState();
+    record.game.board.arc = "record";
+    act(() => void (shell.state.value = record));
+    const pulse = host.querySelector('[data-modifier="onlyPulse"]')!;
+    const breather = host.querySelector('[data-modifier="breatherOnly"]')!;
+    expect(pulse.closest("[data-cell]")!.getAttribute("data-cell")).toBe("1,3");
+    expect(breather.closest("[data-cell]")!.getAttribute("data-cell")).toBe("-4,2");
+    for (const glyph of [pulse, breather]) {
+      expect(glyph.getAttribute("class")).toBe("modifier-glyph");
+      expect(glyph.getAttribute("d")).toMatch(/^M /);
+      expect(earlier).not.toContain(glyph.getAttribute("d"));
+    }
+    expect(pulse.getAttribute("d")).not.toBe(breather.getAttribute("d"));
   });
 
   it("leaves open and dark cells without detail", () => {
