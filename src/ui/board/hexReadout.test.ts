@@ -164,6 +164,37 @@ describe("the Hex detail readout", () => {
     expect(texts(s, { q: 3, r: -1 })).toEqual(["Gneiss · Wall · ring 3", `6e7 / 6e7 HP shared · regen 1${T}000/s`, "Twinned with Gneiss (3,-2)", "Pressure 15%"]);
   });
 
+  it("names Only Pulse damage on its ring-4 Granite, under its plain regen (issue #99)", () => {
+    const s = laid([]);
+    s.game.board.arc = "record";
+    expect(texts(s, { q: 1, r: 3 })).toEqual(["Granite · Wall · ring 4", "1e11 / 1e11 HP · regen 3e6/s", "Only Pulse damage", "Pressure 25%"]);
+  });
+
+  it("names Only in breathers on its ring-4 Quartz, and reads what a Blade deals it as breather damage, never as flow damage (issue #99)", () => {
+    let s = createInitialState();
+    openRoadie(s);
+    s.game.board.arc = "record";
+    s.records.classCredit.producer = 4 * 3600;
+    s.game.board.open.push({ q: -3, r: 2 }, { q: -2, r: 2 });
+    expect(texts(s, { q: -4, r: 2 })).toEqual(["Quartz · Wall · ring 4", "1e13 / 1e13 HP · regen 2e8/s", "Only in breathers", "Pressure 30%"]);
+    const steps: Parameters<typeof apply>[1][] = [
+      { type: "placeModule", module: "blade", cell: { q: -3, r: 2 } },
+      ...Array.from({ length: 4 }, () => ({ type: "rotateModule", cell: { q: -3, r: 2 }, turn: "clockwise" }) as const),
+      { type: "placeModule", module: "flywheel", cell: { q: -2, r: 2 } },
+      { type: "patchCable", cable: "patch", source: { q: -2, r: 2 }, target: { q: -3, r: 2 } },
+    ];
+    for (const step of steps) {
+      const result = apply(s, step);
+      expect(result.ok, result.reason).toBe(true);
+      s = result.state;
+    }
+    const lines = read(s, { q: -4, r: 2 });
+    expect(lines.map((l) => l.text)).not.toContainEqual(expect.stringMatching(/^Taking/));
+    // A Flywheel at Producer 4 h puts out 1.4 charge/s; a Blade deals 10
+    // per charge, 14/s, doubled in a breather.
+    expect(lines.at(-1)).toEqual({ text: "In breathers · taking 28.0/s", effect: true });
+  });
+
   it("names the class a marked wall opens", () => {
     expect(texts(laid([]), { q: 0, r: -2 })).toEqual(["Flint · Wall · ring 2 · opens Roadie", `60${T}000 / 60${T}000 HP · regen 10.0/s`, "Only Arm damage", "Pressure 10%"]);
     expect(texts(laid([]), { q: -2, r: 1 })).toEqual(["Schist · Wall · ring 2 · opens Mixer", "3e6 / 3e6 HP · regen 15.0/s", "Pressure 12%"]);

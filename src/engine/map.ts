@@ -44,8 +44,10 @@ const KINDS: Record<WallKind, WallKindStats> = {
 // neither an Arm nor a cable leg from a bordering modulator (issue #83).
 // `noCables`: no cable leg ends on it or beside it (issue #84).
 // `twinned`: it shares one HP pool with the touching wall carrying it too
-// (issue #85).
-export type Modifier = "pressureDouble" | "armOnly" | "regenX4" | "noDamageBeside" | "noCables" | "twinned";
+// (issue #85). `onlyPulse`: only a Pulse's strike damages it; a Patch into
+// it is allowed but deals nothing (spec 08, issue #99). `breatherOnly`: it
+// takes damage only during a breather, and regenerates always (#99).
+export type Modifier = "pressureDouble" | "armOnly" | "regenX4" | "noDamageBeside" | "noCables" | "twinned" | "onlyPulse" | "breatherOnly";
 
 interface ModifierSpec {
   name: string;
@@ -62,6 +64,14 @@ interface ModifierSpec {
   // True when the wall shares one HP pool with the touching wall that
   // carries the same modifier. False when absent.
   pooled?: boolean;
+  // False when a delivery that isn't an Arm's (a cable leg, a copy) deals
+  // the wall nothing. True when absent.
+  delivered?: boolean;
+  // The one kind of strike that damages the wall, by the walls it aims at
+  // (`bordering`: the Pulse's). Any strike when absent.
+  strikes?: "faced" | "bordering";
+  // False when the wall takes damage only in a breather. True when absent.
+  flow?: boolean;
 }
 
 const MODIFIER_SPECS: Record<Modifier, ModifierSpec> = {
@@ -71,6 +81,8 @@ const MODIFIER_SPECS: Record<Modifier, ModifierSpec> = {
   noDamageBeside: { name: "No damage from beside it", besideDeals: false },
   noCables: { name: "No cables", cableEndsBeside: false },
   twinned: { name: "Twinned", pooled: true },
+  onlyPulse: { name: "Only Pulse damage", delivered: false, strikes: "bordering" },
+  breatherOnly: { name: "Only in breathers", flow: false },
 };
 
 export const MODIFIERS = Object.keys(MODIFIER_SPECS) as readonly Modifier[];
@@ -101,6 +113,24 @@ export function besideDeals(wall: AuthoredWall): boolean {
 // cable rules read this, never a modifier name.
 export function cableEndsBeside(wall: AuthoredWall): boolean {
   return wall.modifier === null || (MODIFIER_SPECS[wall.modifier].cableEndsBeside ?? true);
+}
+
+// Whether a delivery that isn't an Arm's (a cable leg, a Delay's copy)
+// damages the wall at all. The rates read this, never a modifier name.
+export function deliveredDeals(wall: AuthoredWall): boolean {
+  return wall.modifier === null || (MODIFIER_SPECS[wall.modifier].delivered ?? true);
+}
+
+// Whether a strike aimed at `walls` (the faced wall, or every bordering
+// one) may damage the wall. The rates read this from the Strike row.
+export function strikeDeals(wall: AuthoredWall, walls: "faced" | "bordering"): boolean {
+  const only = wall.modifier === null ? undefined : MODIFIER_SPECS[wall.modifier].strikes;
+  return only === undefined || only === walls;
+}
+
+// Whether the wall takes damage in flow, or only in a breather.
+export function flowDeals(wall: AuthoredWall): boolean {
+  return wall.modifier === null || (MODIFIER_SPECS[wall.modifier].flow ?? true);
 }
 
 // The touching wall that shares this wall's HP pool (issue #85), or null
@@ -187,30 +217,31 @@ const MAP: Record<string, Entry> = {
   "-3,3": ["obsidian", null, null],
   "-3,2": ["gneiss", null, null],
   "-3,1": ["gneiss", "noDamageBeside", null],
-  // Ring 4.
+  // Ring 4. Its modified walls carry Record's rules (spec 08, issues #99,
+  // #100); ring 5 carries none.
   "-4,0": ["corundum", null, null],
   "-3,-1": ["granite", null, null],
-  "-2,-2": ["quartz", "armOnly", null],
+  "-2,-2": ["quartz", null, null],
   "-1,-3": ["granite", null, null],
   "0,-4": ["corundum", null, null],
   "1,-4": ["granite", null, null],
   "2,-4": ["quartz", null, null],
-  "3,-4": ["granite", "pressureDouble", null],
+  "3,-4": ["granite", null, null],
   "4,-4": ["corundum", null, null],
   "4,-3": ["granite", null, null],
   "4,-2": ["quartz", null, null],
   "4,-1": ["granite", null, null],
   "4,0": ["corundum", null, null],
-  "3,1": ["granite", "pressureDouble", null],
+  "3,1": ["granite", null, null],
   "2,2": ["quartz", null, null],
-  "1,3": ["granite", null, null],
+  "1,3": ["granite", "onlyPulse", null],
   "0,4": ["corundum", null, null],
   "-1,4": ["granite", null, null],
-  "-2,4": ["quartz", "armOnly", null],
+  "-2,4": ["quartz", null, null],
   "-3,4": ["granite", null, null],
   "-4,4": ["corundum", null, null],
   "-4,3": ["granite", null, null],
-  "-4,2": ["quartz", null, null],
+  "-4,2": ["quartz", "breatherOnly", null],
   "-4,1": ["granite", null, null],
   // Ring 5.
   "-5,0": ["corundum", null, null],

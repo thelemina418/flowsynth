@@ -175,3 +175,65 @@ describe("the Arms entry", () => {
     expect(lines(s)).toContain(LINE);
   });
 });
+
+// The retarget asks the modifier rules delivery asks (spec 08 story 44,
+// issues #99 and #101).
+describe("a retarget reads the wall's modifier", () => {
+  const session = (s: GameState) => {
+    giveHabit(s, "Piano", "engineer");
+    begin(s, 1500, 0);
+    advanceIn(s, 1500, "flow");
+    must(s, { type: "endSession", now: 1_000 });
+    must(s, { type: "dismissSummary" });
+  };
+  const hpAt = (s: GameState, c: Cell) => s.game.board.walls.find((w) => sameCell(w.cell, c))!.hp.toNumber();
+
+  it("never turns a Blade onto an `Only Pulse damage` wall, even the weakest beside it", () => {
+    // The Blade on the ring-3 Gneiss (1,2) faces N onto its Flywheel (1,1).
+    // Beside it: Gneiss (2,1) 3e7, Quartz (2,2) 1e13, the Only-Pulse
+    // Granite (1,3) worn to 1000, Obsidian (0,3) 2.2e7; Flint (0,2) is owned.
+    const GRANITE = { q: 1, r: 3 };
+    const OBS = { q: 0, r: 3 };
+    const s = armed();
+    ownCells(s, [{ q: 1, r: 1 }, { q: 1, r: 2 }, { q: 0, r: 2 }]);
+    woundWall(s, GRANITE, 1000);
+    arm(s, "blade", { q: 1, r: 2 }, 5, { q: 1, r: 1 });
+    const a = armAt(s, { q: 1, r: 2 });
+    expect(a.retargeted).toBe(true);
+    expect(a.struck.map((w) => w.cell)).toEqual([OBS]);
+    expect(wallRateAt(s.game.rates, GRANITE).damage.toNumber()).toBe(0);
+    session(s);
+    expect(hpAt(s, GRANITE)).toBeCloseTo(1000 + 3e6 * 1500, 0);
+  });
+
+  it("turns a Blade onto an `Only in breathers` wall, whose damage counts only in a breather", () => {
+    // The Blade on the ring-3 Gneiss (−3,2) faces SE onto its Flywheel
+    // (−2,2). Its other neighbours are owned, bar the refused Gneiss
+    // (−3,1) (`No damage from beside it`), so the Quartz (−4,2) is the
+    // only wall it can damage.
+    const QUARTZ = { q: -4, r: 2 };
+    const REGEN = 2e8;
+    const WOUNDED = 1e12;
+    const s = armed();
+    ownCells(s, [{ q: -2, r: 2 }, { q: -3, r: 2 }, { q: -2, r: 1 }, { q: -3, r: 3 }, { q: -4, r: 3 }]);
+    woundWall(s, QUARTZ, WOUNDED);
+    arm(s, "blade", { q: -3, r: 2 }, 1, { q: -2, r: 2 });
+    const a = armAt(s, { q: -3, r: 2 });
+    expect(a.retargeted).toBe(true);
+    expect(a.struck.map((w) => w.cell)).toEqual([QUARTZ]);
+    const strike = a.damage.toNumber();
+    expect(strike).toBeGreaterThan(0);
+    const rate = wallRateAt(s.game.rates, QUARTZ);
+    expect(rate.damage.toNumber()).toBe(0);
+    expect(rate.breatherDamage!.toNumber()).toBeCloseTo(strike, 9);
+    // Flow: it only heals.
+    session(s);
+    expect(hpAt(s, QUARTZ)).toBeCloseTo(WOUNDED + REGEN * 1500, 0);
+    // A breather: the retargeted strike lands, at 2×.
+    expect(armAt(s, { q: -3, r: 2 }).struck.map((w) => w.cell)).toEqual([QUARTZ]);
+    const before = hpAt(s, QUARTZ);
+    must(s, { type: "takeBreather", now: 0 });
+    advanceIn(s, 3600, "breather");
+    expect(hpAt(s, QUARTZ)).toBeCloseTo(before + REGEN * 300 - 2 * strike * 300, 0);
+  });
+});
