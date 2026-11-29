@@ -1,6 +1,7 @@
 import { corners, DIRECTIONS, cellKey, sameCell, toPixel, addCell, type Cell, type Point } from "../../engine/hex";
 import { joinsOscillators } from "../../engine/cables";
 import { cordPath } from "./Cords";
+import { patternOf } from "../../engine/modules";
 import { round } from "./svg";
 import type { Board, BoardRates } from "../../engine/types";
 
@@ -14,6 +15,9 @@ import type { Board, BoardRates } from "../../engine/types";
 // An instance closed through a Sync (issue #93) has a far partner apart
 // from the rest: its outline runs along the Sync's cord, joining the two
 // loops, so the reason it resonates is drawn.
+// A breather-only pattern's instances (issue #94) draw, and pulse, only
+// in a breather; the shell draws no board then (the player steps away),
+// so on today's screens they stay hidden: calm by default.
 
 interface Outline {
   members: Cell[];
@@ -24,9 +28,11 @@ interface Outline {
 
 // The satisfied instances' member sets, one per distinct set of cells, in
 // placement order. With the board, each names the Syncs it went through.
-export function outlinesOf(rates: BoardRates, board?: Board): Outline[] {
+// Outside a breather, breather-only instances are left out.
+export function outlinesOf(rates: BoardRates, board?: Board, breather = false): Outline[] {
   const seen = new Map<string, Outline>();
   for (const oscillator of rates.oscillators) {
+    if (!breather && patternOf(oscillator.module)?.when === "breather") continue;
     for (const instance of oscillator.instances) {
       const members = [oscillator.cell, ...instance.partners.map((p) => p.cell)];
       const key = members.map(cellKey).sort().join(" ");
@@ -76,17 +82,17 @@ export function outlinePath(members: Cell[], size: number): string {
   return loops.join(" ");
 }
 
-export function Resonances({ rates, board, flowing, size }: { rates: BoardRates; board: Board; flowing: boolean; size: number }) {
+export function Resonances({ rates, board, flowing, breather = false, size }: { rates: BoardRates; board: Board; flowing: boolean; breather?: boolean; size: number }) {
   return (
     <g class="resonances" aria-hidden="true">
-      {outlinesOf(rates, board).map(({ members, key, cords }) => (
+      {outlinesOf(rates, board, breather).map(({ members, key, cords }) => (
         <path
           key={key}
           class="resonance"
           data-category="oscillator"
           data-members={key}
           data-via={cords.length > 0 ? cords.map((cord) => cellKey(cord.source)).join(" ") : undefined}
-          data-pulse={flowing ? "" : undefined}
+          data-pulse={flowing || breather ? "" : undefined}
           d={[outlinePath(members, size), ...cords.map((cord) => cordPath(cord.source, cord.target, size))].join(" ")}
         />
       ))}

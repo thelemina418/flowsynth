@@ -2,7 +2,7 @@ import { cellKind, wallHp } from "../../engine/board";
 import { FACING_NAMES, ring, sameCell, type Cell, type Facing } from "../../engine/hex";
 import { className } from "../../engine/habits";
 import { modifierName, twinOf, wallOf } from "../../engine/map";
-import { categoryName, categoryOf, moduleName, reachOf, strikeOf, takesCharge } from "../../engine/modules";
+import { categoryName, categoryOf, moduleName, patternOf, reachOf, strikeOf, takesCharge } from "../../engine/modules";
 import { cableFrom, moduleAt } from "../../engine/placement";
 import { D, eq, fmtHp, fmtPercent, fmtRate, gt, mul } from "../../engine/num";
 import { cableName, joinsOscillators, legCharges, legCount, legDamage, legShare } from "../../engine/cables";
@@ -32,9 +32,15 @@ const RESONANCE_WORDS: Record<OscillatorType, { verb: string; needs: string } | 
   square: { verb: "held by", needs: "needs 4 sides occupied" },
   saw: { verb: "ends", needs: "needs two oscillators in a line from it" },
   release: null,
+  // The Engineer's third type (issue #95).
+  supersaw: { verb: "ends", needs: "needs three oscillators in a line from it" },
   // The cross-category types (issue #75).
   formant: { verb: "beside", needs: "needs an Effect beside it and a cable in" },
   noise: { verb: "between", needs: "needs a touching Arm and modulator beside it" },
+  // The breather oscillators (issue #94) read what a breather wakes
+  // instead (oscillatorLines).
+  drone: null,
+  pad: null,
 };
 
 export function hexDetail(board: Board, rates: BoardRates, cell: Cell): DetailLine[] {
@@ -216,7 +222,15 @@ function oscillatorLines(board: Board, o: OscillatorRate): DetailLine[] {
   const words = RESONANCE_WORDS[o.module];
   const lines: DetailLine[] = [{ text: nameLine(o.module) }];
   const count = o.instances.length;
-  if (words === null) {
+  const pattern = patternOf(o.module);
+  if (pattern?.when === "breather") {
+    // A breather-only pattern (issue #94): the Hex detail opens in flow and
+    // upgrade mode, never in a breather (no board is drawn then), so it says
+    // what a breather wakes: its factor while resonating, else one
+    // instance's.
+    const factor = count > 0 ? o.breatherResonance : D(1 + pattern.strength);
+    lines.push({ text: `Wakes in breathers · ×${fmtRate(factor)} when it resonates`, effect: true });
+  } else if (words === null) {
     lines.push({ text: "No resonance pattern", effect: true });
   } else if (count === 0) {
     lines.push({ text: `Not resonating · ${words.needs}`, effect: true });
@@ -231,7 +245,7 @@ function oscillatorLines(board: Board, o: OscillatorRate): DetailLine[] {
   // while the console raises it (issue #58), the pressure leg only while a
   // wall presses on it (issue #52).
   const legs = [`${fmtRate(o.base)} ν/s base`];
-  if (count > 0) legs.push(`×${fmtRate(o.resonance)} resonance`);
+  if (count > 0 && !eq(o.resonance, 1)) legs.push(`×${fmtRate(o.resonance)} resonance`);
   if (gt(o.chargeReceived, 0)) legs.push(`×${fmtRate(o.charge)} charge`);
   // What the console raises it by, while that isn't ×1 (issue #58).
   if (!eq(o.faders, 1)) legs.push(`×${fmtRate(o.faders)} faders`);
