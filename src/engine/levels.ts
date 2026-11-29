@@ -97,12 +97,12 @@ const LADDERS: Record<HabitClass, Ladder> = {
   // Lv 0 the Blade and 1 Arm, Lv 1 +1 Arm, Lv 2 the Guard Plate (issue
   // #54), then +1 Arm each (issue #53). The Striker arrives with Lv 3's
   // Arm and the Pulse with Lv 4's (issue #73), the Maul with Lv 5's (issue
-  // #74; Lv 6's until issue #81).
+  // #74; Lv 6's until issue #81), the Lance with Lv 9's (issue #97).
   roadie: {
     start: [{ kind: "type", module: "blade" }, ARM],
     levels: [ARM, { kind: "type", module: "guardPlate" }],
     after: () => ARM,
-    alongside: { 3: [{ kind: "type", module: "striker" }], 4: [{ kind: "type", module: "pulse" }], 5: [{ kind: "type", module: "maul" }] },
+    alongside: { 3: [{ kind: "type", module: "striker" }], 4: [{ kind: "type", module: "pulse" }], 5: [{ kind: "type", module: "maul" }], 9: [{ kind: "type", module: "lance" }] },
   },
   // Lv 0 the Reverb and 1 Effect, Lv 1 +1 Effect, Lv 2 the Delay, Lv 3
   // +1, Lv 4 the Filter, then +1 Effect each (issue #68, improvised). The
