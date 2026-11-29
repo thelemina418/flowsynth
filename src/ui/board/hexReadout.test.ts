@@ -506,3 +506,40 @@ describe("the Hex detail of a Lance (issue #97)", () => {
     expect(texts(lanced(true), { q: 0, r: 0 })[2]).toBe("Lance · 11.2/s → Basalt");
   });
 });
+
+// Arms retarget (issue #101): in Record, a Blade on (1,−1) turned SW onto
+// the open centre strikes the Flint (2,−2), the weakest wall beside it.
+describe("the Hex detail of a retargeted Arm (issue #101)", () => {
+  function retargeted(arc: "demo" | "record"): GameState {
+    let s = createInitialState();
+    openRoadie(s);
+    s.game.board.arc = arc;
+    s.records.classCredit.producer = 4 * 3600;
+    const A = { q: 1, r: -1 };
+    const O = { q: 0, r: 0 };
+    const steps: Parameters<typeof apply>[1][] = [
+      { type: "placeModule", module: "blade", cell: A },
+      ...Array.from({ length: 3 }, () => ({ type: "rotateModule", cell: A, turn: "clockwise" }) as const),
+      { type: "placeModule", module: "flywheel", cell: O },
+      { type: "patchCable", cable: "patch", source: O, target: A },
+    ];
+    for (const step of steps) {
+      const result = apply(s, step);
+      expect(result.ok, result.reason).toBe(true);
+      s = result.state;
+    }
+    return s;
+  }
+
+  it("names the wall it chose, and keeps its facing", () => {
+    expect(texts(retargeted("record"), { q: 1, r: -1 })).toEqual([
+      "Blade · Arm · facing SW",
+      "1.4 charge/s received",
+      "Blade · 14.0/s → Flint · weakest beside it",
+    ]);
+  });
+
+  it("in Demo, strikes nothing", () => {
+    expect(texts(retargeted("demo"), { q: 1, r: -1 })[2]).toBe("No wall in reach");
+  });
+});

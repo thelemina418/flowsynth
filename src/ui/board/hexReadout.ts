@@ -135,7 +135,9 @@ function armLines(a: ArmRate): DetailLine[] {
   const target = named ? a.struck.map((w) => wallOf(w.cell).name).join(", ") : `${a.struck.length} walls`;
   // A dealing Maul names the regen it halves (issue #74).
   const halves = a.halves ? " · regen ÷2" : "";
-  const effect = first ? `${moduleName(a.module)} · ${fmtRate(first.damage)}/s → ${target}${halves}` : NO_WALL;
+  // A retargeted Arm says it chose (issue #101).
+  const chose = a.retargeted ? " · weakest beside it" : "";
+  const effect = first ? `${moduleName(a.module)} · ${fmtRate(first.damage)}/s → ${target}${halves}${chose}` : NO_WALL;
   return [
     { text: facedName(a.module, a.facing) },
     { text: `${fmtRate(a.chargeReceived)} charge/s received` },

@@ -933,3 +933,9 @@ DRY 48.3h–55.0h: 6.7h with no new milestone
 - **The Chorus stays an Effect.** Where the partner rule admits what the board holds, that is the partner (a Formant still partners the Chorus as its Effect, a Square counts it as a side); the copy is read only when it doesn't. Otherwise a Chorus beside a Formant would have broken the Formant.
 - **Readouts.** The Hex detail's one effect line counts the bordering oscillators closed through a copy: `Chorus · closes 1 pattern`. An oscillator's shape names the Chorus, the module on the cell (`closes Chorus–Sine`), rather than the copy it counts as.
 - **Pace runner.** It may place the Chorus (it is in the arrivals list); `patternCells` rows carry `counts` for a cell that counts as a type, and `fillsFor` treats such a cell as already filled.
+
+### Arms retarget (#101)
+
+- **The mark is always drawn, not only on inspection.** The spec's calm-by-default line covers the Sequencer's line, the Lance's struck walls and the Looper's field; the retarget mark is the one board cue that an Arm strikes a wall it doesn't face, so it follows the Filter's mark instead: a thin static edge in the Arm hue.
+- **With no wall it can damage beside it, nothing changes.** The Arm keeps its faced cell (a faced `No damage from beside it` wall still reads as struck for 0), and `retargeted` stays false.
+- **Pace runner.** A `First retarget` probe (any Arm with `retargeted`), closing no stretch: it isn't a placement. The fight layout's turning heuristics are left to #104.

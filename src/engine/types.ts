@@ -431,6 +431,10 @@ export interface StrikeRate {
   // Whether it halves the regen of the wall it strikes (the Maul, issue
   // #74): only while it deals damage.
   halves: boolean;
+  // Whether it strikes a wall other than the one it faces (issue #101):
+  // from Record on, a faced Arm with nothing to fight strikes the weakest
+  // wall beside it. `facing` stays the facing the player set.
+  retargeted: boolean;
 }
 
 // A guarding Arm carries whether it's active (it borders at least one

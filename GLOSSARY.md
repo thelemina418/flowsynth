@@ -77,6 +77,10 @@ An Arm with a facing that strikes the wall it faces for 25 × the charge it rece
 **Lance**:
 An Arm with a facing that strikes the wall it faces for 8 × the charge it receives and, when the cell directly behind that wall in the same line is also a wall, strikes that one for the same. Each struck wall takes its own modifier's rule. It arrives alongside Roadie Lv 9.
 
+**Retarget**:
+From Record on, what an Arm with a facing does when the cell it faces isn't a wall it can damage: it strikes the wall beside it with the fewest HP left among those it can damage, ties going clockwise from its facing. The target is picked when the rates are recomputed, and the facing stays as the player set it. The Pulse and the Guard Plate never retarget.
+_Avoid_: Auto-aim, retargeting as a setting (there is no toggle)
+
 **Cable**:
 A link from one module's output jack to another module within a maximum length. A cable occupies no cell and may not cross another cable. Cable types are Patch, Mult, Inverter and Sync. Cables belong to the Producer class.
 _Avoid_: Wire, spacer, conduit, connector, link

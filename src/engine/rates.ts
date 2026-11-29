@@ -1,6 +1,7 @@
-import { cellKind } from "./board";
-import { addCell, cellKey, DIRECTIONS, distance, neighbours, sameCell, type Cell } from "./hex";
-import { add, D, div, gt, ln, min, mul, pow, sub, type Num } from "./num";
+import { cellKind, wallHp } from "./board";
+import { recordArc } from "./era";
+import { addCell, cellKey, DIRECTIONS, distance, neighbours, sameCell, type Cell, type Facing } from "./hex";
+import { add, D, div, gt, ln, lt, min, mul, pow, sub, type Num } from "./num";
 import { armRole, baseRate, breatherBaseRate, effectOf, hasFacing, isArm, isEffect, isModulator, isOscillator, outputOf, patternOf, reachOf, strikeOf, takesCharge, type Strike } from "./modules";
 import { channelMultiplier, driveMultiplier, emptyConsole, faderMultiplier } from "./console";
 import { besideDeals, poolCells, poolFull, pressureOf, regenOf, wallOf } from "./map";
@@ -180,6 +181,26 @@ export function struckWalls(board: Board, strike: Strike, from: Cell, aimed: rea
     const behind = { q: 2 * wall.q - from.q, r: 2 * wall.r - from.r };
     return cellKind(board, behind) === "wall" ? [wall, behind] : [wall];
   });
+}
+
+// Where a faced striking Arm on `cell` aims (issue #101): its faced cell,
+// unless the board is in Record and that cell isn't a wall it can damage.
+// Then the bordering wall it can damage with the fewest HP left (read now,
+// at recompute time), ties going clockwise from its facing; with none, its
+// faced cell still. "Can damage" is `armDeals`, the strike's own rule, so
+// every modifier that refuses an Arm's strike refuses the retarget too.
+export function aimOf(board: Board, module: ArmType, cell: Cell, facing: Facing): { aimed: Cell; retargeted: boolean } {
+  const faced = addCell(cell, DIRECTIONS[facing]!);
+  const damages = (n: Cell) => cellKind(board, n) === "wall" && armDeals(module, n);
+  if (!recordArc(board) || damages(faced)) return { aimed: faced, retargeted: false };
+  let pick: { cell: Cell; hp: Num } | null = null;
+  for (let k = 0; k < DIRECTIONS.length; k++) {
+    const n = addCell(cell, DIRECTIONS[(facing + k) % DIRECTIONS.length]!);
+    if (!damages(n)) continue;
+    const hp = wallHp(board, n);
+    if (pick === null || lt(hp, pick.hp)) pick = { cell: n, hp };
+  }
+  return pick === null ? { aimed: faced, retargeted: false } : { aimed: pick.cell, retargeted: true };
 }
 
 // A board with no module placed.
@@ -399,8 +420,10 @@ export function computeBoardRates(board: Board, producerSeconds: number, console
     const bordering = neighbours(cell);
     const feeders = strike.feed === "adjacent" ? modulators.filter((m) => bordering.some((n) => sameCell(n, m.cell))) : [];
     const chargeReceived = feeders.reduce<Num>((sum, m) => add(sum, m.output), received.get(cellKey(cell)) ?? D(0));
-    // The faced cell, or every neighbour (the Pulse): those that are walls.
-    const walls = strike.walls === "faced" ? [addCell(cell, DIRECTIONS[facing ?? 0]!)] : bordering;
+    // The faced cell (or, in Record, the weakest wall beside it: `aimOf`),
+    // or every neighbour (the Pulse): those that are walls.
+    const aim = strike.walls === "faced" ? aimOf(board, module, cell, facing ?? 0) : null;
+    const walls = aim ? [aim.aimed] : bordering;
     // Its damage per charge × charge, times its channel fader (issue #59)
     // and the Arms bus (issue #60), times a field's lift (issue #68), to
     // each wall it strikes.
@@ -415,7 +438,7 @@ export function computeBoardRates(board: Board, producerSeconds: number, console
     const total = struck.reduce<Num>((sum, hit) => add(sum, hit.damage), D(0));
     // A Maul halves only while it deals damage.
     const halves = strike.halvesRegen === true && gt(total, 0);
-    arms.push({ cell, role: "strike", module, facing, chargeReceived, struck, damage: total, halves });
+    arms.push({ cell, role: "strike", module, facing, chargeReceived, struck, damage: total, halves, retargeted: aim?.retargeted ?? false });
   }
   const oscillators: OscillatorRate[] = [];
   let total = D(0);

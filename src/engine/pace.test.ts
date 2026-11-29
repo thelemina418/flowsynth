@@ -23,7 +23,7 @@ describe("the pace report", () => {
       "class-open:engineer", "class-open:roadie", "class-open:mixer",
       "class-level-5:producer",
       "first-prestige",
-      "arc:demo", "arc:record",
+      "arc:demo", "arc:record", "first-retarget",
       "gate:obsidian", "gate:corundum", "gate:master",
     ]));
     for (const m of report.milestones) {
@@ -691,6 +691,14 @@ describe("the Record probe and Goal walls", () => {
     expect(probe("arc:record").reached!(start)).toBe(false);
     start.game.board.arc = "record";
     expect(probe("arc:record").reached!(start)).toBe(true);
+  });
+
+  it("print the first retarget when an Arm strikes a wall it doesn't face (issue #101)", () => {
+    const s = createInitialState();
+    expect(probe("first-retarget").label).toBe("First retarget");
+    expect(probe("first-retarget").reached!(s)).toBe(false);
+    s.game.rates.arms = [{ cell: { q: 1, r: -1 }, role: "strike", module: "blade", facing: 3, chargeReceived: D(1), struck: [], damage: D(0), halves: false, retargeted: true }];
+    expect(probe("first-retarget").reached!(s)).toBe(true);
   });
 
   it("name the nearest standing Granite, then Quartz, then Corundum; a Prestige Goal leaves the fight on", () => {
