@@ -297,6 +297,10 @@ export interface WallHp {
 // #72), Sync alongside Lv 8 (chunk 08, issue #93).
 export type CableType = "patch" | "mult" | "inverter" | "sync";
 
+// Which allowance a cable draws from: the cable allowance, or the Syncs'
+// own (issue #93).
+export type CablePool = "cable" | "sync";
+
 // One cable (issue #33): from the jack of the modulator on `source` to its
 // legs' cells, each within length 3 and crossing no other cable. A Patch
 // carries the source's whole output to `target` in place of its reach; a
@@ -452,6 +456,9 @@ export interface StrikeRate {
   // from Record on, a faced Arm with nothing to fight strikes the weakest
   // wall beside it. `facing` stays the facing the player set.
   retargeted: boolean;
+  // The direction it aims (issue #101): its facing, or where it
+  // retargeted. Null for an Arm that strikes every bordering wall.
+  aimed: Facing | null;
   // Whether it stops the regen of the wall it strikes (the Ram, issue
   // #102): only while it deals damage. A stop beats a halving.
   stops: boolean;

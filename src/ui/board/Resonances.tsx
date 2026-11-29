@@ -1,7 +1,7 @@
 import { corners, DIRECTIONS, cellKey, sameCell, toPixel, addCell, type Cell, type Point } from "../../engine/hex";
 import { joinsOscillators } from "../../engine/cables";
 import { cordPath } from "./Cords";
-import { patternOf } from "../../engine/modules";
+import { breatherOnly } from "../../engine/modules";
 import { round } from "./svg";
 import type { Board, BoardRates } from "../../engine/types";
 
@@ -29,16 +29,16 @@ interface Outline {
 // The satisfied instances' member sets, one per distinct set of cells, in
 // placement order. With the board, each names the Syncs it went through.
 // Outside a breather, breather-only instances are left out.
-export function outlinesOf(rates: BoardRates, board?: Board, breather = false): Outline[] {
+export function outlinesOf(rates: BoardRates, board: Board, breather = false): Outline[] {
   const seen = new Map<string, Outline>();
   for (const oscillator of rates.oscillators) {
-    if (!breather && patternOf(oscillator.module)?.when === "breather") continue;
+    if (!breather && breatherOnly(oscillator.module)) continue;
     for (const instance of oscillator.instances) {
       const members = [oscillator.cell, ...instance.partners.map((p) => p.cell)];
       const key = members.map(cellKey).sort().join(" ");
       const vias = instance.partners.flatMap((p) => (p.via ? [p.via] : [])).filter((via, i, all) => all.findIndex((other) => sameCell(other, via)) === i);
       const cords = vias.flatMap((via) => {
-        const cable = board?.cables.find((c) => joinsOscillators(c.type) && sameCell(c.source, via));
+        const cable = board.cables.find((c) => joinsOscillators(c.type) && sameCell(c.source, via));
         return cable ? [{ source: cable.source, target: cable.target }] : [];
       });
       if (!seen.has(key)) seen.set(key, { members, key, cords });

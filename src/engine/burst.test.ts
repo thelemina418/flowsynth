@@ -84,8 +84,8 @@ describe("the burst", () => {
     });
     // After every threshold, in class order: last in arrival order.
     expect(after.arrived.slice(-2)).toEqual(["looper", "ram"]);
-    expect(after.cableAllowance).toBe(before.cableAllowance);
-    expect(after.syncAllowance).toBe(before.syncAllowance);
+    expect(after.cables.cable).toBe(before.cables.cable);
+    expect(after.cables.sync).toBe(before.cables.sync);
   });
 
   it("happens once: a second Corundum adds nothing", () => {

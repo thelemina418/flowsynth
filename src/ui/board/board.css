@@ -284,38 +284,35 @@
   pointer-events: none;
 }
 
-/* A Filter's facing at the wall it faces (issue #70): the shared edge,
-   solid in the Effect hue. Static, so reduced motion needs nothing. */
-/* A Lance's struck walls (issue #97), only while it is inspected. */
-/* A selected Looper's landing cell (issue #102), solid where its field is
-   dashed. */
-.loop-landing {
-  fill: none;
-  stroke: var(--hue-effect);
-  stroke-width: 1.6;
-  stroke-opacity: 0.9;
-  stroke-linejoin: round;
-  pointer-events: none;
-}
-
-.struck-mark {
-  fill: none;
-  stroke: var(--hue-arm);
-  stroke-width: 1.6;
-  stroke-opacity: 0.9;
-  stroke-linejoin: round;
-  pointer-events: none;
-}
-
-/* Arms retarget (issue #101): a thin edge toward the wall it chose. */
+/* The thin solid target marks, one rule: a selected Looper's landing cell
+   (issue #102, solid where its field is dashed), a Lance's struck walls
+   (issue #97, only while it is inspected) and a retargeted Arm's edge
+   toward the wall it chose (issue #101). Each takes its category's hue. */
+.loop-landing,
+.struck-mark,
 .retarget-mark {
   fill: none;
   stroke: var(--hue-arm);
   stroke-width: 1.6;
-  stroke-linecap: round;
   pointer-events: none;
 }
 
+.loop-landing {
+  stroke: var(--hue-effect);
+}
+
+.loop-landing,
+.struck-mark {
+  stroke-opacity: 0.9;
+  stroke-linejoin: round;
+}
+
+.retarget-mark {
+  stroke-linecap: round;
+}
+
+/* A Filter's facing at the wall it faces (issue #70): the shared edge,
+   solid in the Effect hue. Static, so reduced motion needs nothing. */
 .filter-mark {
   fill: none;
   stroke: var(--hue-effect);

@@ -34,6 +34,13 @@ export function moduleAt(board: Board, cell: Cell): Placement | undefined {
   return board.placements.find((placement) => cellKey(placement.cell) === key);
 }
 
+// The placement on `cell` when it holds an oscillator: what a Sync's end
+// (issue #93) and a Clock's reach (#103) ask of a cell.
+export function oscillatorAt(board: Board, cell: Cell): Placement | undefined {
+  const placed = moduleAt(board, cell);
+  return placed && categoryOf(placed.module) === "oscillator" ? placed : undefined;
+}
+
 export function placedCount(board: Board, category: ModuleCategory): number {
   return board.placements.filter((placement) => categoryOf(placement.module) === category).length;
 }

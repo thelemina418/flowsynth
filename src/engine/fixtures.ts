@@ -117,8 +117,8 @@ export function giveProducer(state: GameState, grant: { modulators?: number; cab
     "producer",
     (g) =>
       g.allowance.modulator >= (grant.modulators ?? 0) &&
-      g.cableAllowance >= (grant.cables ?? 0) &&
-      g.syncAllowance >= (grant.syncs ?? 0) &&
+      g.cables.cable >= (grant.cables ?? 0) &&
+      g.cables.sync >= (grant.syncs ?? 0) &&
       (grant.arrive ?? []).every((m) => g.arrived.includes(m)),
   );
 }

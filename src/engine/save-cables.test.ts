@@ -56,7 +56,7 @@ describe("cables in a v16 save", () => {
     expect(loaded.error).toBeUndefined();
     expect(loaded.state).toEqual(s);
     expect(loaded.state!.game.board.cables).toEqual([cable(W, O), cable(NE, AIM)]);
-    expect(grantsOf(loaded.state!).cableAllowance).toBe(2);
+    expect(grantsOf(loaded.state!).cables.cable).toBe(2);
     expect(grantsOf(loaded.state!).arrivedCables).toEqual(["patch"]);
   });
 
@@ -96,7 +96,7 @@ describe("cables in a v16 save", () => {
       const loaded = deserialize(saved(patched(), mutate));
       expect(loaded.error).toBeUndefined();
       expect(loaded.state).toEqual(patched());
-      expect(grantsOf(loaded.state!).cableAllowance).toBe(2);
+      expect(grantsOf(loaded.state!).cables.cable).toBe(2);
     }
   });
 
@@ -113,7 +113,7 @@ describe("cables in a v16 save", () => {
     const loaded = deserialize(V15);
     expect(loaded.error).toBeUndefined();
     expect(loaded.state!.game.board.cables).toEqual([]);
-    expect(grantsOf(loaded.state!).cableAllowance).toBe(1);
+    expect(grantsOf(loaded.state!).cables.cable).toBe(1);
     expect(grantsOf(loaded.state!).arrivedCables).toEqual(["patch"]);
   });
 });

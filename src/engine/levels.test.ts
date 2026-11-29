@@ -31,8 +31,7 @@ describe("class levels", () => {
     for (const habitClass of ["engineer", "producer", "mixer", "roadie"] as const) expect(classLevel(s, habitClass).level).toBe(0);
     expect(grantsOf(s)).toEqual({
       allowance: { oscillator: 2, modulator: 1, arm: 0, effect: 0 },
-      cableAllowance: 1,
-      syncAllowance: 0,
+      cables: { cable: 1, sync: 0 },
       arrived: ["sine", "triangle", "flywheel"],
       arrivedCables: ["patch"],
     });
@@ -62,7 +61,7 @@ describe("class levels", () => {
     const hours = [0, 0.5, 1.5, 3, 5, 8, 12];
     expect(hours.map((h) => classLevel(credited({ producer: h }), "producer").level)).toEqual([0, 1, 2, 3, 4, 5, 6]);
     expect(hours.map((h) => grantsOf(credited({ producer: h })).allowance.modulator)).toEqual([1, 2, 2, 2, 3, 3, 4]);
-    expect(hours.map((h) => grantsOf(credited({ producer: h })).cableAllowance)).toEqual([1, 1, 2, 2, 2, 3, 3]);
+    expect(hours.map((h) => grantsOf(credited({ producer: h })).cables.cable)).toEqual([1, 1, 2, 2, 2, 3, 3]);
     expect(grantsOf(credited({ producer: 1.5 })).arrived).not.toContain("pulsewell");
     expect(grantsOf(credited({ producer: 3 })).arrived).toEqual(["sine", "triangle", "flywheel", "pulsewell"]);
   });
@@ -73,7 +72,7 @@ describe("class levels", () => {
     const hours = [7.99, 8, 11.99, 12];
     expect(hours.map((h) => grantsOf(credited({ producer: h })).arrivedCables)).toEqual([["patch"], ["patch", "inverter"], ["patch", "inverter"], ["patch", "inverter", "mult"]]);
     expect(hours.map((h) => grantsOf(credited({ producer: h })).allowance.modulator)).toEqual([3, 3, 3, 4]);
-    expect(hours.map((h) => grantsOf(credited({ producer: h })).cableAllowance)).toEqual([2, 3, 3, 3]);
+    expect(hours.map((h) => grantsOf(credited({ producer: h })).cables.cable)).toEqual([2, 3, 3, 3]);
   });
 
   it("names where each Demo type arrives on the ladders", () => {

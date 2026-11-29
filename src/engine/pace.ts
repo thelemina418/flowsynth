@@ -1,7 +1,7 @@
 import { advance } from "./advance";
 import { apply, type Action, type ApplyResult } from "./apply";
 import { createInitialState } from "./state";
-import { allowanceOf, cableName, cablePool, cablesIn, cableSource, isCableType, joinsOscillators, legCharges, legCount, legsOf } from "./cables";
+import { cableName, cablePool, cableSource, isCableType, joinsOscillators, legCharges, legCount, legsOf, unusedCables } from "./cables";
 import { cellKind, isOpen, wallHp } from "./board";
 import { addCell, cellKey, DIRECTIONS, distance, FACING_NAMES, lifetimeCells, neighbours, ring, sameCell, type Cell } from "./hex";
 import { demoBegun, kindOpen, prestigeAvailable, prestigeGainOf, recordBegun } from "./era";
@@ -574,7 +574,7 @@ function syncCandidates(state: GameState): Candidate[] {
   const syncs = CABLE_TYPES.filter((type) => joinsOscillators(type) && grantsOf(state).arrivedCables.includes(type));
   const out: Candidate[] = [];
   for (const cable of syncs) {
-    if (cablesIn(board, cablePool(cable)) >= allowanceOf(grantsOf(state), cablePool(cable))) continue;
+    if (unusedCables(state, cablePool(cable)) === 0) continue;
     const oscillators = board.placements.filter((p) => isOscillator(p.module)).map((p) => p.cell);
     for (const source of oscillators) {
       if (cableFrom(board, source)) continue;

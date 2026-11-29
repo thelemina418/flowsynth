@@ -992,3 +992,12 @@ From the 250 h run with the tuned walls:
 - Placed in Record: the Sync (88.3 h) and the Sequencer (130.8 h), then the Looper after the burst (136.7 h). Never placed in 250 h: the Drone, Pad, Chorus, Lance and Supersaw, and Unison, the Clock and the Ram. The Drone, Pad and Chorus arrive at 83.8, 110.8 and 99.7 h and never win a greedy step against the ν layout. The Lance arrives at 122.5 h, after the last fight that needs it. Once the burst lands every wall is far below the economy, so the capstones never win a step either. The Pulse is still never placed (#107), and the Release never has been.
 - Conquered in Record: `Pressure reaches 2` (130.0 h, the Granite the runner fights first) and `One source counts` (135.8 h). `Only Pulse damage` and `Only in breathers` are never fought: the runner names a plain Granite and Quartz first and doesn't need these two.
 - **The Record window (56.7–135.8 h) has three stretches over 2 h:** 56.7–88.3 h (31.7 h, until the Sync), 88.3–130.0 h (41.7 h, until the first Granite) and 130.8–135.0 h (4.2 h). Earlier arrival levels wouldn't close them, since the runner leaves the Drone, Pad and Chorus unplaced for 30+ hours after they arrive. Grilling ticket #109 asks what Record adds there, and how a Record type can win a step.
+
+### Review fixes (#90)
+
+- **Ram and Maul on `Only in breathers`:** the stop and the halving hold only in a breather, where the wall takes damage. `WallRate.breatherRegen` carries the breather's regen and `scaledWalls` (and the pace runner's breather fall) read it. In flow the Arm's `stops`/`halves` read false, so its Hex detail claims nothing.
+- **Unison's Sync partners:** every Sync from it or to it adds its far oscillator as one more partner. The neighbour the Sync leaves through still counts (`syncs: "partners"` on its pattern, read by the matcher's override).
+- **ADR-0032:** a stale tab's Sync patch and a stale tab carrying the burst are both refused against a newer save (`shared-save.test.ts`).
+- **One effect line:** the Supersaw's Sync clause now sits on its pattern line, and the Ram's entry has one line, `Arm · 60 × charge received to the wall it faces · that wall regenerates nothing`. Unison's Sync line is folded the same way.
+- **Record on load:** derived, never read. A saved `record` with no Obsidian open loads as Demo.
+- **`One source counts` and the Looper:** each modulator a Looper copies is its own source, so the wall takes the largest copy, not their sum.
