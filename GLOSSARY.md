@@ -36,9 +36,35 @@ _Avoid_: Generator, LFO (as the category name), source
 A category of modules that act at a distance or across an area, e.g. Delay, Reverb, Filter.
 _Avoid_: Booster, infusor, buff
 
+**Field**:
+The 6 neighbours of a Reverb. Every oscillator, modulator and striking Arm in a field is lifted: its ν, charge output or damage is multiplied by the field's **lift** (×1.2 at level 0). A module in two fields, or also shielded or relieved, takes the strongest lift, never a product. Walls, empty cells and other Effects are never lifted.
+_Avoid_: Aura, buff, area
+
+**Lift**:
+What another module's channel multiplies a module by: a Reverb's field (an oscillator, a modulator or a striking Arm beside it), a Guard Plate's channel on an oscillator it shields, a Filter's channel on an oscillator it relieves. A module takes only its strongest lift, never a product: lifts never stack. Each rides its giver's channel alone, no bus.
+_Avoid_: Boost, buff, bonus
+
+**Filter**:
+An Effect with a facing. Facing a wall, that wall presses on no module (it is **filtered**), while every other wall's pressure still counts; the oscillators bordering it are **relieved**. Facing anything else, it does nothing. It never touches the wall's HP, regen or modifier.
+_Avoid_: Shield, block, mute
+
+**Copy**:
+What a Delay lands on the cell 2 steps ahead of it: the full output of the modulator directly behind it (opposite its facing), × the Delay's channel and the Effects bus, on top of that modulator's own reach or cable. A copy is delivered like any other charge (to an oscillator or a striking Arm, or as damage at 1:1 to a wall that isn't `Only Arm damage`) and is wasted on an empty or dark cell. A copy is never a source, so a Delay behind a Delay copies nothing.
+_Avoid_: Echo (as the noun; `echo` is the role's code name), relay, mirror
+
 **Arm**:
 A category of combat modules that work only from cells bordering a wall.
 _Avoid_: Weapon (as the category name), creature, gear
+
+**Striker**:
+An Arm with a facing that strikes the wall it faces for 6 × its charge: what it receives, plus the full output of every modulator bordering it, with no reach or cable needed. Feeding it leaves those modulators' own deliveries alone. It arrives alongside Roadie Lv 3.
+
+**Pulse**:
+An Arm with no facing that deals 3 × the charge it receives to every wall it borders, each. It arrives alongside Roadie Lv 4.
+_Avoid_: Pulsewell (the modulator), which is a different type
+
+**Maul**:
+An Arm with a facing that strikes the wall it faces for 25 × the charge it receives and, while it deals damage, halves that wall's regen. Several Mauls on one wall halve it once; a Maul dealing nothing halves nothing. It arrives alongside Roadie Lv 6.
 
 **Cable**:
 A link from one module's output jack to another module within a maximum length. A cable occupies no cell and may not cross another cable. Cable types are Patch, Mult, Inverter and Sync. Cables belong to the Producer class.
@@ -48,10 +74,10 @@ _Avoid_: Wire, spacer, conduit, connector, link
 A cable that carries a modulator's charge to one module, in place of that output's fixed reach.
 
 **Mult**:
-A cable that splits one output to two targets at reduced strength.
+A cable that splits one output to two targets at reduced strength: each leg carries 0.6 × the output. It arrives alongside Producer Lv 6 and uses one cable allowance.
 
 **Inverter**:
-A cable that turns a modulator's output against a wall.
+A cable that turns a modulator's output against a wall: it ends only on a wall and deals 5 × the output there as damage, delivering no charge. It arrives alongside Producer Lv 5 and uses one cable allowance.
 
 **Sync**:
 A rare cable that makes two oscillators count as adjacent for one resonance pattern.
@@ -61,8 +87,12 @@ The effect an oscillator gains while its resonance pattern is satisfied. One mod
 _Avoid_: Chord, synergy, combo, harmony
 
 **Resonance pattern**:
-An oscillator type's required shape of neighbouring partner modules.
+An oscillator type's required shape of neighbouring partner modules. Each partner cell can ask for its own category, and a pattern can also require a cable leg ending on the oscillator.
 _Avoid_: Formation, voicing, recipe
+
+**Cross-category oscillator**:
+An oscillator type whose resonance pattern needs partners from other categories. **Formant** resonates beside an Effect while a cable leg (a Patch or a Mult leg) ends on it; plain reach and a Delay's copy don't count. **Noise** resonates between an Arm and a modulator on two of its neighbours that border each other.
+_Avoid_: Hybrid, combo
 
 **Wall**:
 A hostile presence that occupies a cell on the board. It has HP and regen, and applies pressure. Conquering it gains that cell for the player's lifetime. Walls come in nine named kinds, from Shale to Corundum, in an authored outward order.
@@ -115,6 +145,10 @@ _Avoid_: Global row, shop, upgrade tree, module level, upgrade all
 **Fader**:
 One console upgrade. Its throw shows its level.
 _Avoid_: Upgrade button, perk, node
+
+**Auto**:
+The console's automation toggle, granted by Demo. While it is on, each return to upgrade mode buys the cheapest affordable channel or bus fader, a level at a time, until none is affordable. It never spends Arete.
+_Avoid_: Autobuyer, bot, auto-upgrade
 
 **Arete**:
 The prestige currency. It is earned when an era ends and spent on the master section.

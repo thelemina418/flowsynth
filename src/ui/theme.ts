@@ -43,7 +43,8 @@ const substrate = {
 // the Modulator: the modulator makes charge, so the Register Rule holds.
 // The Arm (spec chunk 05, issue #53) takes the retired forge amber, so
 // Arms read as force beside the oscillator's indigo and the modulator's
-// green. The other retired hues wait for the Effect chunk.
+// green. The Effect (spec chunk 07, issue #68) takes the retired booster
+// cyan: what lifts other modules wears the old booster's register.
 const hues = {
   "hue-modulator": "#238858",
   "hue-oscillator": "#6360d4",
@@ -51,6 +52,7 @@ const hues = {
   "hue-booster": "#1f95b5",
   "hue-forge": "#bc9239",
   "hue-arm": "#bc9239",
+  "hue-effect": "#1f95b5",
   "hue-voice": "#9d7bea",
   "hue-conduit": "#d9b84a",
   "hue-ritual": "#cc603d",

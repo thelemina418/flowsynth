@@ -89,7 +89,7 @@ describe("the console", () => {
 
   it("shows the throw's fill relative to the highest level on the strip", () => {
     const s = withNous(0);
-    s.game.console = { channels: { sine: 4, triangle: 2 }, buses: {}, master: {}, shown: { console: true, buses: false } };
+    s.game.console = { channels: { sine: 4, triangle: 2 }, buses: {}, master: {}, shown: { console: true, buses: false }, autoBuy: false };
     mount(s);
     const fill = (type: string) => fader(type).querySelector<HTMLElement>(".fader-fill")!.style.height;
     expect([fill("sine"), fill("triangle"), fill("flywheel")]).toEqual(["100%", "50%", "0%"]);
@@ -104,7 +104,7 @@ describe("the console", () => {
     render(null, host);
     host.remove();
     const high = withNous(0);
-    high.game.console = { channels: { sine: 40 }, buses: {}, master: {}, shown: { console: true, buses: false } };
+    high.game.console = { channels: { sine: 40 }, buses: {}, master: {}, shown: { console: true, buses: false }, autoBuy: false };
     mount(high);
     expect(readouts()[0]).toBe("Sine · 40 · 1.46e9");
     expect(width()).toBe(before);
@@ -113,7 +113,7 @@ describe("the console", () => {
     render(null, host);
     host.remove();
     const higher = withNous(0);
-    higher.game.console = { channels: { sine: 1_500 }, buses: {}, master: {}, shown: { console: true, buses: false } };
+    higher.game.console = { channels: { sine: 1_500 }, buses: {}, master: {}, shown: { console: true, buses: false }, autoBuy: false };
     mount(higher);
     const text = readouts()[0]!.replace(/\s/g, " ");
     expect(text).toMatch(/^Sine · 1 500 · \d\.\d+e30\d$/);

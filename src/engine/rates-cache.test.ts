@@ -87,6 +87,23 @@ describe("recomputing the board's rates", () => {
     expect(counted).not.toHaveBeenCalled();
   });
 
+  it("recomputes once for an auto-buy run of many levels, and never for one with nothing affordable (issue #76)", () => {
+    const s = fresh();
+    s.game.board.arc = "demo";
+    s.game.nous = D(100);
+    counted.mockClear();
+    applyIn(s, { type: "setAutoBuy", on: true });
+    expect(s.game.console.channels).toEqual({ sine: 2, triangle: 2, flywheel: 1 });
+    expect(counted).toHaveBeenCalledTimes(1);
+    counted.mockClear();
+    applyIn(s, { type: "setAutoBuy", on: false });
+    applyIn(s, { type: "setAutoBuy", on: true });
+    s.game.breather.banked = { seconds: 300 };
+    applyIn(s, { type: "takeBreather", now: 0 });
+    applyIn(s, { type: "endBreatherEarly" });
+    expect(counted).not.toHaveBeenCalled();
+  });
+
   it("recomputes once each for a patch, a repatch and an unplug, and nothing for a refused one (issue #33)", () => {
     const s = acceptanceLayout();
     applyIn(s, { type: "removeModule", cell: { q: 0, r: 1 } });
@@ -101,6 +118,24 @@ describe("recomputing the board's rates", () => {
     counted.mockClear();
     applyIn(s, { type: "unplugCable", source: { q: 0, r: 1 } });
     applyIn(s, { type: "patchCable", cable: "patch", source: { q: 0, r: 0 }, target: { q: 1, r: 0 } });
+    expect(counted).not.toHaveBeenCalled();
+  });
+
+  it("recomputes once each for a Mult patch, a leg re-aim and an unplug, and nothing for a refused one (issue #71)", () => {
+    const s = acceptanceLayout();
+    // Producer Lv 6 brings the Mult.
+    s.records.classCredit.producer = 12 * 3600;
+    applyIn(s, { type: "removeModule", cell: { q: 0, r: 1 } });
+    applyIn(s, { type: "placeModule", module: "flywheel", cell: { q: 0, r: 1 } });
+    counted.mockClear();
+    expect(applyIn(s, { type: "patchCable", cable: "mult", source: { q: 0, r: 1 }, target: { q: 1, r: 0 }, second: { q: 0, r: 0 } }).ok).toBe(true);
+    expect(counted).toHaveBeenCalledTimes(1);
+    expect(applyIn(s, { type: "repatchCable", source: { q: 0, r: 1 }, target: { q: 1, r: -1 }, leg: 1 }).ok).toBe(true);
+    expect(counted).toHaveBeenCalledTimes(2);
+    expect(applyIn(s, { type: "unplugCable", source: { q: 0, r: 1 } }).ok).toBe(true);
+    expect(counted).toHaveBeenCalledTimes(3);
+    counted.mockClear();
+    applyIn(s, { type: "patchCable", cable: "mult", source: { q: 0, r: 1 }, target: { q: 1, r: 0 }, second: { q: 1, r: 0 } });
     expect(counted).not.toHaveBeenCalled();
   });
 
@@ -222,6 +257,39 @@ describe("recomputing the board's rates", () => {
     expect(isOpen(s.game.board, { q: 0, r: -1 })).toBe(true);
   });
 
+  it("recomputes once for a Reverb placement, and never for a refused one (issue #68)", () => {
+    const s = acceptanceLayout();
+    s.game.board.open.push({ q: -1, r: 1 }, { q: -2, r: 1 });
+    s.game.openClasses.push("mixer");
+    counted.mockClear();
+    applyIn(s, { type: "placeModule", module: "reverb", cell: { q: -1, r: 1 } });
+    expect(counted).toHaveBeenCalledTimes(1);
+    expect(s.game.rates.effects).toHaveLength(1);
+    counted.mockClear();
+    // Mixer Lv 0 allows 1 Effect.
+    applyIn(s, { type: "placeModule", module: "reverb", cell: { q: -2, r: 1 } });
+    expect(counted).not.toHaveBeenCalled();
+  });
+
+  it("recomputes once for a Delay's rotation, and never for a refused one (issue #69)", () => {
+    const s = acceptanceLayout();
+    s.game.board.open.push({ q: -2, r: 1 });
+    s.game.openClasses.push("mixer");
+    // Mixer Lv 2 (1.5 h) brings the Delay.
+    s.records.classCredit.mixer = 1.5 * 3600;
+    applyIn(s, { type: "removeModule", cell: { q: 0, r: 1 } });
+    applyIn(s, { type: "placeModule", module: "delay", cell: { q: 0, r: 1 } });
+    counted.mockClear();
+    applyIn(s, { type: "rotateModule", cell: { q: 0, r: 1 }, turn: "clockwise" });
+    expect(counted).toHaveBeenCalledTimes(1);
+    expect(s.game.rates.effects[0]).toMatchObject({ role: "echo", facing: 1 });
+    counted.mockClear();
+    giveHabit(s, "Piano");
+    begin(s, null, 0);
+    applyIn(s, { type: "rotateModule", cell: { q: 0, r: 1 }, turn: "clockwise" });
+    expect(counted).not.toHaveBeenCalled();
+  });
+
   it("recomputes once for a fader purchase or a max purchase, and never for a refused one (issue #58)", () => {
     const s = acceptanceLayout();
     s.game.nous = D(60);
@@ -276,6 +344,8 @@ describe("recomputing the board's rates", () => {
     applyIn(s, { type: "prestige" });
     expect(counted).toHaveBeenCalledTimes(1);
     expect(s.game.prestiges).toBe(1);
+    // The first prestige's arc change (issue #67) rides on that one recompute.
+    expect(s.game.board.arc).toBe("demo");
   });
 
   it("recomputes once on load, from the layout, and never writes the rates to the save", () => {

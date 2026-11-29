@@ -24,6 +24,15 @@ export function hasPrestiged(state: GameState): boolean {
   return state.game.prestiges > 0;
 }
 
+// Whether Demo has begun (spec chunk 07, issue #67): the board's arc is
+// past Sketch. The one test every Demo grant asks (Auto, the pace runner's
+// Demo play). The first prestige is what moves the arc; only the save
+// reader, rebuilding the arc for a save written before arcs existed,
+// reads the prestige count instead (save.ts `readBoard`).
+export function demoBegun(state: GameState): boolean {
+  return state.game.board.arc !== "sketch";
+}
+
 // The Arete the board shows beside ν: the balance from the first prestige
 // on, null before it.
 export function shownArete(state: GameState): Num | null {
@@ -40,13 +49,17 @@ export function prestigeGainOf(state: GameState): Num {
 // bank the Arete the era's ν is worth at this moment, count the prestige,
 // and zero ν, the era's ν and every channel and bus level. The board,
 // cables, classes, records, the banked breather, the Encyclopedia and the
-// console's disclosure all stay. The caller (apply) recomputes the rates.
+// console's disclosure all stay. The one exception is the arc: the first
+// prestige moves the board from Sketch into Demo (spec chunk 07, issue
+// #67), lighting ring 3; a later one leaves it alone. The caller (apply)
+// recomputes the rates once, which covers ring 3's new pressure.
 export function prestige(state: GameState): ActionResult {
   if (state.game.mode !== "upgrade") return { ok: false, reason: "Prestige waits until no session or breather is running." };
   if (!prestigeAvailable(state)) return { ok: false, reason: "The era's ν hasn't reached 1e6." };
   const game = state.game;
   game.arete = requireNotNaN(add(game.arete, prestigeGainOf(state)), "Arete");
   game.prestiges++;
+  if (!demoBegun(state)) game.board.arc = "demo";
   game.nous = D(0);
   game.eraNous = D(0);
   game.console.channels = {};

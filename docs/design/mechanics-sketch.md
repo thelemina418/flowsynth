@@ -16,10 +16,14 @@ Fully specified for the opening arc. All numbers can be tuned through the pace r
 The engine computes rates per second and recalculates them whenever the layout changes, never per tick. Time-shaped effects (warm-ups, breather-only effects) are closed-form in session time.
 
 ```
-oscillator ν/s = base × resonance factor × charge factor × fader multipliers × (1 − pressure)
+oscillator ν/s = base × resonance factor × charge factor × fader multipliers × strongest lift × (1 − pressure)
 resonance factor = 1 + R × (1 + 0.5 + 0.25 + …)   // the first satisfied instance gives R, each further instance half the previous
 charge factor = 1 + ln(1 + charge/s received)
 ```
+
+- **Fader multipliers** are the oscillator's own channel, its category's bus and Drive.
+- **The stacking cap: lifts never multiply.** A **lift** is what another module's channel gives an oscillator: a Reverb's field (`1 + 0.2 × channel(reverb)`), a shielding Guard Plate's channel, a relieving Filter's channel. An oscillator takes only its strongest lift (the first offered on a tie), never a product, and each lift rides its giver's channel alone, no bus. Why: auto-buy raises every channel and bus about one level each time ν grows by one cost step, so ν stays bounded only while the most an oscillator's ν climbs per level of every fader stays under a level's cost growth, which the Tapers bring down to 1.30. With the cap that climb is its channel, its bus and one lift: 1.1 × 1.05 × 1.1 ≈ 1.27. Lifts multiplied together reached 1.1 × 1.05 × 1.1 × 1.1 × (1.1 × 1.05) ≈ 1.6 and ran away (build log, Chunk 07, Stacking cap); taking the strongest but leaving the Effects bus on the field still climbs 1.1 × 1.05 × 1.155 ≈ 1.33, past 1.30 at the Tapers' cap.
+- **What else rides faders stays under the log or off ν.** A modulator's output (its channel, the Modulators bus, a field's lift), a Delay's copy (× its channel and the Effects bus) and each Mult leg reach an oscillator as charge, whose factor is `1 + ln(1 + charge)`: it climbs by a constant amount per level, not a constant ratio, so a field lifting both an oscillator and the modulator feeding it doesn't compound. Arm and copy damage is never ν; it only brings walls down sooner.
 
 ## Oscillators (Engineer)
 
@@ -63,11 +67,13 @@ An Arm must sit on a cell that borders a wall. If it doesn't, it does nothing an
 | Basalt | ring 1 | 6e3 | 1 | 8% |
 | Flint | ring 1–2 | 6e4 | 10 | 10% |
 | Schist | ring 2 | 3e6 | 15 | 12% |
-| Gneiss | ring 2–3 | 3e7 | 2e3 | 15% |
-| Obsidian | ring 3 | 1e9 | 5e4 | 20% |
+| Gneiss | ring 2–3 | 3e7 | 500 | 15% |
+| Obsidian | ring 3 | 2.2e7 | 1e4 | 20% |
 | Granite | ring 3–4 | 1e11 | 3e6 | 25% |
 | Quartz | ring 4 | 1e13 | 2e8 | 30% |
 | Corundum | ring 4–5 | 1e16 | 1e11 | 40% |
+
+- Gneiss and Obsidian were tuned by the pace runner in chunk 07 (issue #77), from 3e7 / 2e3 and 1e9 / 5e4. Demo eras end every 2.5–3.3 h and each prestige zeroes the faders that feed a fight, so a Demo wall has to fall inside one era's fight. Obsidian's HP is now below Gneiss's: its 1e4 regen is what makes it the harder wall, beyond a Blade's reach until the Maul (25×, halving the regen to 5e3) arrives.
 
 - Damage and regen apply only during flow and breathers. Nothing happens to a wall in upgrade mode.
 - Pressure from several walls on one module stacks additively, capped at 60%.
@@ -79,9 +85,10 @@ An Arm must sit on a cell that borders a wall. If it doesn't, it does nothing an
 - **Channel faders**: one per type the player has. Each level multiplies that type's output (ν for oscillators, charge for modulators, damage for Arms) by ×1.1.
 - **Bus faders**: one per category. Each level multiplies the whole category by ×1.05.
 - Tuned by the pace runner (issue #64): channel ×1.25 and bus ×1.1 made era ν grow faster than the square of the era's hours, so Arete per hour (`sqrt` of era ν) never stopped rising and no second era ended; with the Guard Plate's fader stacked on an oscillator's own, ν diverged within hours. At ×1.1 and ×1.05 an era's growth settles under that, and an era ends soon after its first Arete.
-- Cost is `base × 1.6^level`. Channel bases: Sine 10, Triangle 15, Flywheel 25, Square 200, Saw 1 500, Release 10 000, Pulsewell 2 000, Blade 500, Guard Plate 3 000. Bus bases: 5 000 for each category.
+- Cost is `base × 1.6^level`. Channel bases: Sine 10, Triangle 15, Flywheel 25, Square 200, Saw 1 500, Release 10 000, Pulsewell 2 000, Blade 500, Guard Plate 3 000, Striker 8 000, Pulse 20 000, Maul 60 000, Reverb 5 000, Delay 20 000, Filter 20 000, Formant 40 000, Noise 300 000. Bus bases: 5 000 for each category, Effects included (it shows once Mixer opens, between Modulators and Arms).
+- The Reverb's fader: each level multiplies the field's extra lift (0.2) by ×1.1, so level 1 lifts ×1.22. The Effects bus doesn't reach the field (the stacking cap, Rates).
 - The Release's fader raises its breather ν only; its flow ν stays 0.
-- The Guard Plate's fader: each level multiplies the ν of the oscillators an active Plate shields (beside it, and pressed by a wall but for the Plate) by ×1.1. A shielded oscillator takes the strongest guarding neighbour's multiplier, never a product.
+- The Guard Plate's fader: each level multiplies the ν of the oscillators an active Plate shields (beside it, and pressed by a wall but for the Plate) by ×1.1. That multiplier is a lift: a shielded oscillator takes the strongest guarding neighbour's, and only when it beats any other lift on it (the stacking cap, Rates), never a product.
 - The console appears the first time any fader is affordable. Click buys +1; shift-click buys the most affordable.
 
 ## Prestige
@@ -93,7 +100,7 @@ An Arm must sit on a cell that borders a wall. If it doesn't, it does nothing an
   - **Bus Taper** (`bus growth −0.03`): the same for the bus faders.
   - **Drive** (`oscillator ν ×1.5`): each level multiplies all oscillator ν, flow and breather, by ×1.5. Uncapped.
   - Each costs `level + 1` Arete. Click buys +1; shift-click buys the most affordable. A capped fader reads `max` in place of its cost.
-- It resets ν and fader levels only (ADR-0093).
+- It resets ν and fader levels only (ADR-0093). The first prestige also moves the arc from Sketch into Demo (see Demo).
 
 ## Sessions and breathers
 
@@ -102,3 +109,69 @@ An Arm must sit on a cell that borders a wall. If it doesn't, it does nothing an
 - Away time is reconciled by the existing trust accounting and honesty report (ADR-0019).
 - A session with at least 10 credited minutes banks a breather. At most one is held, and a newer one replaces it. Starting a flow session does not consume it.
 - Breather length is credited time ÷ 5, from a 5-minute minimum to a 15-minute maximum. During it the board runs ×2 and breather oscillators wake. Walls take double damage, and their regen doesn't double. It pays out only if completed, and its result appears the next time the app is opened.
+
+## Demo
+
+Chunk 07 (`docs/spec/07-demo.md`, issue #66). What ships, and what was improvised within the framework.
+
+- **Demo begins at the first prestige.** The prestige sets the arc from Sketch to Demo; a later prestige leaves it alone. The max radius becomes 3, so ring 3's Gneiss and Obsidian walls stand on the map with their kind, HP and modifiers, and press on the ring-2 cells bordering them. Rings 4–5 stay dark. The prestige's one recompute covers the new pressure. The arc is the one exception to "a prestige leaves the board as it was": placements, facings, cables, open cells and wall HP stay.
+- A save with a prestige whose arc still reads Sketch (a chunk-06 save) loads in Demo.
+- **The Demo Goal**: `Prestige` when available, then `Conquer Gneiss` (any Gneiss cell open), then `Conquer Obsidian` (any Obsidian cell open), then blank. The Sketch list is unchanged.
+- **Auto (console auto-buy, #76).** From Demo on, an `Auto` toggle heads the console's channel row; in Sketch it is absent and `setAutoBuy` is refused. It is off until turned on, and saved (`console.autoBuy`; absent reads off). The action is accepted in any mode, as a preference. With it on, one auto-buy run (`autoBuy`, `console.ts`) buys the cheapest affordable channel or bus fader, ties in console order, a level at a time, until none is affordable, and then the rates are recomputed once (never, when nothing was bought). It never buys a master fader. A run happens inside `apply` at each entry into upgrade mode: a session's end, a breather ended early, a completed breather's result dismissed (a breather completes inside `advance`, which never buys), a prestige (which leaves no ν, so it buys nothing in practice), and turning Auto on in upgrade mode. Turned on in flow, it buys nothing until the session ends. Manual clicks keep working. The Encyclopedia's Prestige entry carries its console line.
+
+### Cross-category oscillators (Engineer)
+
+| Type | Arrives | Base ν/s | Pattern | R | Channel base |
+|---|---|---|---|---|---|
+| Formant | Alongside Engineer Lv 5's Oscillator (8 h on the class) | 3 | **One neighbour holds an Effect**, and a **cable leg ends on it** (a Patch, or either Mult leg). Plain reach and a Delay's copy don't count | 2.5 | 4e4 |
+| Noise | Alongside Engineer Lv 6's Release (12 h on the class) | 4 | **Two neighbours that border each other**, one holding an **Arm** and the other a **modulator**, either way round | 3.0 | 3e5 |
+
+- All numbers are improvised (issue #75). The arrivals were Lv 7 and Lv 8 until the chunk 07 review moved them, so both land before the Obsidian falls (the progression map puts cross-category resonance in Demo); no grant moved.
+- Pattern data grew two fields, both read by the matcher and never by the type: a partner rule per path (Noise's Arm cell and modulator cell), and `cabled` (Formant). Without the cable a Formant has no instance at all; with it, each bordering Effect is one instance (two Effects: ×1 + 2.5 + 1.25).
+- A Guard Plate counts as an Arm partner for Noise, and a Reverb is never a modulator partner.
+- Resonance outlines join the oscillator and its partners as for every other type. The Hex detail reads `Resonating ×1 · beside Reverb` / `Not resonating · needs an Effect beside it and a cable in`, and `Resonating ×1 · between Blade–Flywheel` / `Not resonating · needs a touching Arm and modulator beside it`.
+
+### Cables (Producer)
+
+| Type | Arrives | Carries | Rules |
+|---|---|---|---|
+| Mult | Alongside Producer Lv 6's Modulator | 0.6 × the modulator's output on each of two legs, delivered like a Patch (charge to an oscillator or a striking Arm, damage at 1:1 to a wall) | One cable allowance. Each leg obeys the cable rules (length 3, no crossing another cable, no dark cell, no `Only Arm damage` wall). The two legs share a jack and never count as crossing each other. Both legs on one cell is refused. Replaces the modulator's reach, like a Patch |
+| Inverter | Alongside Producer Lv 5's cable (8 h on the class; Lv 7's until the chunk 07 review moved it inside Demo) | 5 × the modulator's output as damage to the wall it ends on, and nothing else (no charge) | One cable allowance, one leg, the usual cable rules. It ends only on a wall (`An Inverter ends on a wall.`), for a patch, a re-aim and a saved cable alike, and an `Only Arm damage` wall refuses it like any cable. Replaces the modulator's reach, like a Patch |
+
+- The board draws an Inverter as a Patch's cord with its own jack glyph: the schematic inverter (a small triangle and bubble) just out of the jack, pointing down the cord, in the cord's hue. Its Hex detail reads `2.7 charge/s · Inverter → Shale · 13.5/s`.
+- Either leg is re-aimed on its own (its own plug); unplugging removes both.
+- **Grants alongside a level.** A class level can bring a type or a cable type *alongside* its own grant (+1 allowance, or a type). New arrivals never take a level's place, so the ladder doesn't shift and a save at a high level never loses allowance it has placed. The Mult is the first; later Demo types use the same form.
+
+### Effects (Mixer)
+
+Mixer opens when a conquest makes the marked Schist an open cell, which can be in Sketch, a few hours before Demo itself. A save with it already open loads with Mixer open. Effects make neither ν nor charge, work on any open cell (no wall needed), and count as a module for any-module patterns (Square). An Effect placed while Mixer isn't open is dropped on load.
+
+| Type | Arrives | Effect |
+|---|---|---|
+| Reverb | Mixer Lv 0 | No facing. Lifts every oscillator, modulator and striking Arm among its 6 neighbours (its **field**) by `1 + 0.2 × channel(reverb)`, ×1.2 at level 0; the Effects bus doesn't reach it (the stacking cap) |
+| Delay | Mixer Lv 2 | Faced, turned in upgrade mode. When the cell behind it (opposite its facing) holds a modulator, the cell 2 steps ahead gets a **copy**: that modulator's full output (after faders and field) × `channel(delay) × bus(effect)`, on top of its own reach or cable |
+| Filter | Mixer Lv 4 | Faces one bordering cell. When it's a wall, that wall presses on no module: its pressure leaves every bordering module's sum (the rest still add up and are capped at 60%), and its `pressed` count reads 0. `Pressure ×2` is cancelled outright. Facing anything else it does nothing (`No wall in reach`) |
+
+- **Ladder (improvised):** Lv 0 the Reverb and 1 Effect allowance, Lv 1 +1 Effect, Lv 2 the Delay, Lv 3 +1, Lv 4 the Filter, then +1 Effect each.
+- **A Delay's copy** is a delivery like a Patch leg: charge to an oscillator or a striking Arm, damage at 1:1 to a wall (none to an `Only Arm damage` wall), wasted on an empty or dark cell. Copies are never sources: only a placed modulator behind a Delay is copied, so a Delay behind a Delay copies nothing. With no modulator behind, the Delay is idle (`No modulator behind`). The board draws a dotted Effect-hue line from the source to the landing cell while it copies; the Hex detail reads `Delay · 1.0 charge/s → Triangle` (a wall by name, `Open cell`, or `Dark cell`).
+- **The Filter's fader** (channel base 2e4): each oscillator a Filter relieves (one bordering the wall it faces) has its ν × `channel(filter)`, the strongest relieving Filter's, never a product. The channel alone: the Effects bus doesn't reach it (as the Guard Plate's shielding ignores the Arms bus). What a Filter relieves doesn't look at Guard Plates. Its channel is a lift, so an oscillator both shielded and relieved (or also in a field) takes only the strongest of them (the stacking cap, Rates). Wall HP, regen and modifier are never touched. The wall's Hex detail reads `Pressure 16% · filtered`; the Filter's reads `Filter · Basalt · 1 relieved`. The board draws the edge the Filter shares with its wall in the Effect hue, always (it's state, not a selection).
+- The lift multiplies an oscillator's ν (its lift leg, flow and breather, when it is the strongest on it), a modulator's output before its deliveries (so reach, Patches, each Mult leg's 0.6 share and wall damage all see it), and a striking Arm's damage. A guarding Arm, a wall, an empty cell and another Effect are never lifted.
+- A module in two fields takes the strongest lift, never a product (as every lift, the stacking cap). The Hex detail's legs line names the winner, `×1.33 Guard Plate lift (strongest of 2)`, and the Effects entry reads `Lifts never stack · a module takes its strongest`.
+- The rates compute fields first, then modulators × lift, then the Delays' copies, then Arms, then oscillators.
+
+### Arms (Roadie)
+
+| Type | Arrives | Effect |
+|---|---|---|
+| Striker | Alongside Roadie Lv 3's Arm | Faced. Deals 6 × charge to the wall it faces, where charge is what it receives (reach, Patch, Mult leg) plus the full output of every modulator bordering it |
+| Pulse | Alongside Roadie Lv 4's Arm | No facing. Deals 3 × charge received to every wall it borders, each |
+| Maul | Alongside Roadie Lv 6's Arm | Faced. Deals 25 × charge received to the wall it faces and, while it deals damage, halves that wall's regen |
+
+- The Maul's halving is per wall, not per Maul: two Mauls on one wall halve its regen once (½, never ¼), and a Maul dealing 0 (unfed, or facing an open cell) halves nothing. The wall's rate carries the halved regen, so its `net`, conquest timing in `advance` and the breather's 2× damage all read it; a wall the Maul stops striking regenerates at its full rate again. Channel base 60 000 (improvised).
+- Hex detail: `Maul · Arm · facing NW`, `1.4 charge/s received`, `Maul · 35.0/s → Basalt · regen ÷2`; the wall's own readout shows the halved regen (`… HP · regen 0.5/s`).
+
+- The Striker's adjacency feed needs no reach or cable and takes nothing from the modulator: its reach or cable still delivers in full. A modulator patched into a Striker it borders counts twice, once fed and once delivered.
+- Both work only from a cell bordering a wall, like every Arm. Away from one (or, for the Striker, facing an open cell) the Hex detail reads `No wall in reach` and they deal nothing.
+- Each has a channel fader (bases 8 000 and 20 000, improvised); its channel, the Arms bus and Reverb multiply its damage.
+- Hex detail: `Striker · Arm · facing NW`, `1.4 charge/s received`, then the effect line `Striker · 8.4/s → Basalt`. A Pulse striking several walls reads the damage to each: `Pulse · 4.2/s → 4 walls`. The Blade's effect line now reads the same way (`Blade · 14.0/s → Basalt`).
+- An Arm's strike is a capability on its catalogue row (damage per charge, the walls it strikes: faced or bordering, and an optional adjacency feed), so the rates, the Hex detail and the pace runner branch on the role, never the type.

@@ -1,9 +1,10 @@
 import { describe, expect, it } from "vitest";
 import { applyIn, giveHabit, giveOscillators, giveProducer, openRoadie, ownCells } from "./fixtures";
-import { buyCheapestFader, creditedHoursOf, DEFAULT_TENDING, followGoal, formatPaceReport, placeAllowanceGreedily, prestigeWhenWorthwhile, PROGRESSION_MILESTONES, runPace, type MilestoneProbe, type PaceTurn } from "./pace";
-import { D } from "./num";
+import { buyCheapestFader, creditedHoursOf, DEFAULT_TENDING, followGoal, goalWalls, formatPaceReport, placeAllowanceGreedily, prestigeWhenWorthwhile, PROGRESSION_MILESTONES, runPace, type MilestoneProbe, type PaceTurn } from "./pace";
+import { D, gt } from "./num";
+import { wallAt } from "./map";
 import { PRESTIGE_AT } from "./era";
-import { createInitialState } from "./state";
+import { cloneState, createInitialState } from "./state";
 import { advance } from "./advance";
 import { apply } from "./apply";
 import type { GameState } from "./types";
@@ -21,6 +22,7 @@ describe("the pace report", () => {
       "class-open:engineer", "class-open:roadie", "class-open:mixer",
       "class-level-5:producer",
       "first-prestige",
+      "arc:demo",
       "gate:obsidian", "gate:corundum", "gate:master",
     ]));
     for (const m of report.milestones) {
@@ -391,6 +393,16 @@ describe("buying faders", () => {
     expect(turn.state.game.console.channels).toEqual({ sine: 2, triangle: 2, flywheel: 1 });
     expect(turn.state.game.nous.toNumber()).toBeCloseTo(10, 6);
   });
+
+  it("in Demo turns the console's Auto on, whose run buys the same levels (issue #76)", () => {
+    const start = createInitialState();
+    start.game.board.arc = "demo";
+    start.game.nous = D(100);
+    const turn = turnOn(start);
+    buyCheapestFader(turn);
+    expect(turn.state.game.console.autoBuy).toBe(true);
+    expect(turn.state.game.console.channels).toEqual({ sine: 2, triangle: 2, flywheel: 1 });
+  });
 });
 
 // An era `hours` credited hours into the run, at `arete` squared times the
@@ -449,6 +461,19 @@ describe("prestiging when worthwhile", () => {
     expect(turn.state.game.arete.toNumber()).toBe(0);
   });
 
+  it("holds the era while the Goal's wall is falling, so a prestige never undoes a fight's faders (issue #77)", () => {
+    const start = demoBoard(12, 5);
+    giveHabit(start, "Piano", "engineer").habit.seconds = 8 * 3600;
+    start.game.eraNous = D(9 * PRESTIGE_AT);
+    const turn = turnOn(start);
+    followGoal(turn);
+    expect(turn.state.game.rates.walls.some((w) => wallAt(w.cell)?.kind === "gneiss" && gt(w.net, 0))).toBe(true);
+    prestigeWhenWorthwhile(turn);
+    later(turn, 9, 3);
+    prestigeWhenWorthwhile(turn);
+    expect(turn.state.game.prestiges).toBe(1);
+  });
+
   it("counts the era's hours from its start, not the run's", () => {
     // The era began at 7.5 h: 3 Arete in half an hour is 6 an hour, and 4
     // in one hour is 4: it prestiges. From the run's start, 3 in 8 hours
@@ -499,5 +524,162 @@ describe("the era milestones", () => {
     const text = formatPaceReport(report);
     expect(text).toContain("Era 1: 1.7h, 3 Arete, ended at 1.7h\n");
     expect(text).toContain("Era 2: 0.0h so far\n");
+  });
+});
+
+// The Demo arc (spec chunk 07, issue #77): the runner plays the Demo kit
+// through `apply`, and the report gains its probes.
+describe("the Demo probes", () => {
+  const probe = (id: string) => PROGRESSION_MILESTONES.find((p) => p.id === id);
+
+  it("target Mixer at the marked Schist, and fill in the Obsidian gate", () => {
+    expect(probe("class-open:mixer")!.target).toBe("the marked Schist, 6–12h");
+    expect(probe("wall:gneiss")!.reached).toBeDefined();
+    expect(probe("gate:obsidian")!.target).toBe("55–60h");
+    const start = createInitialState();
+    expect(probe("gate:obsidian")!.reached!(start)).toBe(false);
+    ownCells(start, [{ q: -3, r: 0 }]);
+    expect(probe("gate:obsidian")!.reached!(start)).toBe(true);
+  });
+
+  it("report each Demo type's and cable type's arrival", () => {
+    for (const type of ["reverb", "delay", "filter", "striker", "pulse", "maul", "formant", "noise", "mult", "inverter"]) {
+      expect(probe(`arrives:${type}`)?.reached, type).toBeDefined();
+    }
+    const start = createInitialState();
+    start.records.classCredit.producer = 8 * 3600;
+    expect(probe("arrives:inverter")!.reached!(start)).toBe(true);
+    expect(probe("arrives:mult")!.reached!(start)).toBe(false);
+    expect(probe("arrives:mult")!.label).toBe("Mult arrives");
+    // Each target is read off the ladders.
+    expect(probe("arrives:reverb")!.target).toBe("Mixer opens (Lv 0)");
+    expect(probe("arrives:mult")!.target).toBe("Producer Lv 6 (12h on the class)");
+    expect(probe("arrives:noise")!.target).toBe("Engineer Lv 6 (12h on the class)");
+  });
+});
+
+describe("the Demo Goal's walls", () => {
+  it("are the Gneiss walls an Arm could border, plain first, then the Obsidians; a Prestige Goal leaves the fight on", () => {
+    const start = createInitialState();
+    openRoadie(start);
+    ownCells(start, [{ q: 0, r: -2 }]);
+    start.game.board.arc = "demo";
+    const gneiss = goalWalls(start)!;
+    // The marked Flint borders (−1,−2) and the Pressure ×2 (1,−3); plain first.
+    expect(gneiss).toEqual([{ q: -1, r: -2 }, { q: 1, r: -3 }]);
+    start.game.eraNous = D(PRESTIGE_AT);
+    expect(goalWalls(start)).toEqual(gneiss);
+    ownCells(start, [{ q: -1, r: -2 }]);
+    // Gneiss done: the Obsidians.
+    const obsidian = goalWalls(start)!;
+    expect(obsidian).toEqual([{ q: 0, r: -3 }]);
+  });
+});
+
+// Mixer open, as the marked Schist's conquest leaves it: the Reverb and
+// one Effect allowance.
+function openMixer(state: GameState): void {
+  openRoadie(state);
+  ownCells(state, [{ q: 0, r: -2 }, { q: -2, r: 1 }]);
+  state.game.openClasses.push("mixer");
+}
+
+describe("placing Effects", () => {
+  it("puts the Reverb where it lifts the most ν: beside the oscillators, never alone", () => {
+    const start = createInitialState();
+    openMixer(start);
+    giveOscillators(start, { allowance: 3 });
+    const turn = turnOn(start);
+    placeAllowanceGreedily(turn);
+    const field = turn.state.game.rates.effects.find((e) => e.role === "field");
+    expect(field).toBeDefined();
+    expect(field!.role === "field" && field!.lifted.length).toBeGreaterThanOrEqual(2);
+  });
+});
+
+// The first era over: Demo, ring 3 lit, the Goal `Conquer Gneiss`, and a
+// Flywheel channel at Lv 50 (×1.1^50 ≈ 117), so its Arms outpace the
+// Gneiss regen (500/s).
+function demoBoard(roadieHours: number, producerHours: number): GameState {
+  const start = createInitialState();
+  openMixer(start);
+  start.game.board.arc = "demo";
+  start.game.prestiges = 1;
+  start.records.classCredit.roadie = roadieHours * 3600;
+  start.records.classCredit.producer = producerHours * 3600;
+  start.game.console.channels.flywheel = 50;
+  return start;
+}
+
+describe("fighting a Demo wall", () => {
+  it("strikes the Gneiss with the Maul, the heaviest Arm, once it has arrived", () => {
+    const turn = turnOn(demoBoard(12, 5));
+    followGoal(turn);
+    const strikes = turn.state.game.rates.arms.filter((a) => a.role === "strike" && gt(a.damage, 0));
+    expect(strikes.length).toBeGreaterThan(0);
+    expect(strikes.every((a) => a.module === "maul")).toBe(true);
+    const gneiss = turn.state.game.rates.walls.filter((w) => wallAt(w.cell)?.kind === "gneiss" && gt(w.damage, 0));
+    expect(gneiss.length).toBeGreaterThan(0);
+  });
+
+  it("patches an Inverter into the wall when no Arm can border it: 5 × output beats a Patch's 1 ×", () => {
+    // Shale and Basalt (0,−1) owned, no ring-2 cell: the nearest Gneisses
+    // are 2 cells off, out of any Arm's reach but not a cable's.
+    const start = createInitialState();
+    openRoadie(start);
+    start.game.board.arc = "demo";
+    start.game.prestiges = 1;
+    start.records.classCredit.producer = 17 * 3600;
+    start.game.console.channels.flywheel = 50;
+    const turn = turnOn(start);
+    followGoal(turn);
+    const inverters = turn.state.game.board.cables.filter((c) => c.type === "inverter");
+    expect(inverters.length).toBeGreaterThan(0);
+    expect(inverters.every((c) => wallAt(c.target)?.kind === "gneiss")).toBe(true);
+  });
+
+  it("splits a modulator over two oscillators with a Mult where that lifts more ν than its Patch or reach", () => {
+    const start = demoBoard(0, 12);
+    giveOscillators(start, { allowance: 5 });
+    const turn = turnOn(start);
+    placeAllowanceGreedily(turn);
+    expect(turn.state.game.board.cables.some((c) => c.type === "mult")).toBe(true);
+  });
+});
+
+describe("closing the cross-category patterns", () => {
+  it("places a Formant where its Effect neighbour and a cable close its pattern", () => {
+    const start = demoBoard(0, 5);
+    giveOscillators(start, { arrive: ["formant"] });
+    const turn = turnOn(start);
+    placeAllowanceGreedily(turn);
+    const formants = turn.state.game.rates.oscillators.filter((o) => o.module === "formant");
+    expect(formants.length).toBeGreaterThan(0);
+    expect(formants.some((o) => o.instances.length > 0)).toBe(true);
+  });
+
+  it("by default, swaps a Formant onto a full board, closing its pattern in the same step (chunk 07 review; on since the stacking cap)", () => {
+    // Engineer Lv 5: the Formant and a fifth Oscillator allowance, all five
+    // already placed when it arrives, so a Formant placed alone would have
+    // to wait for a free cell.
+    const start = demoBoard(0, 5);
+    ownCells(start, [{ q: 1, r: -1 }, { q: -1, r: 0 }]);
+    start.records.classCredit.engineer = 8 * 3600;
+    const turn = turnOn(start);
+    for (const action of [
+      { type: "placeModule", module: "sine", cell: { q: 0, r: 0 } },
+      { type: "placeModule", module: "triangle", cell: { q: 1, r: 0 } },
+      { type: "placeModule", module: "triangle", cell: { q: 0, r: 1 } },
+      { type: "placeModule", module: "sine", cell: { q: 1, r: -1 } },
+      { type: "placeModule", module: "triangle", cell: { q: -1, r: 0 } },
+      { type: "placeModule", module: "flywheel", cell: { q: 0, r: -1 } },
+      { type: "placeModule", module: "reverb", cell: { q: -1, r: 1 } },
+    ] as const) expect(turn.apply(action).ok).toBe(true);
+    const off = turnOn(cloneState(turn.state));
+    placeAllowanceGreedily(off, undefined, { crossCategorySwaps: false });
+    expect(off.state.game.rates.oscillators.filter((o) => o.module === "formant")).toEqual([]);
+    placeAllowanceGreedily(turn);
+    const formants = turn.state.game.rates.oscillators.filter((o) => o.module === "formant");
+    expect(formants.some((o) => o.instances.length > 0)).toBe(true);
   });
 });

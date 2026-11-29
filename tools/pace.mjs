@@ -5,6 +5,7 @@
 //
 //   npm run pace                 # 250 credited hours, the full horizon
 //   npm run pace -- --hours 40
+//   npm run pace -- --hours 60 --no-cross-swaps   # without the cross-category swaps
 import path from "node:path";
 import process from "node:process";
 import { fileURLToPath } from "node:url";
@@ -17,7 +18,7 @@ function hoursArg(argv) {
   if (at === -1) return 250;
   const hours = Number(argv[at + 1]);
   if (!Number.isFinite(hours) || hours <= 0) {
-    console.error("Usage: npm run pace -- [--hours <credited hours>]");
+    console.error("Usage: npm run pace -- [--hours <credited hours>] [--no-cross-swaps]");
     process.exit(2);
   }
   return hours;
@@ -33,7 +34,10 @@ const server = await createServer({
 });
 try {
   const pace = await server.ssrLoadModule("/src/engine/pace.ts");
-  console.log(pace.formatPaceReport(pace.runPace({ creditedHours })));
+  // The cross-category swaps are on by default since the stacking cap.
+  const noSwaps = process.argv.includes("--no-cross-swaps");
+  const tending = noSwaps ? { placeAllowance: (turn) => pace.followGoal(turn, { crossCategorySwaps: false }) } : undefined;
+  console.log(pace.formatPaceReport(pace.runPace({ creditedHours, tending })));
 } finally {
   await server.close();
 }
