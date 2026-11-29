@@ -1,0 +1,426 @@
+{
+  "app": "flowsynth",
+  "version": 16,
+  "savedAt": 1767655800000,
+  "state": {
+    "records": {
+      "habits": [
+        {
+          "id": "h1",
+          "name": "Engineer practice",
+          "seconds": 15000,
+          "archived": false,
+          "color": "vermillion",
+          "habitClass": "engineer"
+        },
+        {
+          "id": "h2",
+          "name": "Producer practice",
+          "seconds": 12000,
+          "archived": false,
+          "color": "vermillion",
+          "habitClass": "producer"
+        },
+        {
+          "id": "h6",
+          "name": "Roadie practice",
+          "seconds": 6000,
+          "archived": false,
+          "color": "vermillion",
+          "habitClass": "roadie"
+        }
+      ],
+      "activeHabitId": "h2",
+      "practiceLog": [
+        {
+          "id": "p3",
+          "habitId": "h1",
+          "seconds": 3000,
+          "source": "live",
+          "at": 1767606600000
+        },
+        {
+          "id": "p4",
+          "habitId": "h2",
+          "seconds": 3000,
+          "source": "live",
+          "at": 1767611400000
+        },
+        {
+          "id": "p5",
+          "habitId": "h1",
+          "seconds": 3000,
+          "source": "live",
+          "at": 1767616200000
+        },
+        {
+          "id": "p7",
+          "habitId": "h1",
+          "seconds": 3000,
+          "source": "live",
+          "at": 1767621000000
+        },
+        {
+          "id": "p8",
+          "habitId": "h2",
+          "seconds": 3000,
+          "source": "live",
+          "at": 1767625800000
+        },
+        {
+          "id": "p9",
+          "habitId": "h6",
+          "seconds": 3000,
+          "source": "live",
+          "at": 1767630600000
+        },
+        {
+          "id": "p10",
+          "habitId": "h1",
+          "seconds": 3000,
+          "source": "live",
+          "at": 1767635400000
+        },
+        {
+          "id": "p11",
+          "habitId": "h2",
+          "seconds": 3000,
+          "source": "live",
+          "at": 1767640200000
+        },
+        {
+          "id": "p12",
+          "habitId": "h6",
+          "seconds": 3000,
+          "source": "live",
+          "at": 1767645000000
+        },
+        {
+          "id": "p13",
+          "habitId": "h1",
+          "seconds": 3000,
+          "source": "live",
+          "at": 1767649800000
+        },
+        {
+          "id": "p14",
+          "habitId": "h2",
+          "seconds": 3000,
+          "source": "live",
+          "at": 1767654600000
+        }
+      ],
+      "sessionRecords": [
+        {
+          "sessionNumber": 1,
+          "startedAt": 1767603600000,
+          "endedAt": 1767606600000,
+          "habitId": "h1",
+          "mode": "planned",
+          "plannedTarget": 3000,
+          "creditedSeconds": 3000,
+          "honestyEvents": [],
+          "reflection": null,
+          "goalsAdvanced": []
+        },
+        {
+          "sessionNumber": 2,
+          "startedAt": 1767608400000,
+          "endedAt": 1767611400000,
+          "habitId": "h2",
+          "mode": "planned",
+          "plannedTarget": 3000,
+          "creditedSeconds": 3000,
+          "honestyEvents": [],
+          "reflection": null,
+          "goalsAdvanced": []
+        },
+        {
+          "sessionNumber": 3,
+          "startedAt": 1767613200000,
+          "endedAt": 1767616200000,
+          "habitId": "h1",
+          "mode": "planned",
+          "plannedTarget": 3000,
+          "creditedSeconds": 3000,
+          "honestyEvents": [],
+          "reflection": null,
+          "goalsAdvanced": []
+        },
+        {
+          "sessionNumber": 4,
+          "startedAt": 1767618000000,
+          "endedAt": 1767621000000,
+          "habitId": "h1",
+          "mode": "planned",
+          "plannedTarget": 3000,
+          "creditedSeconds": 3000,
+          "honestyEvents": [],
+          "reflection": null,
+          "goalsAdvanced": []
+        },
+        {
+          "sessionNumber": 5,
+          "startedAt": 1767622800000,
+          "endedAt": 1767625800000,
+          "habitId": "h2",
+          "mode": "planned",
+          "plannedTarget": 3000,
+          "creditedSeconds": 3000,
+          "honestyEvents": [],
+          "reflection": null,
+          "goalsAdvanced": []
+        },
+        {
+          "sessionNumber": 6,
+          "startedAt": 1767627600000,
+          "endedAt": 1767630600000,
+          "habitId": "h6",
+          "mode": "planned",
+          "plannedTarget": 3000,
+          "creditedSeconds": 3000,
+          "honestyEvents": [],
+          "reflection": null,
+          "goalsAdvanced": []
+        },
+        {
+          "sessionNumber": 7,
+          "startedAt": 1767632400000,
+          "endedAt": 1767635400000,
+          "habitId": "h1",
+          "mode": "planned",
+          "plannedTarget": 3000,
+          "creditedSeconds": 3000,
+          "honestyEvents": [],
+          "reflection": null,
+          "goalsAdvanced": []
+        },
+        {
+          "sessionNumber": 8,
+          "startedAt": 1767637200000,
+          "endedAt": 1767640200000,
+          "habitId": "h2",
+          "mode": "planned",
+          "plannedTarget": 3000,
+          "creditedSeconds": 3000,
+          "honestyEvents": [],
+          "reflection": null,
+          "goalsAdvanced": []
+        },
+        {
+          "sessionNumber": 9,
+          "startedAt": 1767642000000,
+          "endedAt": 1767645000000,
+          "habitId": "h6",
+          "mode": "planned",
+          "plannedTarget": 3000,
+          "creditedSeconds": 3000,
+          "honestyEvents": [],
+          "reflection": null,
+          "goalsAdvanced": []
+        },
+        {
+          "sessionNumber": 10,
+          "startedAt": 1767646800000,
+          "endedAt": 1767649800000,
+          "habitId": "h1",
+          "mode": "planned",
+          "plannedTarget": 3000,
+          "creditedSeconds": 3000,
+          "honestyEvents": [],
+          "reflection": null,
+          "goalsAdvanced": []
+        },
+        {
+          "sessionNumber": 11,
+          "startedAt": 1767651600000,
+          "endedAt": 1767654600000,
+          "habitId": "h2",
+          "mode": "planned",
+          "plannedTarget": 3000,
+          "creditedSeconds": 3000,
+          "honestyEvents": [],
+          "reflection": null,
+          "goalsAdvanced": []
+        }
+      ],
+      "notes": [],
+      "intentions": [],
+      "classCredit": {
+        "engineer": 15000,
+        "producer": 12000,
+        "mixer": 0,
+        "roadie": 6000
+      },
+      "sessionIndex": 11,
+      "sessionsCompleted": 11,
+      "nextId": 15
+    },
+    "game": {
+      "nous": "0",
+      "eraNous": "0",
+      "arete": "0",
+      "prestiges": 1,
+      "mode": "upgrade",
+      "session": null,
+      "summary": {
+        "sessionNumber": 11,
+        "seconds": 3000,
+        "nous": "452824.64740280184",
+        "habitClass": "producer",
+        "classSeconds": 3000,
+        "levelBefore": 2,
+        "levelAfter": 3,
+        "breather": 600,
+        "plannedTarget": 3000,
+        "honestyEvents": [],
+        "reflection": null,
+        "seen": true,
+        "walls": []
+      },
+      "breather": {
+        "banked": null,
+        "running": null,
+        "result": null
+      },
+      "encyclopedia": {
+        "revealed": [
+          "sine",
+          "triangle",
+          "walls",
+          "cables",
+          "pressure",
+          "classes",
+          "breather",
+          "resonance",
+          "charge",
+          "arms",
+          "square",
+          "prestige"
+        ],
+        "seen": []
+      },
+      "openClasses": [
+        "engineer",
+        "producer",
+        "roadie"
+      ],
+      "legacyLine": null,
+      "board": {
+        "open": [
+          {
+            "q": 0,
+            "r": 0
+          },
+          {
+            "q": 1,
+            "r": 0
+          },
+          {
+            "q": 0,
+            "r": 1
+          },
+          {
+            "q": 1,
+            "r": -1
+          },
+          {
+            "q": -1,
+            "r": 1
+          },
+          {
+            "q": 0,
+            "r": -1
+          },
+          {
+            "q": 0,
+            "r": -2
+          },
+          {
+            "q": -2,
+            "r": 1
+          }
+        ],
+        "arc": "sketch",
+        "placements": [
+          {
+            "cell": {
+              "q": 0,
+              "r": 0
+            },
+            "module": "sine"
+          },
+          {
+            "cell": {
+              "q": 0,
+              "r": -2
+            },
+            "module": "sine"
+          },
+          {
+            "cell": {
+              "q": 1,
+              "r": 0
+            },
+            "module": "sine"
+          },
+          {
+            "cell": {
+              "q": 0,
+              "r": 1
+            },
+            "module": "triangle"
+          },
+          {
+            "cell": {
+              "q": 0,
+              "r": -1
+            },
+            "module": "flywheel",
+            "facing": 2
+          },
+          {
+            "cell": {
+              "q": 1,
+              "r": -1
+            },
+            "module": "flywheel",
+            "facing": 2
+          },
+          {
+            "cell": {
+              "q": -1,
+              "r": 1
+            },
+            "module": "guardPlate"
+          }
+        ],
+        "cables": [
+          {
+            "type": "patch",
+            "source": {
+              "q": 1,
+              "r": -1
+            },
+            "target": {
+              "q": 0,
+              "r": 1
+            }
+          }
+        ],
+        "walls": []
+      },
+      "console": {
+        "channels": {},
+        "buses": {},
+        "master": {
+          "channelTaper": 1
+        },
+        "shown": {
+          "console": true,
+          "buses": true
+        }
+      }
+    }
+  }
+}

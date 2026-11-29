@@ -1,10 +1,10 @@
 import { cellKind, isOpen } from "./board";
 import { EPS } from "./constants";
 import { addCell, cellKey, DIRECTIONS, type Cell } from "./hex";
-import { FLINT_CELL, wallAt } from "./map";
+import { FLINT_CELL, SCHIST_CELL, wallAt } from "./map";
 import { add, D, div, gt, gte, lte, min, mul, requireNotNaN, sub, type Num } from "./num";
 import { computeBoardRates } from "./rates";
-import type { BoardRates, GameState, WallTally } from "./types";
+import type { Board, BoardRates, GameState, HabitClass, WallTally } from "./types";
 
 // Wall HP and conquest (spec chunk 05, issue #49). One pure wall step moves
 // every wall through a span of time at the cached rates, closed-form: over
@@ -64,6 +64,15 @@ function openRoadie(state: GameState): void {
   const game = state.game;
   if (game.openClasses.includes("roadie")) return;
   if (DIRECTIONS.some((d) => isOpen(game.board, addCell(FLINT_CELL, d)))) game.openClasses.push("roadie");
+}
+
+// Mixer opens with the conquest that makes the marked Schist an open cell
+// (spec chunk 07, issue #68). As with Roadie, nothing else is written: its
+// grants, the Effects entry and its chips are derived. The save reader
+// calls this same rule on load, so a conquest from before Mixer existed
+// still opens it.
+export function openMixer(game: { board: Board; openClasses: HabitClass[] }): void {
+  if (!game.openClasses.includes("mixer") && isOpen(game.board, SCHIST_CELL)) game.openClasses.push("mixer");
 }
 
 // The session's tally (issue #50): a wall joins it the first span
@@ -136,6 +145,7 @@ export function stepWalls(
     if (fallen.length === 0) continue;
     for (const cell of fallen) board.open.push({ q: cell.q, r: cell.r });
     openRoadie(state);
+    openMixer(state.game);
     state.game.rates = computeBoardRates(board, state.records.classCredit.producer, state.game.console);
   }
 }

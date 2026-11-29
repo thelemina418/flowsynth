@@ -56,22 +56,30 @@ const OSCILLATOR: Grant = { kind: "allowance", category: "oscillator" };
 const MODULATOR: Grant = { kind: "allowance", category: "modulator" };
 const CABLE: Grant = { kind: "cable" };
 const ARM: Grant = { kind: "allowance", category: "arm" };
+const EFFECT: Grant = { kind: "allowance", category: "effect" };
 
 // A ladder: what the class brings the moment it opens (Lv 0), the
-// authored levels from Lv 1, then what every later level grants.
+// authored levels from Lv 1, then what every later level grants. A level
+// may also bring types or cable types `alongside` its own grant (spec
+// chunk 07, issue #71), so a new arrival never shifts the ladder and a save
+// at a high level never loses allowance it has placed.
 interface Ladder {
   start?: readonly Grant[];
   levels: readonly (Grant | null)[];
   after: (level: number) => Grant | null;
+  alongside?: Readonly<Record<number, readonly Grant[]>>;
 }
 
 // The grant ladders, as data (mechanics-sketch.md, Classes).
 const LADDERS: Record<HabitClass, Ladder> = {
   // Lv 1 +1, Lv 2 Square, Lv 3 +1, Lv 4 Saw, Lv 5 +1, Lv 6 Release, then
-  // +1 Oscillator each.
+  // +1 Oscillator each. Formant arrives with Lv 5's Oscillator, Noise with
+  // Lv 6's Release (issue #75; Lv 7 and 8 until the chunk 07 review moved
+  // them so they land before the Obsidian falls).
   engineer: {
     levels: [OSCILLATOR, { kind: "type", module: "square" }, OSCILLATOR, { kind: "type", module: "saw" }, OSCILLATOR, { kind: "type", module: "release" }],
     after: () => OSCILLATOR,
+    alongside: { 5: [{ kind: "type", module: "formant" }], 6: [{ kind: "type", module: "noise" }] },
   },
   // The non-milestone levels alternate +1 Modulator and +1 cable, starting
   // with a Modulator; the milestone (Lv 3, the Pulsewell) is skipped in
@@ -81,18 +89,33 @@ const LADDERS: Record<HabitClass, Ladder> = {
     // Lv 6 is the 5th non-milestone level (index 4): even indices are
     // Modulators.
     after: (level) => ((level - 2) % 2 === 0 ? MODULATOR : CABLE),
+    // The Inverter arrives with Lv 5's cable (issue #72; Lv 7's until the
+    // chunk 07 review moved it inside Demo), the Mult with Lv 6's Modulator
+    // (issue #71).
+    alongside: { 5: [{ kind: "cableType", cable: "inverter" }], 6: [{ kind: "cableType", cable: "mult" }] },
   },
   // Lv 0 the Blade and 1 Arm, Lv 1 +1 Arm, Lv 2 the Guard Plate (issue
-  // #54), then +1 Arm each (issue #53).
-  roadie: { start: [{ kind: "type", module: "blade" }, ARM], levels: [ARM, { kind: "type", module: "guardPlate" }], after: () => ARM },
-  // Declared for Demo (Mixer): its types don't exist yet, and a closed
-  // class grants nothing, so the ladder is empty until that chunk fills it.
-  mixer: { levels: [], after: () => null },
+  // #54), then +1 Arm each (issue #53). The Striker arrives with Lv 3's
+  // Arm and the Pulse with Lv 4's (issue #73), the Maul with Lv 6's (issue
+  // #74).
+  roadie: {
+    start: [{ kind: "type", module: "blade" }, ARM],
+    levels: [ARM, { kind: "type", module: "guardPlate" }],
+    after: () => ARM,
+    alongside: { 3: [{ kind: "type", module: "striker" }], 4: [{ kind: "type", module: "pulse" }], 6: [{ kind: "type", module: "maul" }] },
+  },
+  // Lv 0 the Reverb and 1 Effect, Lv 1 +1 Effect, Lv 2 the Delay, Lv 3
+  // +1, Lv 4 the Filter, then +1 Effect each (issue #68, improvised). The
+  // Delay landed in issue #69 and the Filter in issue #70.
+  mixer: { start: [{ kind: "type", module: "reverb" }, EFFECT], levels: [EFFECT, { kind: "type", module: "delay" }, EFFECT, { kind: "type", module: "filter" }], after: () => EFFECT },
 };
 
-function grantAt(habitClass: HabitClass, level: number): Grant | null {
+// Everything Lv `level` (≥ 1) grants: its own grant, then what arrives
+// alongside it.
+function grantsAt(habitClass: HabitClass, level: number): Grant[] {
   const ladder = LADDERS[habitClass];
-  return level <= ladder.levels.length ? ladder.levels[level - 1]! : ladder.after(level);
+  const own = level <= ladder.levels.length ? ladder.levels[level - 1]! : ladder.after(level);
+  return [...(own ? [own] : []), ...(ladder.alongside?.[level] ?? [])];
 }
 
 export interface Grants {
@@ -111,7 +134,7 @@ const CLASS_ORDER: readonly HabitClass[] = ["engineer", "producer", "mixer", "ro
 // The opening grants: what a fresh start has before any level.
 function opening(): Grants {
   return {
-    allowance: { oscillator: 2, modulator: 1, arm: 0 },
+    allowance: { oscillator: 2, modulator: 1, arm: 0, effect: 0 },
     cableAllowance: 1,
     arrived: ["sine", "triangle", "flywheel"],
     arrivedCables: ["patch"],
@@ -129,8 +152,7 @@ export function grantsOf(state: GameState): Grants {
     const { level } = classLevel(state, habitClass);
     for (const grant of LADDERS[habitClass].start ?? []) arrivals.push({ at: 0, order: CLASS_ORDER.indexOf(habitClass), grant });
     for (let l = 1; l <= level; l++) {
-      const grant = grantAt(habitClass, l);
-      if (grant) arrivals.push({ at: thresholdHours(l), order: CLASS_ORDER.indexOf(habitClass), grant });
+      for (const grant of grantsAt(habitClass, l)) arrivals.push({ at: thresholdHours(l), order: CLASS_ORDER.indexOf(habitClass), grant });
     }
   }
   arrivals.sort((a, b) => a.at - b.at || a.order - b.order);
@@ -151,4 +173,28 @@ export function grantsOf(state: GameState): Grants {
     }
   }
   return grants;
+}
+
+// Where a type or cable type arrives on the ladders: the class, the level
+// whose grants bring it (0 when the class brings it on opening) and that
+// level's threshold in hours on the class. Null for an opening type.
+export interface Arrival {
+  habitClass: HabitClass;
+  level: number;
+  hours: number;
+}
+
+export function arrivalOf(type: ModuleType | CableType): Arrival | null {
+  const brings = (grant: Grant) => (grant.kind === "type" && grant.module === type) || (grant.kind === "cableType" && grant.cable === type);
+  for (const habitClass of CLASS_ORDER) {
+    const ladder = LADDERS[habitClass];
+    if ((ladder.start ?? []).some(brings)) return { habitClass, level: 0, hours: 0 };
+    // Types arrive only in the authored levels and alongside; `after`
+    // grants allowance.
+    const last = Math.max(ladder.levels.length, ...Object.keys(ladder.alongside ?? {}).map(Number));
+    for (let level = 1; level <= last; level++) {
+      if (grantsAt(habitClass, level).some(brings)) return { habitClass, level, hours: thresholdHours(level) };
+    }
+  }
+  return null;
 }

@@ -230,13 +230,194 @@ describe("the multiplied figures in the Hex detail (issue #59)", () => {
     return s;
   }
 
-  it("a Blade at channel level 1 reads 1.4 × 10 × 1.1 = 15.4/s to Basalt", () => {
-    expect(texts(fedBlade({ blade: 1 }), { q: 0, r: 0 })).toEqual(["Blade · Arm · facing NW", "1.4 charge/s received", "15.4/s to Basalt"]);
+  it("a Blade at channel level 1 reads 1.4 × 10 × 1.1 = 15.4/s → Basalt", () => {
+    expect(texts(fedBlade({ blade: 1 }), { q: 0, r: 0 })).toEqual(["Blade · Arm · facing NW", "1.4 charge/s received", "Blade · 15.4/s → Basalt"]);
   });
 
   it("a Flywheel at channel level 1 reads 1.4 × 1.1 = 1.54 charge/s, and the Blade receives it", () => {
     const s = fedBlade({ flywheel: 1 });
     expect(texts(s, { q: 0, r: 1 })).toEqual(["Flywheel · Modulator · facing NE", "1.54 charge/s · patched → Blade"]);
-    expect(texts(s, { q: 0, r: 0 })).toEqual(["Blade · Arm · facing NW", "1.54 charge/s received", "15.4/s to Basalt"]);
+    expect(texts(s, { q: 0, r: 0 })).toEqual(["Blade · Arm · facing NW", "1.54 charge/s received", "Blade · 15.4/s → Basalt"]);
+  });
+});
+
+// The Striker and the Pulse (issue #73): one `name · damage/s → wall`
+// effect line, or `→ N walls` for a Pulse striking several.
+describe("the Hex detail of a Striker and a Pulse (issue #73)", () => {
+  // Roadie at 5 h (both arrived) and Producer at 4 h (a Flywheel makes
+  // 1.4 charge/s), then these steps.
+  function armed(steps: Parameters<typeof apply>[1][]): GameState {
+    let s = createInitialState();
+    openRoadie(s);
+    s.records.classCredit.roadie = 5 * 3600;
+    s.records.classCredit.producer = 4 * 3600;
+    for (const step of steps) {
+      const result = apply(s, step);
+      expect(result.ok, result.reason).toBe(true);
+      s = result.state;
+    }
+    return s;
+  }
+  const turns = (cell: Cell, n: number) => Array.from({ length: n }, () => ({ type: "rotateModule", cell, turn: "clockwise" }) as const);
+  const O = { q: 0, r: 0 };
+  const SE = { q: 0, r: 1 };
+  const N = { q: 0, r: -1 };
+
+  it("a Striker fed by a bordering Flywheel reads 1.4 × 6 = 8.4/s → Basalt", () => {
+    const s = armed([{ type: "placeModule", module: "striker", cell: O }, ...turns(O, 4), { type: "placeModule", module: "flywheel", cell: SE }]);
+    expect(read(s, O)).toEqual([
+      { text: "Striker · Arm · facing NW" },
+      { text: "1.4 charge/s received" },
+      { text: "Striker · 8.4/s → Basalt", effect: true },
+    ]);
+  });
+
+  it("a Striker facing an open cell reads No wall in reach", () => {
+    const s = armed([{ type: "placeModule", module: "striker", cell: O }, { type: "placeModule", module: "flywheel", cell: SE }]);
+    expect(texts(s, O)).toEqual(["Striker · Arm · facing NE", "1.4 charge/s received", "No wall in reach"]);
+  });
+
+  it("a Pulse bordering four walls reads the damage to each", () => {
+    const s = armed([
+      { type: "placeModule", module: "pulse", cell: N },
+      { type: "placeModule", module: "flywheel", cell: O },
+      { type: "patchCable", cable: "patch", source: O, target: N },
+    ]);
+    expect(texts(s, N)).toEqual(["Pulse · Arm", "1.4 charge/s received", "Pulse · 4.2/s → 4 walls"]);
+  });
+
+  it("a Pulse bordering one wall names it", () => {
+    const s = armed([{ type: "placeModule", module: "pulse", cell: O }, { type: "placeModule", module: "flywheel", cell: SE }, ...turns(SE, 5)]);
+    expect(texts(s, O)).toEqual(["Pulse · Arm", "1.4 charge/s received", "Pulse · 4.2/s → Basalt"]);
+  });
+});
+
+// The Maul (issue #74): `Maul · damage/s → wall · regen ÷2`, and the wall
+// it strikes reads its halved regen.
+describe("the Hex detail of a Maul and its wall (issue #74)", () => {
+  // Roadie at 12 h (the Maul has arrived) and Producer at 4 h (a Flywheel
+  // makes 1.4 charge/s); a Maul on the centre facing NW onto Basalt, and a
+  // Flywheel on (0,1).
+  function mauled(patched: boolean): GameState {
+    let s = createInitialState();
+    openRoadie(s);
+    s.records.classCredit.roadie = 12 * 3600;
+    s.records.classCredit.producer = 4 * 3600;
+    const O = { q: 0, r: 0 };
+    const SE = { q: 0, r: 1 };
+    const steps: Parameters<typeof apply>[1][] = [
+      { type: "placeModule", module: "maul", cell: O },
+      ...Array.from({ length: 4 }, () => ({ type: "rotateModule", cell: O, turn: "clockwise" }) as const),
+      { type: "placeModule", module: "flywheel", cell: SE },
+      ...(patched ? [{ type: "patchCable", cable: "patch", source: SE, target: O } as const] : []),
+    ];
+    for (const step of steps) {
+      const result = apply(s, step);
+      expect(result.ok, result.reason).toBe(true);
+      s = result.state;
+    }
+    return s;
+  }
+
+  it("a fed Maul reads 25 × 1.4 = 35/s → Basalt · regen ÷2", () => {
+    expect(read(mauled(true), { q: 0, r: 0 })).toEqual([
+      { text: "Maul · Arm · facing NW" },
+      { text: "1.4 charge/s received" },
+      { text: "Maul · 35.0/s → Basalt · regen ÷2", effect: true },
+    ]);
+  });
+
+  it("its wall reads the halved regen", () => {
+    expect(texts(mauled(true), { q: -1, r: 0 })[1]).toBe(`6${T}000 / 6${T}000 HP · regen 0.5/s`);
+  });
+
+  it("an unfed Maul facing a wall names no halving, and its wall's regen stays whole", () => {
+    const s = mauled(false);
+    expect(texts(s, { q: 0, r: 0 })[2]).toBe("Maul · 0.0/s → Basalt");
+    expect(texts(s, { q: -1, r: 0 })[1]).toBe(`6${T}000 / 6${T}000 HP · regen 1.0/s`);
+  });
+});
+
+describe("the Hex detail of a Reverb and what it lifts (issue #68)", () => {
+  // The acceptance layout, Mixer open, and a Reverb on (1,−1): it borders
+  // the Sine (0,0) and the Triangle (1,0).
+  function reverbed(): GameState {
+    const s = laid(ACCEPTANCE);
+    s.game.openClasses.push("mixer");
+    const result = apply(s, { type: "placeModule", module: "reverb", cell: { q: 1, r: -1 } });
+    expect(result.ok, result.reason).toBe(true);
+    return result.state;
+  }
+
+  it("a Reverb reads its lift and how many modules it lifts", () => {
+    expect(read(reverbed(), { q: 1, r: -1 })).toEqual([{ text: "Reverb · ×1.2 · 2 in field", effect: true }]);
+  });
+
+  it("an oscillator in its field shows a ×1.2 Reverb lift leg", () => {
+    // 1 × 1.2 × (1 − 0.29) = 0.852.
+    expect(texts(reverbed(), { q: 0, r: 0 })).toEqual([
+      "Sine · Oscillator",
+      "Not resonating · needs Triangles on opposite sides",
+      "1.0 ν/s base · ×1.2 Reverb lift · −29% pressure",
+      "0.85 ν/s",
+    ]);
+  });
+
+  it("an oscillator offered several lifts names the strongest, and that it is the strongest of them (the stacking cap)", () => {
+    let s = reverbed();
+    openRoadie(s);
+    s.records.classCredit.roadie = 1.5 * 3600;
+    s.game.console.channels.guardPlate = 3;
+    const result = apply(s, { type: "placeModule", module: "guardPlate", cell: { q: -1, r: 1 } });
+    expect(result.ok, result.reason).toBe(true);
+    s = result.state;
+    // The Plate's ×1.331 beats the field's ×1.2; shielded, no pressure.
+    expect(texts(s, { q: 0, r: 0 })).toEqual([
+      "Sine · Oscillator",
+      "Not resonating · needs Triangles on opposite sides",
+      "1.0 ν/s base · ×1.33 Guard Plate lift (strongest of 2)",
+      "1.33 ν/s",
+    ]);
+  });
+
+  it("an oscillator outside it shows no lift leg", () => {
+    expect(texts(reverbed(), { q: 0, r: 1 })).toEqual([
+      "Triangle · Oscillator",
+      "Resonating ×1 · closes Sine–Triangle",
+      "1.0 ν/s base · ×1.75 resonance · −39% pressure",
+      "1.06 ν/s",
+    ]);
+  });
+});
+
+describe("the Hex detail of a Delay (issue #69)", () => {
+  // Mixer at Lv 2, Shale (−1,1), the marked Schist and (2,−2) owned. A
+  // Delay at the centre facing NE, a Triangle 2 steps ahead on (2,−2),
+  // and `behind` on Shale.
+  function delayed(behind: ModuleType | null): GameState {
+    let s = laid([]);
+    s.game.board.open.push({ q: -1, r: 1 }, { q: -2, r: 1 }, { q: 2, r: -2 });
+    s.game.openClasses.push("mixer");
+    s.records.classCredit.mixer = 1.5 * 3600;
+    const placements: [ModuleType, Cell][] = [["triangle", { q: 2, r: -2 }], ["delay", { q: 0, r: 0 }]];
+    if (behind) placements.push([behind, { q: -1, r: 1 }]);
+    for (const [module, cell] of placements) {
+      const result = apply(s, { type: "placeModule", module, cell });
+      expect(result.ok, result.reason).toBe(true);
+      s = result.state;
+    }
+    return s;
+  }
+
+  it("relaying a Flywheel, it reads the copy and where it lands", () => {
+    expect(read(delayed("flywheel"), { q: 0, r: 0 })).toEqual([{ text: "Delay · 1.0 charge/s → Triangle", effect: true }]);
+  });
+
+  it("with no modulator behind, it says so", () => {
+    expect(read(delayed(null), { q: 0, r: 0 })).toEqual([{ text: "Delay · Effect · facing NE" }, { text: "No modulator behind", effect: true }]);
+  });
+
+  it("with an oscillator behind, it is idle too", () => {
+    expect(read(delayed("sine"), { q: 0, r: 0 })[1]).toEqual({ text: "No modulator behind", effect: true });
   });
 });

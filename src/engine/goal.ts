@@ -1,7 +1,7 @@
 import { isOpen } from "./board";
 import { prestigeAvailable } from "./era";
 import { grantsOf } from "./levels";
-import { BASALT_CELLS, FLINT_CELL, SCHIST_CELL, SHALE_CELL } from "./map";
+import { BASALT_CELLS, FLINT_CELL, SCHIST_CELL, SHALE_CELL, wallAt, type WallKind } from "./map";
 import { placedCount } from "./placement";
 import type { Arc, GameState } from "./types";
 
@@ -40,9 +40,21 @@ const SKETCH: readonly GoalEntry[] = [
   { label: PRESTIGE_GOAL, shown: prestigeAvailable, done: never },
 ];
 
+// Whether any owned cell's authored wall is of this kind: a conquest of it.
+const anyConquered = (kind: WallKind) => (s: GameState) => s.game.board.open.some((cell) => wallAt(cell)?.kind === kind);
+
+// Demo (spec chunk 07, issue #67): the era can always end first, then the
+// Goal walks the ring-3 walls to the Demo gate. Blank after the first
+// Obsidian with no prestige available (Record is chunk 08's).
+const DEMO: readonly GoalEntry[] = [
+  { label: PRESTIGE_GOAL, shown: prestigeAvailable, done: never },
+  { label: "Conquer Gneiss", shown: always, done: anyConquered("gneiss") },
+  { label: "Conquer Obsidian", shown: always, done: anyConquered("obsidian") },
+];
+
 const PRIORITIES: Record<Arc, readonly GoalEntry[]> = {
   sketch: SKETCH,
-  demo: [],
+  demo: DEMO,
   record: [],
   master: [],
   encore: [],

@@ -9,6 +9,11 @@ const PATHS: Record<ModuleType, string> = {
   square: "M -9 4 L -9 -4 L 0 -4 L 0 4 L 9 4 L 9 -4",
   saw: "M -9 4 L -1 -4 L -1 4 L 8 -4 L 8 4",
   release: "M -9 -4 Q -5 4 9 4",
+  // A voice's resonant peaks: two humps of falling height over a flat
+  // line (issue #75).
+  formant: "M -9 3 Q -6 -6 -3 3 Q 0.5 -1 3 3 L 9 3",
+  // A jagged run with no period (issue #75).
+  noise: "M -9 1 L -7 -3 L -5.5 3 L -3.5 -4 L -2 2 L 0 -1 L 1.5 4 L 3.5 -3 L 5 2 L 7 -2 L 9 1",
   // A disc on its axle.
   flywheel: "M -4 0 A 4 4 0 1 0 4 0 A 4 4 0 1 0 -4 0 M -9 0 L -4 0 M 4 0 L 9 0 M 0 -4 L 0 4",
   // A pulse rising out of a flat line and back (chunk 04 brings it on).
@@ -18,6 +23,22 @@ const PATHS: Record<ModuleType, string> = {
   // A plate's outline: a flat top over a shield's point, with a rib down
   // its middle (issue #54).
   guardPlate: "M -6 -4 L 6 -4 L 6 0 L 0 4 L -6 0 Z M 0 -4 L 0 4",
+  // A striker's hammer: a shaft ending in a square head (issue #73).
+  striker: "M -9 0 L 3 0 M 3 -4 L 9 -4 L 9 4 L 3 4 Z",
+  // A maul: a short shaft ending in a broad head crossed through, heavier
+  // than the Striker's (issue #74).
+  maul: "M -9 0 L -2 0 M -2 -4 L 9 -4 L 9 4 L -2 4 Z M -2 -4 L 9 4 M -2 4 L 9 -4",
+  // A burst: a centre bar with a chevron out to each side, for the Arm
+  // that strikes every wall around it (issue #73).
+  pulse: "M 0 -4 L 0 4 M -4 -4 L -9 0 L -4 4 M 4 -4 L 9 0 L 4 4",
+  // A source with two rings of echo spreading to both sides: the field
+  // (issue #68).
+  reverb: "M -1 0 L 1 0 M -3 -3 A 4.2 4.2 0 0 0 -3 3 M 3 -3 A 4.2 4.2 0 0 1 3 3 M -6.5 -4 A 6 6 0 0 0 -6.5 4 M 6.5 -4 A 6 6 0 0 1 6.5 4",
+  // A wave passing a gate: the tall side cut short past it (issue #70).
+  filter: "M -9 0 C -7 -6 -5 -6 -3 0 S 1 6 3 0 M 3 -4 L 3 4 M 3 0 L 9 0",
+  // A pulse, then two fading repeats of it down the line: the echo
+  // (issue #69).
+  delay: "M -9 3 L -7 -4 L -5 3 M -2 3 L -0.5 -2 L 1 3 M 4 3 L 5 0 L 6 3 M -9 3 L 9 3",
 };
 
 // The glyph inside the board's SVG, at a cell's centre.

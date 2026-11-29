@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { apply, type Action } from "./apply";
 import { begin, advanceIn, applyIn, fresh, giveHabit, ownCells } from "./fixtures";
 import { cellsWithin, type Cell } from "./hex";
-import { classLevel, grantsOf } from "./levels";
+import { arrivalOf, classLevel, grantsOf } from "./levels";
 import { D } from "./num";
 import { cloneState } from "./state";
 import type { GameState, HabitClass } from "./types";
@@ -30,7 +30,7 @@ describe("class levels", () => {
     const s = fresh();
     for (const habitClass of ["engineer", "producer", "mixer", "roadie"] as const) expect(classLevel(s, habitClass).level).toBe(0);
     expect(grantsOf(s)).toEqual({
-      allowance: { oscillator: 2, modulator: 1, arm: 0 },
+      allowance: { oscillator: 2, modulator: 1, arm: 0, effect: 0 },
       cableAllowance: 1,
       arrived: ["sine", "triangle", "flywheel"],
       arrivedCables: ["patch"],
@@ -44,12 +44,12 @@ describe("class levels", () => {
     expect(oscillators).toEqual([2, 3, 3, 4, 5]);
   });
 
-  it("Square, Saw and Release arrive at Engineer Lv 2, 4 and 6, after the start types", () => {
+  it("Square, Saw and Release arrive at Engineer Lv 2, 4 and 6, after the start types, Formant and Noise alongside", () => {
     expect(grantsOf(credited({ engineer: 1.49 })).arrived).toEqual(["sine", "triangle", "flywheel"]);
     expect(grantsOf(credited({ engineer: 1.5 })).arrived).toEqual(["sine", "triangle", "flywheel", "square"]);
     expect(grantsOf(credited({ engineer: 3 })).arrived).toEqual(["sine", "triangle", "flywheel", "square"]);
     expect(grantsOf(credited({ engineer: 5 })).arrived).toEqual(["sine", "triangle", "flywheel", "square", "saw"]);
-    expect(grantsOf(credited({ engineer: 12 })).arrived).toEqual(["sine", "triangle", "flywheel", "square", "saw", "release"]);
+    expect(grantsOf(credited({ engineer: 12 })).arrived).toEqual(["sine", "triangle", "flywheel", "square", "saw", "formant", "release", "noise"]);
   });
 
   it("Engineer past Lv 6 grants +1 Oscillator each level", () => {
@@ -64,6 +64,22 @@ describe("class levels", () => {
     expect(hours.map((h) => grantsOf(credited({ producer: h })).cableAllowance)).toEqual([1, 1, 2, 2, 2, 3, 3]);
     expect(grantsOf(credited({ producer: 1.5 })).arrived).not.toContain("pulsewell");
     expect(grantsOf(credited({ producer: 3 })).arrived).toEqual(["sine", "triangle", "flywheel", "pulsewell"]);
+  });
+
+  it("the Inverter arrives alongside Producer Lv 5's cable and the Mult alongside Lv 6's Modulator, moving no grant", () => {
+    // Lv 5 at 8 h, Lv 6 at 12 h. The Inverter was Lv 7's until the chunk 07
+    // review retuned it to land before the Obsidian falls.
+    const hours = [7.99, 8, 11.99, 12];
+    expect(hours.map((h) => grantsOf(credited({ producer: h })).arrivedCables)).toEqual([["patch"], ["patch", "inverter"], ["patch", "inverter"], ["patch", "inverter", "mult"]]);
+    expect(hours.map((h) => grantsOf(credited({ producer: h })).allowance.modulator)).toEqual([3, 3, 3, 4]);
+    expect(hours.map((h) => grantsOf(credited({ producer: h })).cableAllowance)).toEqual([2, 3, 3, 3]);
+  });
+
+  it("names where each Demo type arrives on the ladders", () => {
+    expect(arrivalOf("reverb")).toEqual({ habitClass: "mixer", level: 0, hours: 0 });
+    expect(arrivalOf("inverter")).toEqual({ habitClass: "producer", level: 5, hours: 8 });
+    expect(arrivalOf("noise")).toEqual({ habitClass: "engineer", level: 6, hours: 12 });
+    expect(arrivalOf("sine")).toBeNull();
   });
 
   it("arrived types run in arrival order across classes", () => {

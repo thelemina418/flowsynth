@@ -6,6 +6,7 @@ import {
   corners,
   LIFETIME_RADIUS,
   lifetimeCells,
+  neighbours,
   ring,
   sameCell,
   screenNeighbour,
@@ -17,12 +18,14 @@ import {
 import { wallOf, type Modifier } from "../../engine/map";
 import { moduleName } from "../../engine/modules";
 import { moduleAt } from "../../engine/placement";
+import type { Leg } from "../../engine/cables";
 import type { Board as BoardState, BoardRates, HabitClass, Placement } from "../../engine/types";
 import { startDrag } from "./drag";
 import { Cords, type Aim } from "./Cords";
+import { Echoes } from "./Echoes";
 import { ModuleFace } from "./ModuleFace";
 import type { Placing, Target } from "./placing";
-import { Resonances } from "./Resonances";
+import { outlinePath, Resonances } from "./Resonances";
 import { round } from "./svg";
 
 // The board (spec chunk 02, issue #24): the lifetime board drawn as
@@ -59,6 +62,16 @@ function points(center: Point, size: number): string {
   return corners(center, size)
     .map((p) => `${round(p.x)},${round(p.y)}`)
     .join(" ");
+}
+
+// The edge a cell shares with its neighbour in `facing`: corner i to
+// i + 1 borders DIRECTIONS[i + 1], so facing f is the edge from corner
+// f − 1 (issue #70).
+function sharedEdge(cell: Cell, facing: number): string {
+  const c = corners(toPixel(cell, SIZE), SIZE);
+  const a = c[(facing + 5) % 6]!;
+  const b = c[facing]!;
+  return `M ${round(a.x)} ${round(a.y)} L ${round(b.x)} ${round(b.y)}`;
 }
 
 // The viewBox spans the lifetime board, so the board never reflows as
@@ -230,7 +243,7 @@ interface BoardProps {
   inspected: Cell | null;
   onCell: (cell: Cell) => void;
   // A click on a placed cable's plug (issue #33).
-  onPlug: (source: Cell) => void;
+  onPlug: (source: Cell, leg: Leg) => void;
   onDrop: (target: Element | null) => void;
 }
 
@@ -270,6 +283,13 @@ export function Board({ board, rates, flowing, placing, inspected, onCell, onPlu
   const shown = pick?.from === "cell" ? pick.cell : inspected;
   const modulator = shown ? rates.modulators.find((m) => sameCell(m.cell, shown)) : undefined;
   const reach = new Set(modulator?.deliveries.map((d) => cellKey(d.cell)));
+  // A Reverb there outlines its field, its 6 neighbours, quietly and only
+  // while selected (issue #68): calm by default.
+  const field = shown ? rates.effects.find((e) => e.role === "field" && sameCell(e.cell, shown)) : undefined;
+  // A Filter facing a wall draws its facing at that wall (issue #70): the
+  // edge they share, in the Effect hue, static and always shown, since the
+  // wall then presses on nothing.
+  const filters = rates.effects.flatMap((e) => (e.role === "filter" && e.facesWall ? [e] : []));
   const onKeyDown = (event: KeyboardEvent) => {
     const direction = ARROWS[event.key];
     const from = event.target instanceof Element ? event.target.closest("[data-cell]")?.getAttribute("data-cell") : null;
@@ -313,11 +333,26 @@ export function Board({ board, rates, flowing, placing, inspected, onCell, onPlu
         source={source}
         aim={source ? aim : null}
         aimTarget={aim ? targets.get(cellKey(aim.cell)) : undefined}
+        firstLeg={placing.firstLeg.value}
+        plugLeg={placing.plugLeg.value}
         onPlug={onPlug}
-        onPlugDrag={(from) => placing.pickPlug(from)}
+        onPlugDrag={(from, leg) => placing.pickPlug(from, leg)}
         onDrop={onDrop}
       />
       <Outlines reach={reach} targets={targets} picked={picked} />
+      {field && (
+        <path
+          class="field"
+          aria-hidden="true"
+          data-field={cellKey(field.cell)}
+          data-category="effect"
+          d={outlinePath(neighbours(field.cell).filter((n) => ring(n) <= LIFETIME_RADIUS), SIZE)}
+        />
+      )}
+      {filters.map((f) => (
+        <path key={cellKey(f.cell)} class="filter-mark" aria-hidden="true" data-filtered={cellKey(f.faces)} data-category="effect" d={sharedEdge(f.cell, f.facing)} />
+      ))}
+      <Echoes rates={rates} size={SIZE} />
       <Resonances rates={rates} flowing={flowing} size={SIZE} />
     </svg>
   );

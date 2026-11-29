@@ -112,6 +112,27 @@ describe("Encyclopedia reveals", () => {
     expect(ids(s)).toContain("release");
   });
 
+  it("Formant and Noise arrive with Engineer Lv 7 and Lv 8, each with its pattern (issue #75)", () => {
+    const s = fresh();
+    giveOscillators(s, { arrive: ["formant"] });
+    expect(applyIn(s, { type: "selectHabit", id: null }).ok).toBe(true);
+    expect(ids(s)).toContain("formant");
+    expect(ids(s)).not.toContain("noise");
+    giveOscillators(s, { arrive: ["noise"] });
+    expect(applyIn(s, { type: "selectHabit", id: null }).ok).toBe(true);
+    const entry = (id: string) => entriesOf(s).find((e) => e.id === id)!;
+    expect(entry("formant")).toEqual({
+      id: "formant",
+      title: "Formant",
+      lines: ["Base · 3 ν/s", "Pattern · an Effect on one neighbour, and a cable ending on it", "Patch or Mult leg · reach doesn't count", "R · 2.5", "Engineer Lv 5"],
+    });
+    expect(entry("noise")).toEqual({
+      id: "noise",
+      title: "Noise",
+      lines: ["Base · 4 ν/s", "Pattern · an Arm and a modulator on two neighbours that border each other", "R · 3", "Engineer Lv 6"],
+    });
+  });
+
   it("a flow advance is a commit too", () => {
     const s = fresh();
     begin(s, 1500, 0);
@@ -147,6 +168,40 @@ describe("Encyclopedia reveals", () => {
   it("Walls names the modifiers by their names (issue #52)", () => {
     const walls = entriesOf(fresh()).find((e) => e.id === "walls")!;
     expect(walls.lines).toContain("Some walls carry a rule · Pressure ×2 · Only Arm damage");
+  });
+
+  it("Cables gains its Mult line when the Mult arrives at Producer Lv 6 (issue #71)", () => {
+    const s = fresh();
+    place(s, "flywheel", O);
+    expect(applyIn(s, { type: "patchCable", cable: "patch", source: O, target: E }).ok).toBe(true);
+    const mult = "Mult · 0.6 × output on each of two legs, for one cable";
+    expect(entriesOf(s).find((e) => e.id === "cables")!.lines).not.toContain(mult);
+    s.records.classCredit.producer = 12 * 3600;
+    expect(entriesOf(s).find((e) => e.id === "cables")!.lines).toEqual([
+      "Patch · a modulator's whole output to one target, in place of its reach",
+      mult,
+      "Inverter · 5 × output as damage to one wall, in place of its reach",
+      "Length · 3 at most",
+      "Cables never cross",
+      "Allowance · Producer levels",
+    ]);
+  });
+
+  it("Cables gains its Inverter line when the Inverter arrives at Producer Lv 5 (issue #72)", () => {
+    const s = fresh();
+    place(s, "flywheel", O);
+    expect(applyIn(s, { type: "patchCable", cable: "patch", source: O, target: E }).ok).toBe(true);
+    const inverter = "Inverter · 5 × output as damage to one wall, in place of its reach";
+    s.records.classCredit.producer = 7.99 * 3600;
+    expect(entriesOf(s).find((e) => e.id === "cables")!.lines).not.toContain(inverter);
+    s.records.classCredit.producer = 8 * 3600;
+    expect(entriesOf(s).find((e) => e.id === "cables")!.lines).toEqual([
+      "Patch · a modulator's whole output to one target, in place of its reach",
+      inverter,
+      "Length · 3 at most",
+      "Cables never cross",
+      "Allowance · Producer levels",
+    ]);
   });
 
   it("an upgrade-mode advance stays deep-equal", () => {

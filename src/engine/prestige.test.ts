@@ -23,6 +23,8 @@ function readyToPrestige(): GameState {
   const s = fresh();
   openRoadie(s);
   ownCells(s, [SHALE_CELL, BASALT_CELLS[0]!, FLINT_CELL, SCHIST_CELL]);
+  // The marked Schist's conquest opens Mixer (issue #68).
+  s.game.openClasses.push("mixer");
   giveOscillators(s, { allowance: 3 });
   for (const cell of [{ q: 0, r: 0 }, { q: 1, r: 0 }, { q: 0, r: 1 }]) applyIn(s, { type: "placeModule", module: "sine", cell });
   begin(s, 1_500, 0);
@@ -44,7 +46,10 @@ describe("a prestige", () => {
     expect(goalOf(s)).toBe("Prestige");
     const result = applyIn(s, { type: "prestige" });
     expect(result.ok).toBe(true);
-    expect(s.game.board).toEqual(before.game.board);
+    // The arc is the one named exception (spec chunk 07, issue #67): the
+    // first prestige moves Sketch into Demo.
+    expect({ ...s.game.board, arc: before.game.board.arc }).toEqual(before.game.board);
+    expect(s.game.board.arc).toBe("demo");
     expect(s.records).toEqual(before.records);
     expect(s.game.openClasses).toEqual(before.game.openClasses);
     expect(s.game.breather).toEqual(before.game.breather);
@@ -64,7 +69,7 @@ describe("a prestige", () => {
     const after = cloneState(s);
     advanceIn(s, 1e6, "upgrade");
     expect(s).toEqual(after);
-    const bare = computeBoardRates(s.game.board, s.records.classCredit.producer, { channels: {}, buses: {}, master: {}, shown: s.game.console.shown }).total.toNumber();
+    const bare = computeBoardRates(s.game.board, s.records.classCredit.producer, { channels: {}, buses: {}, master: {}, shown: s.game.console.shown, autoBuy: false }).total.toNumber();
     expect(bare).toBeGreaterThan(0);
     expect(bare).toBeLessThan(faded);
     expect(s.game.rates.total.toNumber()).toBe(bare);
@@ -74,14 +79,10 @@ describe("a prestige", () => {
     expect(s.game.eraNous.toNumber()).toBeCloseTo(bare, 9);
   });
 
-  it("names the next Sketch entry or nothing as the Goal, never Prestige", () => {
+  it("names the next Demo entry as the Goal, never Prestige (issue #67)", () => {
     const s = readyToPrestige();
     applyIn(s, { type: "prestige" });
-    expect(goalOf(s)).toBeNull();
-    const early = fresh();
-    early.game.eraNous = D(2e6);
-    applyIn(early, { type: "prestige" });
-    expect(goalOf(early)).toBe("Conquer Shale");
+    expect(goalOf(s)).toBe("Conquer Gneiss");
   });
 
   it("banks again on a second era, adding to the Arete held", () => {

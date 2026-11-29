@@ -1,4 +1,4 @@
-import type { ArmType, ModulatorType, ModuleCategory, ModuleType, OscillatorType, ReachHolds } from "./types";
+import type { ArmType, EffectType, ModulatorType, ModuleCategory, ModuleType, OscillatorType, ReachHolds } from "./types";
 
 // The module catalogue (GLOSSARY: Module, Category): each type's category,
 // its nameplate, and for an oscillator its base rate and resonance pattern
@@ -19,7 +19,12 @@ export type PartnerRule = { kind: "type"; module: ModuleType } | { kind: "catego
 // are the instance.
 export interface Pattern {
   paths: readonly (readonly number[])[];
-  partner: PartnerRule;
+  // One rule for every partner cell, or one per path in path order, so
+  // each cell can ask for its own category (issue #75).
+  partner: PartnerRule | readonly PartnerRule[];
+  // The oscillator resonates only while a cable leg ends on it: a Patch or
+  // a Mult leg. Plain reach and a Delay's copy are not cables (issue #75).
+  cabled?: true;
   atLeast?: number;
   mirrored?: boolean;
   // R: the first instance adds R to the factor, each further one half the
@@ -45,6 +50,32 @@ export interface Output {
   max?: number;
 }
 
+// A striking Arm's capability (issues #53, #73): its damage per charge/s,
+// the walls it strikes (`faced`: the one cell its facing points at, if a
+// wall; `bordering`: every wall among its neighbours, each for the full
+// damage), and whether every modulator bordering it also feeds it its
+// full output (`adjacent`), with no reach or cable, leaving those
+// modulators' own deliveries alone. A new striking Arm is a catalogue row
+// with this: the rates and the Hex detail read it, never the type.
+export interface Strike {
+  perCharge: number;
+  walls: "faced" | "bordering";
+  feed?: "adjacent";
+  // Whether, while it deals damage, it halves the regen of each wall it
+  // strikes (the Maul, issue #74). Several on one wall halve it once.
+  halvesRegen?: true;
+}
+// An Effect's capability, by role (spec chunk 07). A `field` lifts every
+// oscillator, modulator and striking Arm among its 6 neighbours by
+// 1 + `lift` × its channel × the Effects bus; a module in several fields
+// takes the largest lift, never a product (issue #68). An `echo` copies
+// the modulator behind it (opposite its facing) onto the cell `steps`
+// ahead of it (issue #69). A `filter` faces one wall and cancels that
+// wall's pressure on every module bordering it (issue #70).
+export type EffectSpec = { role: "field"; lift: number } | { role: "echo"; steps: number } | { role: "filter" };
+
+export type EffectRole = EffectSpec["role"];
+
 interface ModuleSpec {
   category: ModuleCategory;
   name: string;
@@ -54,23 +85,29 @@ interface ModuleSpec {
   // (issue #41): Release wakes.
   breatherBase?: number;
   pattern: Pattern | null;
-  // A facing the player turns in upgrade mode (issue #31).
+  // A facing the player turns in upgrade mode (issue #31). A striking
+  // Arm's comes from its Strike (`walls: "faced"`), never from this.
   faces?: true;
   // A modulator's output and reach (issue #32).
   output?: Output;
   reach?: Reach;
-  // An Arm's damage to the wall it faces per charge/s received (issue
-  // #53).
-  damagePerCharge?: number;
+  // A striking Arm's capability (issues #53, #73): see Strike.
+  strike?: Strike;
   // An Arm that cancels pressure on its neighbours while it borders a
   // wall (issue #54).
   guards?: true;
+  // An Effect's capability (issue #68): the role the rates, the Hex
+  // detail and the pace runner branch on, never the type.
+  effect?: EffectSpec;
   // Its channel fader's base cost in ν (mechanics-sketch.md, Console;
   // issue #58). A type without one has no channel fader yet.
   channelBase?: number;
 }
 
 const OSCILLATOR: PartnerRule = { kind: "category", category: "oscillator" };
+const MODULATOR: PartnerRule = { kind: "category", category: "modulator" };
+const ARM: PartnerRule = { kind: "category", category: "arm" };
+const EFFECT: PartnerRule = { kind: "category", category: "effect" };
 
 const MODULES: Record<ModuleType, ModuleSpec> = {
   // Both cells of one opposite pair of neighbours hold Triangles.
@@ -93,6 +130,13 @@ const MODULES: Record<ModuleType, ModuleSpec> = {
   // channel base is improvised (issue #59): its fader raises the breather
   // rate only, since its flow base is 0.
   release: { category: "oscillator", name: "Release", base: 0, breatherBase: 6, pattern: null, channelBase: 10000 },
+  // Cross-category types (issue #75; numbers improvised). Formant: one
+  // neighbour holds an Effect, and a cable leg ends on it. Each bordering
+  // Effect is an instance.
+  formant: { category: "oscillator", name: "Formant", base: 3, pattern: { paths: [[0]], partner: EFFECT, cabled: true, strength: 2.5 }, channelBase: 4e4 },
+  // Noise: two neighbours that border each other, one holding an Arm and
+  // the other a modulator (either way round: the mirror covers it).
+  noise: { category: "oscillator", name: "Noise", base: 4, pattern: { paths: [[0], [1]], partner: [ARM, MODULATOR], strength: 3 }, channelBase: 3e5 },
   // Modulators make charge, not ν: no base and no pattern.
   // 1 charge/s, +0.1 per credited Producer hour up to 3, to the 2 cells in
   // a straight line in its facing.
@@ -119,10 +163,30 @@ const MODULES: Record<ModuleType, ModuleSpec> = {
   },
   // Arms (issue #53) make neither ν nor charge. The Blade turns the charge
   // it receives into 10× damage on the wall it faces.
-  blade: { category: "arm", name: "Blade", base: 0, pattern: null, faces: true, damagePerCharge: 10, channelBase: 500 },
+  blade: { category: "arm", name: "Blade", base: 0, pattern: null, strike: { perCharge: 10, walls: "faced" }, channelBase: 500 },
   // The Guard Plate (issue #54) has no facing. Bordering a wall, it
   // cancels pressure on its neighbours; charge delivered to it is wasted.
   guardPlate: { category: "arm", name: "Guard Plate", base: 0, pattern: null, guards: true, channelBase: 3000 },
+  // The Striker (Roadie Lv 3, issue #73) strikes the wall it faces for 6 ×
+  // its charge: what it receives plus the full output of every modulator
+  // bordering it. Channel base improvised.
+  striker: { category: "arm", name: "Striker", base: 0, pattern: null, strike: { perCharge: 6, walls: "faced", feed: "adjacent" }, channelBase: 8000 },
+  // The Pulse (Roadie Lv 4, issue #73) has no facing: 3 × charge received
+  // to every wall it borders, each. Channel base improvised.
+  pulse: { category: "arm", name: "Pulse", base: 0, pattern: null, strike: { perCharge: 3, walls: "bordering" }, channelBase: 20000 },
+  // The Maul (Roadie Lv 6, issue #74) strikes the wall it faces for 25 ×
+  // charge received and, while it deals damage, halves that wall's regen.
+  // Channel base 6e4 (improvised).
+  maul: { category: "arm", name: "Maul", base: 0, pattern: null, strike: { perCharge: 25, walls: "faced", halvesRegen: true }, channelBase: 60000 },
+  // Effects (issue #68) make neither ν nor charge, and work on any open
+  // cell. The Reverb has no facing: a ring-1 field, ×1.2 at level 0.
+  reverb: { category: "effect", name: "Reverb", base: 0, pattern: null, effect: { role: "field", lift: 0.2 }, channelBase: 5000 },
+  // The Delay (issue #69) turns: it copies the modulator behind it onto
+  // the cell 2 steps ahead of it. Channel base improvised.
+  delay: { category: "effect", name: "Delay", base: 0, pattern: null, faces: true, effect: { role: "echo", steps: 2 }, channelBase: 20000 },
+  // The Filter (issue #70) faces a wall, and that wall presses on no
+  // module. Its channel raises the ν of the oscillators it relieves.
+  filter: { category: "effect", name: "Filter", base: 0, pattern: null, faces: true, effect: { role: "filter" }, channelBase: 20000 },
 };
 
 export const MODULE_TYPES = Object.keys(MODULES) as readonly ModuleType[];
@@ -148,9 +212,9 @@ export function isArm(module: ModuleType): module is ArmType {
 }
 
 // Whether a delivery onto a cell holding this charges it: an oscillator
-// (its charge factor) and the Blade (its damage, issue #53).
-export function takesCharge(holds: ReachHolds): holds is OscillatorType | "blade" {
-  return holds !== "empty" && holds !== "wall" && holds !== "dark" && (isOscillator(holds) || MODULES[holds].damagePerCharge !== undefined);
+// (its charge factor) and a striking Arm (its damage, issues #53, #73).
+export function takesCharge(holds: ReachHolds): holds is ModuleType {
+  return holds !== "empty" && holds !== "wall" && holds !== "dark" && (isOscillator(holds) || MODULES[holds].strike !== undefined);
 }
 
 // Whether this type cancels pressure on its neighbours while it borders a
@@ -166,9 +230,22 @@ export function armRole(module: ArmType): "strike" | "guard" {
   return guardsPressure(module) ? "guard" : "strike";
 }
 
-// An Arm's damage per charge/s received, 0 for every other type.
-export function damagePerCharge(module: ModuleType): number {
-  return MODULES[module].damagePerCharge ?? 0;
+// A striking Arm's capability. Every Arm that doesn't guard has one.
+export function strikeOf(module: ArmType): Strike {
+  const strike = MODULES[module].strike;
+  if (!strike) throw new Error(`${module} doesn't strike`);
+  return strike;
+}
+
+export function isEffect(module: ModuleType): module is EffectType {
+  return categoryOf(module) === "effect";
+}
+
+// An Effect's capability (issue #68). Every Effect type has one.
+export function effectOf(module: EffectType): EffectSpec {
+  const spec = MODULES[module].effect;
+  if (!spec) throw new Error(`${module} has no Effect capability`);
+  return spec;
 }
 
 // A type's channel fader base cost, or null while it has no channel fader.
@@ -188,8 +265,11 @@ export function breatherBaseRate(module: ModuleType): number {
   return MODULES[module].breatherBase ?? MODULES[module].base;
 }
 
+// A striking Arm faces exactly when it strikes the faced wall (the Blade,
+// Striker and Maul), so its row says that once, in its Strike.
 export function hasFacing(module: ModuleType): boolean {
-  return MODULES[module].faces === true;
+  const spec = MODULES[module];
+  return spec.faces === true || spec.strike?.walls === "faced";
 }
 
 export function patternOf(module: ModuleType): Pattern | null {
@@ -207,7 +287,7 @@ export function reachOf(module: ModuleType): Reach {
   return MODULES[module].reach ?? NO_REACH;
 }
 
-const CATEGORY_NAMES: Record<ModuleCategory, string> = { oscillator: "Oscillator", modulator: "Modulator", arm: "Arm" };
+const CATEGORY_NAMES: Record<ModuleCategory, string> = { oscillator: "Oscillator", modulator: "Modulator", arm: "Arm", effect: "Effect" };
 
 export function categoryName(category: ModuleCategory): string {
   return CATEGORY_NAMES[category];

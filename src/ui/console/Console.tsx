@@ -1,6 +1,7 @@
 import {
   affordable,
   atCap,
+  autoBuyShown,
   busesShown,
   busFaders,
   channelFaders,
@@ -16,6 +17,7 @@ import {
   masterShown,
   type FaderId,
 } from "../../engine/console";
+import type { ComponentChildren } from "preact";
 import { D, fmt, fmtHp } from "../../engine/num";
 import type { GameState } from "../../engine/types";
 
@@ -42,13 +44,18 @@ interface ConsoleProps {
   // Upgrade mode: purchases are open.
   live: boolean;
   onBuy: (fader: FaderId, max: boolean) => void;
+  // The Auto toggle's door (issue #76); without one the toggle is drawn
+  // read-only.
+  onAutoBuy?: (on: boolean) => void;
 }
 
-export function Console({ state, live, onBuy }: ConsoleProps) {
+export function Console({ state, live, onBuy, onAutoBuy }: ConsoleProps) {
   if (!consoleShown(state)) return null;
+  // The Auto toggle (issue #76) heads the channel row from Demo on.
+  const auto = autoBuyShown(state) ? <AutoToggle on={state.game.console.autoBuy} onAutoBuy={onAutoBuy} /> : null;
   return (
     <section class="console" data-console="" data-live={live ? "" : undefined} aria-label="Console">
-      <Section name="channels" state={state} faders={channelFaders(state)} live={live} onBuy={onBuy} />
+      <Section name="channels" state={state} faders={channelFaders(state)} live={live} onBuy={onBuy} head={auto} />
       {/* The bus section (issue #60), apart from the channels behind a rule,
           from the first time a bus fader is affordable. */}
       {busesShown(state) && <Section name="buses" state={state} faders={busFaders(state)} live={live} onBuy={onBuy} />}
@@ -65,15 +72,35 @@ interface SectionProps {
   faders: FaderId[];
   live: boolean;
   onBuy: (fader: FaderId, max: boolean) => void;
+  head?: ComponentChildren;
+}
+
+// The Auto toggle (issue #76): a preference, so it is live in any mode
+// the console has a door for it. The state grammar: a clear outline when
+// available, a firm inset when on (aria-pressed).
+function AutoToggle({ on, onAutoBuy }: { on: boolean; onAutoBuy: ((on: boolean) => void) | undefined }) {
+  return (
+    <button
+      type="button"
+      class="console-auto"
+      data-auto=""
+      aria-pressed={on ? "true" : "false"}
+      disabled={onAutoBuy === undefined}
+      onClick={() => onAutoBuy?.(!on)}
+    >
+      Auto
+    </button>
+  );
 }
 
 // One section of faders. A throw's fill is its level against the highest
 // level in its own section, so the slow-growing buses read on their own
 // scale.
-function Section({ name, state, faders, live, onBuy }: SectionProps) {
+function Section({ name, state, faders, live, onBuy, head }: SectionProps) {
   const highest = Math.max(0, ...faders.map((fader) => levelOf(state, fader)));
   return (
     <div class={name === "channels" ? "console-section" : "console-section console-section-ruled"} data-section={name}>
+      {head}
       {faders.map((fader) => (
         <Fader key={faderKey(fader)} state={state} fader={fader} highest={highest} live={live} onBuy={onBuy} />
       ))}

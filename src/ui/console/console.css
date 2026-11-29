@@ -60,6 +60,7 @@
 
 .fader[data-category="modulator"] .fader-fill { background: var(--hue-modulator); }
 .fader[data-category="arm"] .fader-fill { background: var(--hue-arm); }
+.fader[data-category="effect"] .fader-fill { background: var(--hue-effect); }
 
 .fader-readout {
   font-size: 13px;
@@ -82,4 +83,19 @@
   font-weight: 400;
   color: var(--muted);
   white-space: nowrap;
+}
+
+/* The Auto toggle (issue #76) heads the channel row from Demo on. The
+   state grammar: a clear outline when available, a firm inset when on. */
+.console-auto {
+  align-self: stretch;
+  min-width: 44px;
+  min-height: 44px;
+  padding: 8px 12px;
+  border-color: var(--line-strong);
+}
+
+.console-auto[aria-pressed="true"] {
+  background: var(--panel-deep);
+  box-shadow: inset 0 0 0 2px var(--ink), inset 0 2px 6px var(--panel-veil);
 }

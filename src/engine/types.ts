@@ -203,7 +203,7 @@ export interface BreatherState {
 }
 
 // The Encyclopedia's entries (spec chunk 04, issue #44).
-export type EntryId = "resonance" | OscillatorType | "charge" | "cables" | "walls" | "pressure" | "arms" | "classes" | "breather" | "prestige";
+export type EntryId = "resonance" | OscillatorType | "charge" | "cables" | "walls" | "pressure" | "arms" | "effects" | "classes" | "breather" | "prestige";
 
 // Revealed and seen entries: unions that only grow (engine/encyclopedia.ts).
 export interface EncyclopediaState {
@@ -234,13 +234,14 @@ export interface Records {
 export type Arc = "sketch" | "demo" | "record" | "master" | "encore";
 
 // The module categories (GLOSSARY: Category). Oscillators and Modulators
-// exist from chunk 03, Arms from chunk 05 (issue #53); Effects arrive
-// later.
-export type ModuleCategory = "oscillator" | "modulator" | "arm";
+// exist from chunk 03, Arms from chunk 05 (issue #53), Effects from chunk
+// 07 (issue #68).
+export type ModuleCategory = "oscillator" | "modulator" | "arm" | "effect";
 
 // The oscillator types (mechanics-sketch.md). Square, Saw and Release are
-// declared now; chunk 04 makes them arrive.
-export type OscillatorType = "sine" | "triangle" | "square" | "saw" | "release";
+// declared now; chunk 04 makes them arrive. Formant and Noise, the
+// cross-category types, arrive alongside Engineer levels (issue #75).
+export type OscillatorType = "sine" | "triangle" | "square" | "saw" | "release" | "formant" | "noise";
 
 // The modulator types (mechanics-sketch.md, Modulators). The Flywheel
 // arrives at the start (spec chunk 03, issue #31); the Pulsewell is
@@ -248,11 +249,16 @@ export type OscillatorType = "sine" | "triangle" | "square" | "saw" | "release";
 export type ModulatorType = "flywheel" | "pulsewell";
 
 // The Arm types (mechanics-sketch.md, Arms): Roadie's Blade (issue #53)
-// and Guard Plate (issue #54).
-export type ArmType = "blade" | "guardPlate";
+// and Guard Plate (issue #54), the Striker and the Pulse (issue #73), the
+// Maul (issue #74).
+export type ArmType = "blade" | "guardPlate" | "striker" | "pulse" | "maul";
+
+// The Effect types (mechanics-sketch.md, Effects): Mixer's Reverb (issue
+// #68), Delay (issue #69) and Filter (issue #70).
+export type EffectType = "reverb" | "delay" | "filter";
 
 // Every module type.
-export type ModuleType = OscillatorType | ModulatorType | ArmType;
+export type ModuleType = OscillatorType | ModulatorType | ArmType | EffectType;
 
 // One module on one owned open cell (issue #25). A module whose type has a
 // facing (issue #31) carries it: an index into hex.ts's DIRECTIONS; a type
@@ -284,18 +290,19 @@ export interface WallHp {
   hp: Num;
 }
 
-// The cable types (GLOSSARY: Cable). Patch arrives at the start; Mult,
-// Inverter and Sync are later chunks'.
-export type CableType = "patch";
+// The cable types (GLOSSARY: Cable). Patch arrives at the start, Mult
+// alongside Producer Lv 6 (issue #71), Inverter alongside Lv 7 (issue
+// #72); Sync is later.
+export type CableType = "patch" | "mult" | "inverter";
 
-// One cable (issue #33): from the jack of the modulator on `source` to the
-// `target` cell, within length 3 and crossing no other cable. A Patch
-// carries the source's whole output to the target in place of its reach.
-export interface Cable {
-  type: CableType;
-  source: Cell;
-  target: Cell;
-}
+// One cable (issue #33): from the jack of the modulator on `source` to its
+// legs' cells, each within length 3 and crossing no other cable. A Patch
+// carries the source's whole output to `target` in place of its reach; a
+// Mult (issue #71) splits it between `target` (leg 0) and `second` (leg 1);
+// an Inverter (issue #72) turns it against the wall on `target` as damage.
+export type Cable =
+  | { type: "patch" | "inverter"; source: Cell; target: Cell }
+  | { type: "mult"; source: Cell; target: Cell; second: Cell };
 
 // One satisfied instance of an oscillator's pattern (issue #26): a distinct
 // set of partner cells, each with the module it holds.
@@ -308,6 +315,12 @@ export interface ResonanceInstance {
 // the type's channel multiplier (issue #58) × the Oscillators bus (#60) ×
 // a shielding Guard Plate's channel (#59) × Drive (#63); pressure is the
 // bordering walls' sum, capped at 60% (issue #52).
+// One lift another module's channel offers a cell (GLOSSARY: Lift).
+export interface Lift {
+  from: ModuleType;
+  by: Num;
+}
+
 export interface OscillatorRate {
   cell: Cell;
   module: OscillatorType;
@@ -320,7 +333,16 @@ export interface OscillatorRate {
   chargeReceived: Num;
   // The charge factor, 1 + ln(1 + chargeReceived) (issue #32).
   charge: Num;
+  // Its own channel × its category's bus × Drive.
   faders: Num;
+  // Its strongest lift (GLOSSARY: Lift; the stacking cap), 1 with none:
+  // a Reverb's field, a shielding Guard Plate's channel or a relieving
+  // Filter's, never a product. `liftFrom` names the module type that
+  // gives it, and `liftsOffered` counts every lift offered, the winner's
+  // included.
+  lift: Num;
+  liftFrom: ModuleType | null;
+  liftsOffered: number;
   pressure: Num;
   rate: Num;
   // The same product with the breather base (issue #41): Release's 6 in
@@ -350,7 +372,8 @@ export interface ModulatorRate {
 }
 
 // One wall taking damage (issues #34, #53): the damage from Patches and
-// Blades, its regen from the authored map and net = damage − regen; its
+// Blades, its regen from the authored map (halved while a Maul deals it
+// damage, issue #74) and net = damage − regen; its
 // full HP; the pressure it exerts on each module bordering it (doubled for
 // `Pressure ×2`, issue #52); and how many bordering oscillators that
 // pressure reduces, so not one a Guard Plate shields (spec chunk 05).
@@ -362,23 +385,35 @@ export interface WallRate {
   full: Num;
   pressure: number;
   pressed: number;
+  // Whether a Filter faces it (issue #70): it then presses on no module,
+  // so `pressed` reads 0, while `pressure` stays what it would exert.
+  filtered: boolean;
+}
+
+// One wall a striking Arm deals damage to, and how much.
+export interface WallStrike {
+  cell: Cell;
+  damage: Num;
 }
 
 // One placed Arm, by the role its type's capabilities give it
-// (modules.ts): a striking Arm (the Blade, issue #53) or a guarding one
-// (the Guard Plate, issue #54). A striking Arm carries the charge/s it
-// receives, the cell its facing points at, whether that cell is a wall,
-// and the damage it deals there (its damage per charge × charge received,
-// or 0).
+// (modules.ts): a striking Arm (the Blade, issue #53; the Striker and the
+// Pulse, issue #73) or a guarding one (the Guard Plate, issue #54). A
+// striking Arm carries its facing (null for the facing-free Pulse), the
+// charge/s it takes (what it receives, plus a Striker's bordering
+// modulators' output), the walls it strikes with the damage to each, in
+// direction order (none away from a wall), and their sum.
 export interface StrikeRate {
   cell: Cell;
   role: "strike";
   module: ArmType;
-  facing: Facing;
+  facing: Facing | null;
   chargeReceived: Num;
-  faces: Cell;
-  facesWall: boolean;
+  struck: WallStrike[];
   damage: Num;
+  // Whether it halves the regen of the wall it strikes (the Maul, issue
+  // #74): only while it deals damage.
+  halves: boolean;
 }
 
 // A guarding Arm carries whether it's active (it borders at least one
@@ -395,6 +430,53 @@ export interface GuardRate {
 
 export type ArmRate = StrikeRate | GuardRate;
 
+// One placed Effect, by the role its type's capabilities give it
+// (modules.ts; issue #68). An Effect makes neither ν nor charge: its rate
+// is what it does to the cells around it. A field (the Reverb) carries its
+// lift and the cells it lifts: each neighbour holding an oscillator, a
+// modulator or a striking Arm, in direction order. A further role (Delay's
+// echo, Filter's filter) joins this union.
+export interface FieldRate {
+  cell: Cell;
+  role: "field";
+  module: EffectType;
+  lift: Num;
+  lifted: Cell[];
+}
+
+// An echo (the Delay, issue #69): the modulator on `source` (the cell
+// behind it) copied onto `landing` (2 steps ahead) as `copy` charge/s,
+// its full output × the Delay's channel × the Effects bus. `from` is null
+// and `copy` 0 when no modulator sits behind it. `holds` is what the
+// landing cell holds, as a delivery reads it.
+export interface EchoRate {
+  cell: Cell;
+  role: "echo";
+  module: EffectType;
+  facing: Facing;
+  source: Cell;
+  from: ModulatorType | null;
+  landing: Cell;
+  holds: ReachHolds;
+  copy: Num;
+}
+
+// A filter (the Filter, issue #70) carries its facing, the cell it faces,
+// whether that cell is a wall (it does nothing otherwise), and how many
+// oscillators it relieves: those bordering the faced wall, which that
+// wall would press on but for the Filter.
+export interface FilterRate {
+  cell: Cell;
+  role: "filter";
+  module: EffectType;
+  facing: Facing;
+  faces: Cell;
+  facesWall: boolean;
+  relieved: number;
+}
+
+export type EffectRate = FieldRate | EchoRate | FilterRate;
+
 // The board's rates (issue #26): one pure computation of the layout and
 // the credited Producer time, cached on the game state. Recomputed after
 // a layout or facing change, on load and when a flow session ends (issue
@@ -405,6 +487,8 @@ export interface BoardRates {
   modulators: ModulatorRate[];
   // In placement order (issue #53).
   arms: ArmRate[];
+  // In placement order (issue #68).
+  effects: EffectRate[];
   // Walls in the order a Patch first targets them.
   walls: WallRate[];
   total: Num;
@@ -427,6 +511,9 @@ export interface ConsoleState {
   // The master levels (issue #63): prestige never resets them.
   master: Partial<Record<MasterId, number>>;
   shown: { console: boolean; buses: boolean };
+  // The Auto toggle (issue #76): a preference, off until the player turns
+  // it on, and offered only from Demo on.
+  autoBuy: boolean;
 }
 
 // The game state.

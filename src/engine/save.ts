@@ -5,9 +5,10 @@ import { SAVE_VERSION } from "./constants";
 import { D, fromSave, gte, isNum, lte, NumFault, toSave, type Num } from "./num";
 import { ARCS, cellKind, openingBoard } from "./board";
 import { wallAt } from "./map";
+import { openMixer } from "./conquest";
 import { cellKey, isFacing, LIFETIME_RADIUS, ring, type Cell } from "./hex";
-import { channelBaseOf, hasFacing, isModuleCategory, isModuleType } from "./modules";
-import { isCableType, newCableRefusal, type CableRoom } from "./cables";
+import { channelBaseOf, hasFacing, isEffect, isModuleCategory, isModuleType } from "./modules";
+import { cableWith, isCableType, legCount, newCableRefusal, type CableRoom } from "./cables";
 import { grantsOf } from "./levels";
 import { emptyEncyclopedia, isEntryId, revealEntries } from "./encyclopedia";
 import { computeBoardRates } from "./rates";
@@ -412,15 +413,21 @@ function readNested(records: Record<string, unknown>, game: Record<string, unkno
   if (mode !== "breather") breather.running = null;
   const intentions = records.intentions as GameState["records"]["intentions"];
   normalizeIntentions(intentions);
-  const board = readBoard(game.board);
+  const board = readBoard(game.board, readPrestiges(game.prestiges));
   const classCredit = readClassCredit(records.classCredit);
   const openClasses = Array.isArray(game.openClasses)
     ? game.openClasses.map(readClass).filter((c): c is HabitClass => c !== null)
     : fresh.game.openClasses;
+  // A board with the marked Schist conquered has Mixer open (issue #68):
+  // conquest's own rule, so a conquest from before Mixer existed counts.
+  openMixer({ board, openClasses });
   // The allowance and arrived types are derived from class credit (issue
   // #38): a saved `allowance`, `arrived`, `cableAllowance` or
   // `arrivedCables` is ignored.
-  const { cableAllowance, arrivedCables } = grantsOf({ records: { ...fresh.records, classCredit }, game: { ...fresh.game, openClasses } });
+  const { cableAllowance, arrivedCables, arrived } = grantsOf({ records: { ...fresh.records, classCredit }, game: { ...fresh.game, openClasses } });
+  // An Effect whose type hasn't arrived (Mixer isn't open) returns to
+  // unplaced, as a live placement would refuse it (issue #68).
+  board.placements = board.placements.filter((p) => !isEffect(p.module) || arrived.includes(p.module));
   board.cables = readCables(isRecord(game.board) ? game.board.cables : undefined, { board, cableAllowance, arrivedCables });
   const console = readConsole(game.console);
   const nous = readLostable(game.nous);
@@ -484,6 +491,9 @@ function readConsole(raw: unknown): ConsoleState {
   }
   if (isRecord(raw.shown) && raw.shown.console === true) console.shown.console = true;
   if (isRecord(raw.shown) && raw.shown.buses === true) console.shown.buses = true;
+  // The Auto toggle (issue #76): on only when saved `true`; absent, it
+  // reads off.
+  if (raw.autoBuy === true) console.autoBuy = true;
   return console;
 }
 
@@ -506,8 +516,15 @@ function readCell(value: unknown): Cell | null {
 // has none and loads the opening board. Cells the lifetime board can't hold
 // are dropped; a board with no readable cell is the opening board, never an
 // invented one.
-function readBoard(raw: unknown): Board {
+//
+// The arc reads Demo when the save holds a prestige and says Sketch
+// (spec chunk 07, issue #67): a chunk-06 save's ended eras count. This is
+// the one place the prestige count, not `demoBegun` (era.ts), decides
+// Demo: a save from before arcs carries no arc to read, and the first
+// prestige is what begins Demo.
+function readBoard(raw: unknown, prestiges: number): Board {
   const opening = openingBoard();
+  if (prestiges >= 1) opening.arc = "demo";
   if (!isRecord(raw) || !Array.isArray(raw.open)) return opening;
   const seen = new Set<string>();
   const open: Cell[] = [];
@@ -518,7 +535,8 @@ function readBoard(raw: unknown): Board {
     open.push(cell);
   }
   if (open.length === 0) return opening;
-  const arc = typeof raw.arc === "string" && (ARCS as readonly string[]).includes(raw.arc) ? (raw.arc as Arc) : opening.arc;
+  const saved = typeof raw.arc === "string" && (ARCS as readonly string[]).includes(raw.arc) ? (raw.arc as Arc) : opening.arc;
+  const arc: Arc = saved === "sketch" ? opening.arc : saved;
   const board: Board = { open, arc, placements: readPlacements(raw.placements, seen), cables: [], walls: [] };
   board.walls = readWalls(raw.walls, board);
   return board;
@@ -572,7 +590,8 @@ function readPlacements(raw: unknown, owned: Set<string>): Placement[] {
 // longer than 3, crosses a cable read before it, or is over the allowance,
 // is unplugged back to the allowance rather than failing the load: the
 // rules a new cable is patched by. A wall in the current arc is a target
-// like an open cell (issue #34). Returns the cables kept; `game` is read,
+// like an open cell (issue #34). A Mult whose second leg is missing or
+// fails a rule is dropped the same way (issue #71). Returns the cables kept; `game` is read,
 // never changed.
 function readCables(raw: unknown, game: CableRoom): Cable[] {
   if (!Array.isArray(raw)) return [];
@@ -581,9 +600,11 @@ function readCables(raw: unknown, game: CableRoom): Cable[] {
   for (const item of raw) {
     if (!isRecord(item) || !isCableType(item.type)) continue;
     const source = readCell(item.source);
-    const target = readCell(item.target);
-    if (source === null || target === null) continue;
-    const cable: Cable = { type: item.type, source, target };
+    // Its legs, as many as the type runs (a Mult's `second`, issue #71);
+    // a missing or malformed one drops it.
+    const legs = (legCount(item.type) === 2 ? [item.target, item.second] : [item.target]).map(readCell);
+    if (source === null || legs.some((leg) => leg === null)) continue;
+    const cable = cableWith(item.type, source, legs as Cell[])!;
     if (newCableRefusal(reading, cable) === null) cables.push(cable);
   }
   return cables;
