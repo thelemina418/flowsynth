@@ -60,6 +60,9 @@ _Avoid_: Shield, block, mute
 What a Delay lands on the cell 2 steps ahead of it: the full output of the modulator directly behind it (opposite its facing), × the Delay's channel and the Effects bus, on top of that modulator's own reach or cable. A copy is delivered like any other charge (to an oscillator or a striking Arm, or as damage at 1:1 to a wall that isn't `Only Arm damage`) and is wasted on an empty or dark cell. A copy is never a source, so a Delay behind a Delay copies nothing.
 _Avoid_: Echo (as the noun; `echo` is the role's code name), relay, mirror
 
+**Looper**:
+An Effect with a facing that copies every modulator among its 6 neighbours onto the cell 2 steps ahead of it, each copy × the Looper's channel and the Effects bus, under the Delay's rules for a copy: delivered as charge or as damage at 1:1, never a source, so a Looper beside another's landing copies nothing. It gives no lift. It arrives with the burst.
+
 **Arm**:
 A category of combat modules that work only from cells bordering a wall.
 _Avoid_: Weapon (as the category name), creature, gear
@@ -76,6 +79,13 @@ An Arm with a facing that strikes the wall it faces for 25 × the charge it rece
 
 **Lance**:
 An Arm with a facing that strikes the wall it faces for 8 × the charge it receives and, when the cell directly behind that wall in the same line is also a wall, strikes that one for the same. Each struck wall takes its own modifier's rule. It arrives alongside Roadie Lv 9.
+
+**Ram**:
+An Arm with a facing that strikes the wall it faces for 60 × the charge it receives and, while it deals damage, stops that wall's regen. Several Rams on one wall stop it once, and a stop beats a Maul's halving. It arrives with the burst.
+
+**Burst**:
+What the first Corundum's conquest brings at once: for each open class, +1 of its craft's allowance and its new types (the Ram, the Looper). It is derived from "any Corundum cell open", never stored, so it happens once and a save with a Corundum open already has it.
+_Avoid_: Capstone, tier, unlock (in copy)
 
 **Cable**:
 A link from one module's output jack to another module within a maximum length. A cable occupies no cell and may not cross another cable. Cable types are Patch, Mult, Inverter and Sync. Cables belong to the Producer class.

@@ -253,11 +253,11 @@ export type ModulatorType = "flywheel" | "pulsewell" | "sequencer";
 // The Arm types (mechanics-sketch.md, Arms): Roadie's Blade (issue #53)
 // and Guard Plate (issue #54), the Striker and the Pulse (issue #73), the
 // Maul (issue #74).
-export type ArmType = "blade" | "guardPlate" | "striker" | "pulse" | "maul" | "lance";
+export type ArmType = "blade" | "guardPlate" | "striker" | "pulse" | "maul" | "lance" | "ram";
 
 // The Effect types (mechanics-sketch.md, Effects): Mixer's Reverb (issue
 // #68), Delay (issue #69) and Filter (issue #70).
-export type EffectType = "reverb" | "delay" | "filter" | "chorus";
+export type EffectType = "reverb" | "delay" | "filter" | "chorus" | "looper";
 
 // Every module type.
 export type ModuleType = OscillatorType | ModulatorType | ArmType | EffectType;
@@ -431,6 +431,9 @@ export interface StrikeRate {
   // Whether it halves the regen of the wall it strikes (the Maul, issue
   // #74): only while it deals damage.
   halves: boolean;
+  // Whether it stops the regen of the wall it strikes (the Ram, issue
+  // #102): only while it deals damage. A stop beats a halving.
+  stops: boolean;
 }
 
 // A guarding Arm carries whether it's active (it borders at least one
@@ -502,7 +505,23 @@ export interface ChorusRate {
   closes: number;
 }
 
-export type EffectRate = FieldRate | EchoRate | FilterRate | ChorusRate;
+// A loop (the Looper, issue #102): every placed modulator among its 6
+// neighbours (`from`, in direction order) copied onto `landing`, 2 steps
+// ahead, as `copy` charge/s in all: their full outputs × the Looper's
+// channel × the Effects bus. `from` is empty and `copy` 0 with no
+// modulator in its field. `holds` is what the landing cell holds.
+export interface LoopRate {
+  cell: Cell;
+  role: "loop";
+  module: EffectType;
+  facing: Facing;
+  landing: Cell;
+  holds: ReachHolds;
+  from: ModulatorType[];
+  copy: Num;
+}
+
+export type EffectRate = FieldRate | EchoRate | FilterRate | ChorusRate | LoopRate;
 
 // The board's rates (issue #26): one pure computation of the layout and
 // the credited Producer time, cached on the game state. Recomputed after

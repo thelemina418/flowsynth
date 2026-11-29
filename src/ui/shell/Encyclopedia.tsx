@@ -1,5 +1,5 @@
 import { useEffect, useRef } from "preact/hooks";
-import { entriesOf } from "../../engine/encyclopedia";
+import { entriesOf, isSeen } from "../../engine/encyclopedia";
 import type { EntryId } from "../../engine/types";
 import type { Shell } from "./shell";
 import "./encyclopedia.css";
@@ -7,7 +7,10 @@ import "./encyclopedia.css";
 // The Encyclopedia (spec chunk 04, issue #44): the voluntary reference,
 // ported from the old frame and trimmed. A list of revealed entries (an
 // unrevealed entry is absent, never shown locked) and one entry's view.
-// Opening an entry marks it seen. Escape or a tap away closes it. No
+// Opening an entry marks it seen; until then it carries the same quiet
+// unseen mark as the door, so entries that arrive together (the first
+// Corundum's, issue #102) read as new together. Escape or a tap away
+// closes it. No
 // search, groups or related links.
 
 export function Encyclopedia({ shell, entry }: { shell: Shell; entry: EntryId | null }) {
@@ -46,6 +49,7 @@ export function Encyclopedia({ shell, entry }: { shell: Shell; entry: EntryId | 
             <li key={e.id}>
               <button type="button" class="quiet" data-entry={e.id} onClick={() => shell.openEntry(e.id)}>
                 {e.title}
+                {!isSeen(shell.state.value, e.id) && <span class="entry-dot" data-unseen-entry="" aria-label="Unseen" />}
               </button>
             </li>
           ))}

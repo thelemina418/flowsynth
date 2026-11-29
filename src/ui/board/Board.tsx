@@ -14,6 +14,7 @@ import { ModuleFace } from "./ModuleFace";
 import type { Placing, Target } from "./placing";
 import { outlinePath, Resonances } from "./Resonances";
 import { Struck } from "./Struck";
+import { Loop } from "./Loop";
 import { round } from "./svg";
 
 // The board (spec chunk 02, issue #24): the lifetime board drawn as
@@ -382,6 +383,7 @@ export function Board({ board, rates, flowing, placing, inspected, onCell, onPlu
       ))}
       <Echoes rates={rates} size={SIZE} />
       <Struck rates={rates} shown={shown} size={SIZE} />
+      <Loop rates={rates} shown={shown} size={SIZE} />
       <Resonances rates={rates} board={board} flowing={flowing} size={SIZE} />
     </svg>
   );

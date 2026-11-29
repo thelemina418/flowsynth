@@ -205,3 +205,23 @@ Chunk 08 (`docs/spec/08-record.md`, issue #90). What ships, and what was improvi
 - A Sync never satisfies a Formant's `cabled`, and never counts against the cable allowance anywhere: the tray, `Ready`, the save reader.
 - Moving, swapping or removing the source unplugs it. When its far cell empties it stays in place and does nothing; its Hex detail reads `No oscillator at the far end`. On reload such a Sync is dropped (the save reader runs the live patch rules, and a Sync with no oscillator at its far end is refused).
 - **On the board:** a cord in the oscillator hue (the source's category), with its own jack glyph (two bars across the cord, an equals sign laid across it, just out of the jack), and no beads in flow (it carries nothing). An instance closed through a Sync draws its outline as the two hex loops joined along the cord. The source's Hex detail adds `Sync → Triangle (-2,2)`. The tray's cable group gains a `1 Sync cable` entry on its own count, and the `cables` Encyclopedia entry a Sync line on arrival.
+
+### The Corundum burst (#102)
+
+- **One fact.** `grantsOf` reads "any Corundum cell open" (`burstOpen` in `levels.ts`, through `kindOpen`) as a conquest grant: per open class, its `BURST` row. A boolean, never a count, so a second Corundum adds nothing; derived, never stored, so a save with a Corundum open loads with it (the save reader reads the loaded board, not the opening one). Its arrivals sort after every threshold, in class order.
+
+| Class | The burst brings |
+|---|---|
+| Engineer | +1 Oscillator |
+| Producer | +1 Modulator |
+| Mixer | +1 Effect, the Looper |
+| Roadie | +1 Arm, the Ram |
+
+| Type | Rules |
+|---|---|
+| Ram (Arm) | Faced. 60 × charge received to the wall it faces; while it deals damage, that wall regenerates nothing (`stopsRegen` on its strike). Several Rams stop it once; a stop beats a Maul's halving (a wall's regen mode is `none`, `half` or `full`). Channel base 1e10 |
+| Looper (Effect) | Faced, ring-1 field. Every placed modulator among its 6 neighbours is copied onto the cell 2 steps ahead, × its channel × the Effects bus, under the Delay's copy rules (charge to an oscillator or striking Arm, damage at 1:1 to a wall that takes a copy). Copies are never sources. It offers no lift (role `loop`, not `field`), so the stacking cap is untouched. Channel base 1e10 |
+
+- Hex detail: `Ram · 30.0/s → Corundum · regen stopped`; `Looper · 3 copied → Triangle`, idle `Looper · Effect · facing SE` / `No modulator beside it`. While a Looper is selected or inspected, its field wears the Reverb's dashed outline and its landing cell a solid one; nothing draws otherwise.
+- Encyclopedia: a `Ram` and a `Looper` entry, revealed by their arrival, so at the same commit. Every unread entry in the list carries the door's quiet dot.
+- Pace: a `Burst` probe, and `gate:corundum` now reads the first Corundum. The two types' first-placement probes target `after the burst`.

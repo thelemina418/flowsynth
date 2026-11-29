@@ -78,14 +78,20 @@ function wallPressure(cell: Cell): number {
 // shields isn't counted, and nor is a modulator or an Arm. A wall a
 // Filter faces presses on nothing, so it counts none (issue #70). A wall a
 // dealing Maul strikes regenerates at half (issue #74), once however many
-// Mauls strike it.
-function wallRateOf(cell: Cell, damageAt: (cell: Cell) => Num, oscillators: readonly OscillatorRate[], filteredWalls: ReadonlySet<string>, halvedAt: (cell: Cell) => boolean): WallRate {
+// Mauls strike it; one a dealing Ram strikes regenerates nothing (issue
+// #102), and the stop beats a halving.
+export type RegenMode = "full" | "half" | "none";
+
+function wallRateOf(cell: Cell, damageAt: (cell: Cell) => Num, oscillators: readonly OscillatorRate[], filteredWalls: ReadonlySet<string>, regenModeAt: (cell: Cell) => RegenMode): WallRate {
   const around = neighbours(cell);
   const filtered = filteredWalls.has(cellKey(cell));
   const pressed = filtered ? 0 : oscillators.filter((o) => gt(o.pressure, 0) && around.some((n) => sameCell(n, o.cell))).length;
   // Its modifier's factor applies first (`Regen ×4`, issue #82), then a
-  // Maul's halving.
-  const regenAt = (c: Cell) => (halvedAt(c) ? div(regenOf(wallOf(c)), 2) : regenOf(wallOf(c)));
+  // Maul's halving or a Ram's stop.
+  const regenAt = (c: Cell) => {
+    const mode = regenModeAt(c);
+    return mode === "none" ? D(0) : mode === "half" ? div(regenOf(wallOf(c)), 2) : regenOf(wallOf(c));
+  };
   const damage = damageAt(cell);
   const pool = poolCells(cell);
   if (pool.length === 1) {
@@ -112,7 +118,7 @@ function filteredWalls(effects: readonly EffectRate[]): Set<string> {
 // always among `rates.walls`.
 export function wallRateAt(rates: BoardRates, cell: Cell): WallRate {
   const damageAt = (c: Cell) => rates.walls.find((w) => sameCell(w.cell, c))?.damage ?? D(0);
-  return rates.walls.find((w) => sameCell(w.cell, cell)) ?? wallRateOf({ q: cell.q, r: cell.r }, damageAt, rates.oscillators, filteredWalls(rates.effects), () => false);
+  return rates.walls.find((w) => sameCell(w.cell, cell)) ?? wallRateOf({ q: cell.q, r: cell.r }, damageAt, rates.oscillators, filteredWalls(rates.effects), () => "full");
 }
 
 // Whether a cell holds an oscillator that a bordering wall would press on,
@@ -180,6 +186,12 @@ export function struckWalls(board: Board, strike: Strike, from: Cell, aimed: rea
     const behind = { q: 2 * wall.q - from.q, r: 2 * wall.r - from.r };
     return cellKind(board, behind) === "wall" ? [wall, behind] : [wall];
   });
+}
+
+// A wall's regen mode from the walls dealing Rams and Mauls strike: a stop
+// beats a halving, each counted once however many strike.
+function regenMode(stopped: ReadonlySet<string>, halved: ReadonlySet<string>): (cell: Cell) => RegenMode {
+  return (c) => (stopped.has(cellKey(c)) ? "none" : halved.has(cellKey(c)) ? "half" : "full");
 }
 
 // A board with no module placed.
@@ -265,6 +277,15 @@ function effectRates(board: Board, console: ConsoleState, lifts: Lifts): { effec
         effects.push({ cell, role: "filter", module, facing, faces, facesWall, relieved: relieved.length });
         break;
       }
+      case "loop": {
+        // Its geometry only, as an echo's: `loopCopies` fills what it
+        // copies after the modulator pass (issue #102). No lift: a field
+        // role would offer one and break the stacking cap.
+        const facing = placement.facing ?? 0;
+        const landing = Array.from({ length: spec.steps }).reduce<Cell>((at) => addCell(at, DIRECTIONS[facing]!), cell);
+        effects.push({ cell, role: "loop", module, facing, landing, holds: holdsAt(board, landing), from: [], copy: D(0) });
+        break;
+      }
       case "chorus":
         // Geometry only (issue #98): the matcher reads it; `chorusCloses`
         // counts what it closes once the oscillators are known. No lift.
@@ -308,6 +329,34 @@ function echoCopies(
     if (takesDelivered(effect.holds, effect.landing, null)) deal(damage, effect.landing, copy);
     if (takesCharge(effect.holds)) received.set(key, add(received.get(key) ?? 0, copy));
     return { ...effect, from: behind.module, copy };
+  });
+}
+
+// The Loopers' copies (issue #102), after the modulator pass and with the
+// echoes, before the Arms read their charge: every placed modulator among
+// a Looper's 6 neighbours lands its full output × the Looper's channel ×
+// the Effects bus on the landing cell, under the echo's rules (charge to a
+// cell that takes it, damage at 1:1 to a wall that takes a copy). Copies
+// are never sources: only a placed modulator is copied.
+function loopCopies(
+  effects: readonly EffectRate[],
+  modulators: readonly ModulatorRate[],
+  console: ConsoleState,
+  received: Map<string, Num>,
+  damage: WallDamage,
+): EffectRate[] {
+  return effects.map((effect) => {
+    if (effect.role !== "loop") return effect;
+    const field = neighbours(effect.cell).flatMap((n) => modulators.filter((m) => sameCell(m.cell, n)));
+    if (field.length === 0) return effect;
+    const copy = mul(
+      field.reduce<Num>((sum, m) => add(sum, m.output), D(0)),
+      faderMultiplier(console, effect.module),
+    );
+    const key = cellKey(effect.landing);
+    if (takesDelivered(effect.holds, effect.landing, null)) deal(damage, effect.landing, copy);
+    if (takesCharge(effect.holds)) received.set(key, add(received.get(key) ?? 0, copy));
+    return { ...effect, from: field.map((m) => m.module), copy };
   });
 }
 
@@ -363,7 +412,7 @@ export function computeBoardRates(board: Board, producerSeconds: number, console
     });
   }
   // The Delays' copies land before the Arms read their charge (issue #69).
-  const effects = echoCopies(placed, modulators, console, received, damage);
+  const effects = loopCopies(echoCopies(placed, modulators, console, received, damage), modulators, console, received, damage);
   // Arms (issue #53): a striking Arm deals its damage per charge × its
   // charge to each wall it strikes, by its capability (modules.ts,
   // Strike; issue #73): the faced cell when that is a wall (the Blade,
@@ -377,6 +426,8 @@ export function computeBoardRates(board: Board, producerSeconds: number, console
   // Blade damage, not shielding.
   // The walls a dealing Maul strikes (issue #74): their regen reads half.
   const halved = new Set<string>();
+  // The walls a dealing Ram strikes (issue #102): their regen stops.
+  const stopped = new Set<string>();
   for (const placement of board.placements) {
     const module = placement.module;
     if (!isArm(module)) continue;
@@ -411,11 +462,13 @@ export function computeBoardRates(board: Board, producerSeconds: number, console
     for (const hit of struck.filter((h) => gt(h.damage, 0))) {
       deal(damage, hit.cell, hit.damage);
       if (strike.halvesRegen) halved.add(cellKey(hit.cell));
+      if (strike.stopsRegen) stopped.add(cellKey(hit.cell));
     }
     const total = struck.reduce<Num>((sum, hit) => add(sum, hit.damage), D(0));
     // A Maul halves only while it deals damage.
     const halves = strike.halvesRegen === true && gt(total, 0);
-    arms.push({ cell, role: "strike", module, facing, chargeReceived, struck, damage: total, halves });
+    const stops = strike.stopsRegen === true && gt(total, 0);
+    arms.push({ cell, role: "strike", module, facing, chargeReceived, struck, damage: total, halves, stops });
   }
   const oscillators: OscillatorRate[] = [];
   let total = D(0);
@@ -465,7 +518,7 @@ export function computeBoardRates(board: Board, producerSeconds: number, console
     breatherSum = add(breatherSum, breatherRate);
   }
   const damageAt = (c: Cell) => damage.get(cellKey(c))?.damage ?? D(0);
-  const walls: WallRate[] = [...damage.values()].map(({ cell }) => wallRateOf(cell, damageAt, oscillators, filtered, (c) => halved.has(cellKey(c))));
+  const walls: WallRate[] = [...damage.values()].map(({ cell }) => wallRateOf(cell, damageAt, oscillators, filtered, regenMode(stopped, halved)));
   // The board runs ×2 in a breather (issue #41).
   return { oscillators, modulators, arms, effects: chorusCloses(effects, oscillators), walls, total, breatherTotal: mul(2, breatherSum) };
 }
